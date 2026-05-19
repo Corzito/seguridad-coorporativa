@@ -200,7 +200,7 @@
                                    value="{{ user.username }}"
                                    class="form-control form-control-readonly"
                                    readonly>
-                            <input type="hidden" name="reportado_por" value="{{ user.username }}">
+                            <input type="hidden" name="reportado_por" value="{% if user.first_name %}{{ user.first_name }}{% if user.last_name %} {{ user.last_name }}{% endif %}{% else %}{{ user.username }}{% endif %}"
                         </div>
                         <div class="col-12 col-md-7">
                             <label class="form-label-sm">

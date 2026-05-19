@@ -12,7 +12,7 @@
             <span class="live-dot"></span>
             <span>Sistema operativo &middot; {{ fecha_actual|date:"l, d \d\e F \d\e Y" }}</span>
         </div>
-        <h1 class="dash-title">Hola, <span>{{ user.username }}</span></h1>
+        <h1 class="dash-title">Hola, <span>{% if user.first_name %}{{ user.first_name }}{% if user.last_name %} {{ user.last_name }}{% endif %}{% else %}{{ user.username }}{% endif %}</span></h1>
         <p class="dash-subtitle">Resumen general del sistema de camaras corporativo</p>
     </div>
     <div class="dash-header-actions">

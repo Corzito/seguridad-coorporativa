@@ -33,8 +33,10 @@
                 <div class="card-app-body">
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label-sm"><i class="bi bi-at me-1"></i>Nombre de usuario *</label>
-                            <input type="text" name="username" class="form-control form-control-lg"
+                            <label class="form-label-sm"><i class="bi bi-at me-1"></i>Cedula / Usuario *</label>
+                            <input type="text" name="username" class="form-control form-control-lg" placeholder="Ej: 1098765432"
+    value="..."
+    ...>
                                 value="{% if es_nuevo %}{{ datos.username|default:'' }}{% else %}{{ usuario_editar.username }}{% endif %}"
                                 {% if not es_nuevo %}readonly{% endif %} required>
                             {% if not es_nuevo %}<small class="form-text">El username no se puede cambiar</small>{% endif %}
