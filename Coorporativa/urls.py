@@ -1,0 +1,23 @@
+from django.urls import path
+from django.contrib.auth import views as auth_views
+from . import views
+
+urlpatterns = [
+    path('login/', views.CustomLoginView.as_view(), name='login'),
+    path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
+    path('', views.home, name='home'),
+    path('novedad/nueva/', views.novedad_nueva, name='novedad_nueva'),
+    path('novedades/', views.novedad_lista, name='novedad_lista'),
+    path('novedad/<int:pk>/', views.novedad_detalle, name='novedad_detalle'),
+    path('novedad/<int:pk>/pdf/', views.novedad_pdf, name='novedad_pdf'),
+    path('camaras/fuera-servicio/', views.camaras_fuera_servicio, name='camaras_fuera_servicio'),
+    # ========== GESTION DE USUARIOS (solo ADMIN) ==========
+    # ========== DASHBOARD ADMIN (solo ADMIN) ==========
+    path('admin-dashboard/', views.dashboard_admin, name='dashboard_admin'),
+    path('usuarios/', views.usuarios_lista, name='usuarios_lista'),
+    path('usuarios/nuevo/', views.usuario_crear, name='usuario_crear'),
+    path('usuarios/<int:pk>/editar/', views.usuario_editar, name='usuario_editar'),
+    path('usuarios/<int:pk>/eliminar/', views.usuario_eliminar, name='usuario_eliminar'),
+    path('api/plantas/<int:ubicacion_id>/', views.api_plantas_por_ubicacion, name='api_plantas'),
+    path('api/camaras/<int:planta_id>/', views.api_camaras_por_planta, name='api_camaras'),
+]

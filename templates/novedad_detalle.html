@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Novedad #{{ novedad.id|stringformat:"04d" }} - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<!-- ============ HEADER ============ -->
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-file-earmark-text me-1"></i>
+            <span>Reporte #{{ novedad.id|stringformat:"06d" }}</span>
+        </div>
+        <h1 class="page-title">Detalle de <span>Novedad</span></h1>
+        <small class="text-app-mute">Creada el {{ novedad.fecha_creacion|date:"d/m/Y" }} a las {{ novedad.fecha_creacion|time:"H:i" }}</small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        <a href="{% url 'novedad_pdf' novedad.id %}" target="_blank" class="btn btn-pdf-lg">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i>Descargar PDF
+        </a>
+    </div>
+</div>
+
+<!-- ============ BANNER DE ESTADO ============ -->
+{% if novedad.esta_activa %}
+<div class="status-banner status-banner-active">
+    <div class="status-banner-icon">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+    </div>
+    <div class="status-banner-body">
+        <div class="status-banner-title">
+            <span class="pulse-dot"></span>Novedad ACTIVA
+        </div>
+        <div class="status-banner-text">
+            Tiempo transcurrido: <strong>{{ tiempo_actual }}</strong> — Las camaras siguen fuera de servicio
+        </div>
+    </div>
+    <form method="post" onsubmit="return confirm('Estas seguro de marcar esta novedad como RESUELTA? Se registrara la hora actual como restablecimiento.');" class="status-banner-action">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="resolver">
+        <button type="submit" class="btn-resolver">
+            <i class="bi bi-check-circle-fill me-1"></i>Resolver ahora
+        </button>
+    </form>
+</div>
+{% else %}
+<div class="status-banner status-banner-resolved">
+    <div class="status-banner-icon">
+        <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <div class="status-banner-body">
+        <div class="status-banner-title">Novedad RESUELTA</div>
+        <div class="status-banner-text">
+            Duracion total: <strong>{{ novedad.duracion_formateada }}</strong> — Restablecida el {{ novedad.fecha|date:"d/m/Y" }} a las {{ novedad.hora_restablecimiento|time:"H:i" }}
+        </div>
+    </div>
+    <form method="post" onsubmit="return confirm('Reabrir esta novedad como ACTIVA? El tiempo volvera a correr.');" class="status-banner-action">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="reabrir">
+        <button type="submit" class="btn-reabrir">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Reabrir
+        </button>
+    </form>
+</div>
+{% endif %}
+
+<!-- ============ INFO GENERAL + TIEMPOS ============ -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-info-circle-fill me-2"></i>Informacion general</h2>
+            </div>
+            <div class="card-app-body">
+                <div class="detail-row">
+                    <div class="detail-label"><i class="bi bi-calendar-event"></i> Dia</div>
+                    <div class="detail-value">{{ novedad.fecha|date:"d/m/Y" }}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label"><i class="bi bi-geo-alt"></i> Ubicacion</div>
+                    <div class="detail-value">{{ novedad.planta.ubicacion.nombre }}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label"><i class="bi bi-building"></i> Planta</div>
+                    <div class="detail-value">{{ novedad.planta.nombre }}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label"><i class="bi bi-person-fill"></i> Reportado por</div>
+                    <div class="detail-value">{{ novedad.reportado_por }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-clock-history me-2"></i>Tiempos</h2>
+            </div>
+            <div class="card-app-body">
+                <div class="detail-row">
+                    <div class="detail-label"><i class="bi bi-clock-history"></i> Hora falla</div>
+                    <div class="detail-value">{{ novedad.hora_falla|time:"H:i" }}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label"><i class="bi bi-check-circle"></i> Hora restablecimiento</div>
+                    <div class="detail-value">
+                        {% if novedad.hora_restablecimiento %}
+                            {{ novedad.hora_restablecimiento|time:"H:i" }}
+                        {% else %}
+                            <span class="text-app-mute">En curso</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="detail-row detail-row-highlight">
+                    <div class="detail-label"><i class="bi bi-stopwatch-fill"></i> Duracion total</div>
+                    <div class="detail-value detail-duration">
+                        {% if novedad.esta_activa %}
+                            {{ tiempo_actual }} <small class="text-app-mute fw-normal">(en curso)</small>
+                        {% else %}
+                            {{ novedad.duracion_formateada }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ CLASIFICACION ============ -->
+<div class="card-app mb-4">
+    <div class="card-app-header">
+        <h2 class="card-app-title"><i class="bi bi-tag-fill me-2"></i>Clasificacion de la falla</h2>
+    </div>
+    <div class="card-app-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="detail-label mb-2"><i class="bi bi-bookmark-fill"></i> Categoria</div>
+                <span class="cat-pill cat-pill-{{ novedad.categoria|lower }} cat-pill-lg">
+                    {{ novedad.get_categoria_display }}
+                </span>
+            </div>
+            <div class="col-12 col-md-8">
+                <div class="detail-label mb-2"><i class="bi bi-list-check"></i> Subcategoria</div>
+                <div class="fw-semibold fs-6">{{ novedad.get_subcategoria_display }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ CAMARAS AFECTADAS ============ -->
+<div class="card-app mb-4">
+    <div class="card-app-header">
+        <h2 class="card-app-title">
+            <i class="bi bi-camera-video-fill me-2"></i>Camaras afectadas
+        </h2>
+        <small class="text-app-mute">{{ novedad.total_camaras_afectadas }} camara{{ novedad.total_camaras_afectadas|pluralize:"s" }}</small>
+    </div>
+    <div class="card-app-body p-0">
+        {% if novedad.camaras.all %}
+        <div class="table-responsive">
+            <table class="table table-novedades mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th style="width: 120px;">Canal</th>
+                        <th>Nombre / Ubicacion fisica</th>
+                        <th class="d-none d-md-table-cell" style="width: 140px;">Tipo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cam in novedad.camaras.all %}
+                    <tr>
+                        <td><small class="text-app-mute">{{ forloop.counter }}</small></td>
+                        <td><span class="badge-canal">{{ cam.canal }}</span></td>
+                        <td><strong>{{ cam.nombre }}</strong></td>
+                        <td class="d-none d-md-table-cell">
+                            <small class="text-app-mute">
+                                <i class="bi bi-camera-fill me-1"></i>{{ cam.get_tipo_display }}
+                            </small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-camera-video-off"></i>
+            <h3>Sin camaras vinculadas</h3>
+            <p>Esta novedad no tiene camaras asociadas.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============ OBSERVACIONES ============ -->
+{% if novedad.observaciones %}
+<div class="card-app mb-4">
+    <div class="card-app-header">
+        <h2 class="card-app-title"><i class="bi bi-chat-square-text-fill me-2"></i>Observaciones</h2>
+    </div>
+    <div class="card-app-body">
+        <p class="mb-0 obs-text">{{ novedad.observaciones }}</p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

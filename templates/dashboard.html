@@ -1,0 +1,384 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<!-- ============ HEADER ============ -->
+<div class="dash-header">
+    <div>
+        <div class="dash-greeting">
+            <span class="live-dot"></span>
+            <span>Sistema operativo &middot; {{ fecha_actual|date:"l, d \d\e F \d\e Y" }}</span>
+        </div>
+        <h1 class="dash-title">Hola, <span>{{ user.username }}</span></h1>
+        <p class="dash-subtitle">Resumen general del sistema de camaras corporativo</p>
+    </div>
+    <div class="dash-header-actions">
+        <a href="{% url 'novedad_nueva' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle-fill me-2"></i>Reportar Novedad
+        </a>
+    </div>
+</div>
+
+<!-- ============ KPIs PRINCIPALES ============ -->
+<div class="row g-3 g-md-4 mb-4">
+
+    <!-- KPI 1: Camaras totales -->
+    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <div class="kpi-icon">
+                    <i class="bi bi-camera-video-fill"></i>
+                </div>
+                <span class="badge-soft-primary badge">{{ total_ubicaciones }} ubicaciones</span>
+            </div>
+            <div class="kpi-label">Camaras en sistema</div>
+            <div class="kpi-value">{{ total_camaras }}</div>
+            <div class="kpi-footer">
+                <div class="kpi-progress">
+                    <div class="kpi-progress-bar" style="width: {{ porcentaje_operativas }}%;"></div>
+                </div>
+                <small class="text-app-mute">
+                    <strong class="text-app-dark">{{ porcentaje_operativas }}%</strong> operativas
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Fuera de servicio -->
+    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
+        <div class="kpi-card kpi-danger">
+            <div class="kpi-top">
+                <div class="kpi-icon">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                </div>
+                {% if total_caidas > 0 %}
+                    <span class="kpi-pulse">
+                        <span class="pulse-dot"></span>EN VIVO
+                    </span>
+                {% else %}
+                    <span class="badge-soft-success badge"><i class="bi bi-check-circle me-1"></i>Todo OK</span>
+                {% endif %}
+            </div>
+            <div class="kpi-label">Fuera de servicio</div>
+            <div class="kpi-value">{{ total_caidas }}</div>
+            <div class="kpi-footer">
+                <small class="text-app-mute">
+                    de {{ total_camaras }} totales
+                </small>
+                {% if total_caidas > 0 %}
+                    <a href="{% url 'camaras_fuera_servicio' %}" class="kpi-link">
+                        Ver detalles <i class="bi bi-arrow-right"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Novedades de hoy -->
+    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <div class="kpi-icon">
+                    <i class="bi bi-calendar-event-fill"></i>
+                </div>
+                {% if diff_hoy_ayer > 0 %}
+                    <span class="badge-soft-danger badge"><i class="bi bi-arrow-up"></i> +{{ diff_hoy_ayer }} vs ayer</span>
+                {% elif diff_hoy_ayer < 0 %}
+                    <span class="badge-soft-success badge"><i class="bi bi-arrow-down"></i> {{ diff_hoy_ayer }} vs ayer</span>
+                {% else %}
+                    <span class="badge-soft-secondary badge">Sin cambio</span>
+                {% endif %}
+            </div>
+            <div class="kpi-label">Novedades de hoy</div>
+            <div class="kpi-value">{{ novedades_hoy }}</div>
+            <div class="kpi-footer">
+                <small class="text-app-mute">
+                    <i class="bi bi-clipboard-data me-1"></i>{{ total_novedades_semana }} esta semana
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 4: Tiempo promedio resolucion -->
+    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <div class="kpi-icon">
+                    <i class="bi bi-stopwatch-fill"></i>
+                </div>
+                <span class="badge-soft-secondary badge">Ultimos 30 dias</span>
+            </div>
+            <div class="kpi-label">Tiempo medio resolucion</div>
+            <div class="kpi-value">{{ promedio_str }}</div>
+            <div class="kpi-footer">
+                <small class="text-app-mute">
+                    <i class="bi bi-check2-circle me-1"></i>{{ novedades_resueltas_mes_count }} resueltas
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ FILA 2: Grafico + Categorias ============ -->
+<div class="row g-3 g-md-4 mb-4">
+
+    <!-- Grafico 14 dias -->
+    <div class="col-12 col-xl-8">
+        <div class="dash-card h-100">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-graph-up me-2"></i>Tendencia de novedades
+                    </h3>
+                    <small class="text-app-mute">Ultimos 14 dias</small>
+                </div>
+                <span class="badge-soft-primary badge">{{ total_novedades_mes }} este mes</span>
+            </div>
+            <div class="dash-card-body">
+                <div class="chart-bars">
+                    {% for d in serie_dias %}
+                        <div class="chart-bar-wrap" data-tooltip="{{ d.fecha_full }}: {{ d.total }} novedad{{ d.total|pluralize:'es' }}">
+                            <div class="chart-bar" style="height: {% widthratio d.total max_serie 100 %}%;">
+                                {% if d.total > 0 %}<span class="chart-bar-value">{{ d.total }}</span>{% endif %}
+                            </div>
+                            <div class="chart-bar-label">{{ d.fecha }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Distribucion por categoria -->
+    <div class="col-12 col-xl-4">
+        <div class="dash-card h-100">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-pie-chart-fill me-2"></i>Distribucion
+                    </h3>
+                    <small class="text-app-mute">Por categoria, ultimos 30 dias</small>
+                </div>
+            </div>
+            <div class="dash-card-body">
+                {% for c in distribucion %}
+                <div class="cat-row {% if forloop.last %}cat-row-last{% endif %}">
+                    <div class="cat-row-top">
+                        <div class="cat-name">
+                            <span class="cat-icon cat-icon-{{ c.codigo|lower }}">
+                                <i class="bi {{ c.icono }}"></i>
+                            </span>
+                            <span>{{ c.nombre }}</span>
+                        </div>
+                        <div class="cat-stats">
+                            <strong>{{ c.total }}</strong>
+                            <span class="text-app-mute">&middot; {{ c.porcentaje }}%</span>
+                        </div>
+                    </div>
+                    <div class="cat-progress">
+                        <div class="cat-progress-bar cat-bar-{{ c.codigo|lower }}" style="width: {{ c.porcentaje }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ FILA 3: Alertas activas + Top plantas ============ -->
+<div class="row g-3 g-md-4 mb-4">
+
+    <!-- Alertas activas -->
+    <div class="col-12 col-xl-7">
+        <div class="dash-card h-100">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-bell-fill me-2"></i>Alertas activas
+                    </h3>
+                    <small class="text-app-mute">Camaras sin restablecer</small>
+                </div>
+                <span class="kpi-pulse {% if not alertas_activas %}d-none{% endif %}">
+                    <span class="pulse-dot"></span>{{ alertas_activas|length }} activa{{ alertas_activas|length|pluralize:'s' }}
+                </span>
+            </div>
+            <div class="dash-card-body p-0">
+                {% if alertas_activas %}
+                    <ul class="alert-list">
+                        {% for n in alertas_activas %}
+                            <li class="alert-item">
+                                <div class="alert-item-icon">
+                                    <i class="bi bi-camera-video-off-fill"></i>
+                                </div>
+                                <div class="alert-item-body">
+                                    <div class="alert-item-title">{{ n.camara.canal }} &middot; {{ n.camara.nombre }}</div>
+                                    <div class="alert-item-meta">
+                                        <span><i class="bi bi-geo-alt me-1"></i>{{ n.camara.planta.ubicacion.nombre }} / {{ n.camara.planta.nombre }}</span>
+                                        <span class="cat-pill cat-pill-{{ n.categoria|lower }}">{{ n.get_categoria_display }}</span>
+                                    </div>
+                                </div>
+                                <div class="alert-item-time">
+                                    <div class="alert-item-time-value">{{ n.hora_falla|time:"H:i" }}</div>
+                                    <small class="text-app-mute">{{ n.fecha|date:"d/m" }}</small>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon empty-success">
+                            <i class="bi bi-check2-circle"></i>
+                        </div>
+                        <h5>Todo en orden</h5>
+                        <p>No hay camaras fuera de servicio en este momento.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Top plantas -->
+    <div class="col-12 col-xl-5">
+        <div class="dash-card h-100">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-bar-chart-line-fill me-2"></i>Top plantas afectadas
+                    </h3>
+                    <small class="text-app-mute">Mas incidencias ultimos 30 dias</small>
+                </div>
+            </div>
+            <div class="dash-card-body">
+                {% if top_plantas %}
+                    {% for p in top_plantas %}
+                    <div class="top-row">
+                        <div class="top-rank">#{{ forloop.counter }}</div>
+                        <div class="top-info">
+                            <div class="top-name">{{ p.nombre }}</div>
+                            <small class="text-app-mute"><i class="bi bi-geo-alt me-1"></i>{{ p.ubicacion }}</small>
+                            <div class="top-bar">
+                                <div class="top-bar-fill" style="width: {% widthratio p.total max_top_plantas 100 %}%;"></div>
+                            </div>
+                        </div>
+                        <div class="top-count">{{ p.total }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <i class="bi bi-clipboard-x"></i>
+                        </div>
+                        <h5>Sin datos</h5>
+                        <p>Aun no se han reportado novedades en los ultimos 30 dias.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ FILA 4: Ultimas novedades ============ -->
+<div class="row g-3 g-md-4 mb-4">
+    <div class="col-12">
+        <div class="dash-card">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-clock-history me-2"></i>Actividad reciente
+                    </h3>
+                    <small class="text-app-mute">Ultimas 10 novedades reportadas</small>
+                </div>
+                <a href="{% url 'novedad_lista' %}" class="btn btn-sm btn-outline-secondary">
+                    Ver todas <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="dash-card-body p-0">
+                {% if ultimas_novedades %}
+                    <div class="table-responsive">
+                      <table class="table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Camaras</th>
+                                    <th class="d-none d-md-table-cell">Ubicacion</th>
+                                    <th>Categoria</th>
+                                    <th>Duracion</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">PDF</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for n in ultimas_novedades %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ n.fecha|date:"d/m/y" }}</strong><br>
+                                        <small class="text-app-mute">{{ n.hora_falla|time:"H:i" }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">
+                                            <i class="bi bi-camera-video-fill me-1 text-app-mute"></i>
+                                            {{ n.total_camaras_afectadas }} camara{{ n.total_camaras_afectadas|pluralize:"s" }}
+                                        </div>
+                                        <small class="text-app-mute">
+                                            {% for cam in n.camaras.all|slice:":2" %}{{ cam.canal }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if n.total_camaras_afectadas > 2 %} +{{ n.total_camaras_afectadas|add:"-2" }} mas{% endif %}
+                                        </small>
+                                    </td>
+                                    <td class="d-none d-md-table-cell">
+                                        <small>
+                                            {% if n.planta %}
+                                                <strong>{{ n.planta.ubicacion.nombre }}</strong><br>
+                                                <span class="text-app-mute">{{ n.planta.nombre|truncatechars:25 }}</span>
+                                            {% else %}
+                                                <span class="text-app-mute">—</span>
+                                            {% endif %}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <span class="cat-pill cat-pill-{{ n.categoria|lower }}">{{ n.get_categoria_display }}</span>
+                                    </td>
+                                    <td>
+                                        <small>{{ n.duracion_formateada }}</small>
+                                    </td>
+                                    <td>
+                                        {% if n.esta_activa %}
+                                            <span class="badge-soft-danger badge"><span class="pulse-dot"></span>Activa</span>
+                                        {% else %}
+                                            <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Resuelta</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{% url 'novedad_pdf' n.id %}" target="_blank" class="btn btn-sm btn-pdf" title="Descargar PDF">
+                                            <i class="bi bi-file-earmark-pdf-fill"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <i class="bi bi-inbox"></i>
+                        </div>
+                        <h5>Aun no hay reportes</h5>
+                        <p>Cuando los supervisores reporten novedades, apareceran aqui.</p>
+                        <a href="{% url 'novedad_nueva' %}" class="btn btn-primary mt-2">
+                            <i class="bi bi-plus-circle-fill me-2"></i>Crear primer reporte
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Boton flotante para reportar (solo movil) -->
+<a href="{% url 'novedad_nueva' %}" class="btn-fab d-xl-none" aria-label="Reportar novedad">
+    <i class="bi bi-plus-lg"></i>
+</a>
+
+{% endblock %}

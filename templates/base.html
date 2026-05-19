@@ -1,0 +1,193 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0F172A">
+    <meta name="description" content="Sistema de Gestion de Camaras - Seguridad Corporativa">
+
+    <title>{% block title %}Seguridad Corporativa{% endblock %}</title>
+
+    <!-- Favicon vectorial (escudo azul) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231E40AF'/%3E%3Cpath fill='white' d='M3.5 4.5h6l1.5 1.5v5l-1.5 1.5h-6l-1.5-1.5v-5zM12 6l1.5-1v6L12 10z'/%3E%3C/svg%3E">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons (SVG vectoriales) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- CSS propio -->
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+
+    {% block extra_css %}{% endblock %}
+    <!-- PWA -->
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#1E40AF">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SC Cámaras">
+    <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/icon-192.png' %}">
+
+    <!-- Service Worker -->
+    <script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register("{% static 'sw.js' %}")
+                .then(reg => console.log('PWA registrada'))
+                .catch(err => console.log('Error PWA:', err));
+        });
+    }
+    </script>
+</head>
+<body>
+
+    {% if user.is_authenticated %}
+    <!-- ========== NAVBAR ========== -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top app-navbar">
+        <div class="container-fluid container-xxl">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'home' %}">
+                <i class="bi bi-shield-lock-fill me-2"></i>
+                <span class="d-none d-sm-inline">Seguridad Corporativa</span>
+                <span class="d-inline d-sm-none">SC</span>
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menu">
+                <i class="bi bi-list fs-3 text-white"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navMenu">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+                            <i class="bi bi-grid-1x2-fill me-1"></i>Inicio
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'novedad_nueva' %}active{% endif %}" href="{% url 'novedad_nueva' %}">
+                            <i class="bi bi-plus-circle-fill me-1"></i>Reportar
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'novedad_lista' %}active{% endif %}" href="{% url 'novedad_lista' %}">
+                            <i class="bi bi-card-list me-1"></i>Novedades
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'camaras_fuera_servicio' %}active{% endif %}" href="{% url 'camaras_fuera_servicio' %}">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera de Servicio
+                        </a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                       <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i>
+                            <span>{{ user.username }}</span>
+                            {% if user.perfil.es_admin %}
+                                <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
+                            {% else %}
+                                <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg">
+                            <li>
+                                {% if user.perfil.es_admin %}
+                            <li class="nav-item">
+                                <a class="nav-link nav-link-admin" href="{% url 'dashboard_admin' %}">
+                                    <i class="bi bi-graph-up-arrow me-1"></i>Panel Admin
+                                </a>
+                            </li>
+                            {% endif %}
+                                <a class="dropdown-item" href="/admin/">
+                                    <i class="bi bi-sliders me-2"></i>Panel Admin
+                                </a>
+                            </li>
+                            {% if user.perfil.es_admin %}
+                            <li>
+                                <a class="dropdown-item" href="{% url 'usuarios_lista' %}">
+                                    <i class="bi bi-people-fill me-2"></i>Gestionar usuarios
+                                </a>
+                            </li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{% url 'logout' %}" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger logout-btn">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesion
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- ========== CONTENIDO ========== -->
+    <main class="{% if user.is_authenticated %}app-main{% else %}app-main-noauth{% endif %}">
+        <div class="container-fluid container-xxl py-3 py-md-4 px-3 px-md-4">
+
+            <!-- Mensajes flash -->
+            {% if messages %}
+                <div class="messages-area mb-3">
+                {% for message in messages %}
+                    {% if message.tags == 'error' %}
+                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                            <div>{{ message }}</div>
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center" role="alert">
+                            {% if message.tags == 'success' %}
+                                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+                            {% else %}
+                                <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+
+        {% if user.is_authenticated %}
+        <!-- ========== FOOTER ========== -->
+        <footer class="app-footer text-center py-3 mt-4">
+            <small class="text-app-mute">
+                <i class="bi bi-shield-check me-1"></i>
+                Seguridad Corporativa &middot; Gestion de Camaras
+            </small>
+        </footer>
+        {% endif %}
+    </main>
+
+    <!-- Bootstrap JS Bundle (con Popper) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Auto-cerrar alertas de exito despues de 4s -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const alertasExito = document.querySelectorAll('.alert-success');
+            alertasExito.forEach(function(alerta) {
+                setTimeout(function() {
+                    const bsAlert = bootstrap.Alert.getOrCreateInstance(alerta);
+                    bsAlert.close();
+                }, 4000);
+            });
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

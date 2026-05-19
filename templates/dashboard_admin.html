@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard Admin - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<!-- ============ HEADER ============ -->
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-graph-up-arrow me-1"></i>
+            <span>Panel ejecutivo</span>
+        </div>
+        <h1 class="page-title">Dashboard <span>Admin</span></h1>
+        <small class="text-app-mute">Resumen ejecutivo de los ultimos 30 dias — Solo administradores</small>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver al dashboard normal
+    </a>
+</div>
+
+<!-- ============ KPIs EJECUTIVOS (4 grandes) ============ -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-exec kpi-exec-blue">
+            <div class="kpi-exec-icon"><i class="bi bi-clipboard-data"></i></div>
+            <div class="kpi-exec-body">
+                <div class="kpi-exec-label">Novedades del mes</div>
+                <div class="kpi-exec-value">{{ total_novedades_mes }}</div>
+                <div class="kpi-exec-foot">
+                    {% if variacion_mes > 0 %}
+                        <span class="trend trend-up"><i class="bi bi-arrow-up-short"></i>{{ variacion_mes }}%</span>
+                    {% elif variacion_mes < 0 %}
+                        <span class="trend trend-down"><i class="bi bi-arrow-down-short"></i>{{ variacion_mes }}%</span>
+                    {% else %}
+                        <span class="trend trend-flat"><i class="bi bi-dash"></i>sin cambio</span>
+                    {% endif %}
+                    <span>vs mes anterior</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-exec kpi-exec-green">
+            <div class="kpi-exec-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="kpi-exec-body">
+                <div class="kpi-exec-label">Tasa de resolucion</div>
+                <div class="kpi-exec-value">{{ tasa_resolucion }}<small>%</small></div>
+                <div class="kpi-exec-foot">
+                    <span>{{ total_resueltas_mes }} resueltas de {{ total_novedades_mes }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-exec kpi-exec-amber">
+            <div class="kpi-exec-icon"><i class="bi bi-stopwatch-fill"></i></div>
+            <div class="kpi-exec-body">
+                <div class="kpi-exec-label">Tiempo medio resolucion</div>
+                <div class="kpi-exec-value">{{ avg_resolucion_str }}</div>
+                <div class="kpi-exec-foot">
+                    <span>Promedio del mes</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="kpi-exec kpi-exec-purple">
+            <div class="kpi-exec-icon"><i class="bi bi-camera-video-off-fill"></i></div>
+            <div class="kpi-exec-body">
+                <div class="kpi-exec-label">Camaras afectadas</div>
+                <div class="kpi-exec-value">{{ total_camaras_afectadas_mes }}<small>/{{ total_camaras }}</small></div>
+                <div class="kpi-exec-foot">
+                    <span>{{ cobertura_afectada }}% del parque</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ ALERTAS CRITICAS ============ -->
+{% if alertas_criticas %}
+<div class="alert-critical mb-4">
+    <div class="alert-critical-icon">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+    </div>
+    <div class="alert-critical-body">
+        <div class="alert-critical-title">{{ alertas_criticas|length }} alerta{{ alertas_criticas|length|pluralize:"s" }} critica{{ alertas_criticas|length|pluralize:"s" }}</div>
+        <div class="alert-critical-text">Hay novedades activas con mas de 3 dias sin resolver. Revisa el detalle.</div>
+        <div class="alert-critical-list">
+            {% for n in alertas_criticas %}
+                <a href="{% url 'novedad_detalle' n.id %}" class="alert-critical-item">
+                    <strong>#{{ n.id|stringformat:"04d" }}</strong>
+                    <span>{{ n.planta.nombre|truncatechars:25 }}</span>
+                    <span class="alert-critical-cams">{{ n.total_camaras_afectadas }} cam</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ============ GRAFICA TENDENCIA + TORTA ============ -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-xl-8">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-graph-up me-2"></i>Tendencia de novedades (30 dias)</h2>
+                <small class="text-app-mute">Total mes: <strong>{{ total_novedades_mes }}</strong></small>
+            </div>
+            <div class="card-app-body">
+                <div class="line-chart-wrap">
+                    <svg viewBox="0 0 800 250" class="line-chart" preserveAspectRatio="none">
+                        <!-- Grid horizontal -->
+                        <line x1="0" y1="50" x2="800" y2="50" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+                        <line x1="0" y1="100" x2="800" y2="100" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+                        <line x1="0" y1="150" x2="800" y2="150" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+                        <line x1="0" y1="200" x2="800" y2="200" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+
+                        {% with max_serie=0 %}
+                        {% for d in serie_30dias %}
+                            {% if d.total > max_serie %}{% endif %}
+                        {% endfor %}
+                        {% endwith %}
+
+                        <!-- Area bajo la linea -->
+                        <polygon points="0,250
+                            {% for d in serie_30dias %}{{ forloop.counter0|add:1 }}0,{% widthratio d.total 30 200 %}
+                            {% endfor %}
+                            300,250" fill="url(#gradFill)" opacity="0.3"/>
+
+                        <defs>
+                            <linearGradient id="gradFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.4"/>
+                                <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Linea principal -->
+                        <polyline points="{% for d in serie_30dias %}{% widthratio forloop.counter0 29 800 %},{% widthratio d.total 30 200 %}|225 {% endfor %}"
+                            fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linejoin="round"/>
+                    </svg>
+
+                    <!-- Barras simples como complemento -->
+                    <div class="bar-chart-30">
+                        {% for d in serie_30dias %}
+                            <div class="bar-30" title="{{ d.fecha_full }}: {{ d.total }} novedades">
+                                <div class="bar-30-fill" style="height: {% widthratio d.total 30 100 %}%"></div>
+                                {% if forloop.counter|divisibleby:5 %}
+                                    <small class="bar-30-label">{{ d.fecha }}</small>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Torta categorias -->
+    <div class="col-12 col-xl-4">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-pie-chart-fill me-2"></i>Distribucion por categoria</h2>
+            </div>
+            <div class="card-app-body">
+                <div class="donut-wrap">
+                    <svg viewBox="0 0 200 200" class="donut-chart">
+                        {% with circumference=502.65 acumulado=0 %}
+                        {% for d in distribucion_grafica %}
+                            <circle cx="100" cy="100" r="80"
+                                fill="none"
+                                stroke="{{ d.color }}"
+                                stroke-width="32"
+                                stroke-dasharray="{% widthratio d.porcentaje 100 502.65 %} 502.65"
+                                stroke-dashoffset="-{% widthratio forloop.counter0 1 0 %}"
+                                style="transform: rotate({% widthratio acumulado 100 360 %}deg); transform-origin: center;"/>
+                        {% endfor %}
+                        {% endwith %}
+                        <circle cx="100" cy="100" r="60" fill="#fff"/>
+                        <text x="100" y="95" text-anchor="middle" class="donut-total">{{ total_novedades_mes }}</text>
+                        <text x="100" y="115" text-anchor="middle" class="donut-label">Total</text>
+                    </svg>
+                </div>
+                <div class="donut-legend">
+                    {% for d in distribucion_grafica %}
+                        <div class="donut-legend-item">
+                            <span class="donut-legend-dot" style="background: {{ d.color }};"></span>
+                            <span class="donut-legend-name">{{ d.nombre }}</span>
+                            <span class="donut-legend-val">{{ d.total }} <small>({{ d.porcentaje }}%)</small></span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ TOP PLANTAS + DURACION POR CATEGORIA ============ -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-xl-7">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-bar-chart-fill me-2"></i>Top 10 plantas mas afectadas</h2>
+            </div>
+            <div class="card-app-body">
+                {% if top_plantas %}
+                    <div class="hbar-list">
+                        {% for p in top_plantas %}
+                            <div class="hbar-item">
+                                <div class="hbar-rank">{{ forloop.counter }}</div>
+                                <div class="hbar-info">
+                                    <div class="hbar-name">{{ p.planta__nombre|truncatechars:35 }}</div>
+                                    <div class="hbar-ubi"><i class="bi bi-geo-alt"></i>{{ p.planta__ubicacion__nombre }}</div>
+                                </div>
+                                <div class="hbar-bar-wrap">
+                                    <div class="hbar-bar" style="width: {% widthratio p.total max_planta 100 %}%"></div>
+                                </div>
+                                <div class="hbar-val">{{ p.total }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-app-mute text-center py-4">Sin datos del mes</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-stopwatch me-2"></i>Tiempo medio por categoria</h2>
+            </div>
+            <div class="card-app-body">
+                {% for d in duracion_por_cat %}
+                    <div class="dur-row">
+                        <div class="dur-row-head">
+                            <span class="dur-dot" style="background: {{ d.color }};"></span>
+                            <span class="dur-name">{{ d.nombre }}</span>
+                            <span class="dur-val">{{ d.duracion }}</span>
+                        </div>
+                        <div class="dur-bar-track">
+                            <div class="dur-bar-fill" style="width: {% widthratio d.minutos max_min_cat 100 %}%; background: {{ d.color }};"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ HEATMAP + RANKING ============ -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-xl-7">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Mapa de calor: cuando ocurren las fallas</h2>
+                <small class="text-app-mute">Dia de la semana vs hora del dia</small>
+            </div>
+            <div class="card-app-body">
+                <div class="heatmap-wrap">
+                    <div class="heatmap-hours">
+                        <div class="heatmap-corner"></div>
+                        {% for h in horas_rango %}
+                            {% if h|divisibleby:3 %}
+                                <div class="heatmap-hour">{{ h }}h</div>
+                            {% else %}
+                                <div class="heatmap-hour"></div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% for dia in dias_semana %}
+                        <div class="heatmap-row">
+                            <div class="heatmap-day">{{ dia }}</div>
+                            {% for h in horas_rango %}
+                                {% for cell in heatmap_data %}
+                                    {% if cell.dia == dia and cell.hora == h %}
+                                        <div class="heatmap-cell heatmap-cell-{% if cell.intensidad == 0 %}0{% elif cell.intensidad < 25 %}1{% elif cell.intensidad < 50 %}2{% elif cell.intensidad < 75 %}3{% else %}4{% endif %}"
+                                            title="{{ dia }} {{ h }}:00 - {{ cell.valor }} novedades"></div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="heatmap-legend">
+                    <span>Menos</span>
+                    <div class="heatmap-cell heatmap-cell-0"></div>
+                    <div class="heatmap-cell heatmap-cell-1"></div>
+                    <div class="heatmap-cell heatmap-cell-2"></div>
+                    <div class="heatmap-cell heatmap-cell-3"></div>
+                    <div class="heatmap-cell heatmap-cell-4"></div>
+                    <span>Mas</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="card-app h-100">
+            <div class="card-app-header">
+                <h2 class="card-app-title"><i class="bi bi-trophy-fill me-2"></i>Top operadores</h2>
+                <small class="text-app-mute">Quien reporta mas</small>
+            </div>
+            <div class="card-app-body p-0">
+                {% if ranking_operadores %}
+                    <div class="ranking-list">
+                        {% for op in ranking_operadores %}
+                            <div class="ranking-item">
+                                <div class="ranking-pos {% if forloop.counter == 1 %}ranking-pos-1{% elif forloop.counter == 2 %}ranking-pos-2{% elif forloop.counter == 3 %}ranking-pos-3{% endif %}">
+                                    {% if forloop.counter == 1 %}<i class="bi bi-trophy-fill"></i>{% else %}{{ forloop.counter }}{% endif %}
+                                </div>
+                                <div class="ranking-info">
+                                    <div class="ranking-name">{{ op.nombre }}</div>
+                                    <small class="text-app-mute">{{ op.resueltas }}/{{ op.reportadas }} resueltas · {{ op.efectividad }}%</small>
+                                </div>
+                                <div class="ranking-count">{{ op.reportadas }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-app-mute text-center py-4">Sin datos del mes</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ KPIs SISTEMA (footer) ============ -->
+<div class="row g-3">
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-camera-fill"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_camaras }}</div>
+                <div class="kpi-mini-label">Camaras totales</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-building-fill"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_plantas }}</div>
+                <div class="kpi-mini-label">Plantas activas</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-geo-alt-fill"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_ubicaciones }}</div>
+                <div class="kpi-mini-label">Ubicaciones</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-success"><i class="bi bi-person-workspace"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_operadores }}</div>
+                <div class="kpi-mini-label">Operadores activos</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

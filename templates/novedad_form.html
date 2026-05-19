@@ -1,0 +1,552 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reportar Novedad - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<!-- ============ HEADER COMPACTO ============ -->
+<div class="form-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-clipboard-plus me-1"></i>
+            <span>Nuevo reporte</span>
+        </div>
+        <h1 class="form-title">Reportar <span>Novedad</span></h1>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Cancelar
+    </a>
+</div>
+
+<form method="post" id="novedadForm" novalidate>
+    {% csrf_token %}
+
+    <div class="form-grid">
+
+        <!-- ============================================
+             COLUMNA PRINCIPAL (izquierda)
+             ============================================ -->
+        <div class="form-col-main">
+
+            <!-- ===== BLOQUE 1: Dia + Planta ===== -->
+            <div class="form-block">
+                <div class="form-block-header">
+                    <span class="step-num">1</span>
+                    <div>
+                        <h3 class="form-block-title">Dia y planta afectada</h3>
+                        <small class="text-app-mute">Cuando y donde ocurrio</small>
+                    </div>
+                </div>
+                <div class="form-block-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label-sm">
+                                <i class="bi bi-calendar-event me-1"></i>Dia
+                            </label>
+                            {{ form.fecha }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label-sm">
+                                <i class="bi bi-geo-alt-fill me-1"></i>Ubicacion
+                            </label>
+                            {{ form.ubicacion }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label-sm">
+                                <i class="bi bi-building-fill me-1"></i>Planta / Mina / Maquila
+                            </label>
+                            {{ form.planta }}
+                            <div id="planta-loading" class="form-text-loading d-none">
+                                <span class="spinner-mini"></span>Cargando...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== BLOQUE 2: Camaras afectadas ===== -->
+            <div class="form-block">
+                <div class="form-block-header">
+                    <span class="step-num">2</span>
+                    <div class="flex-grow-1">
+                        <h3 class="form-block-title">Camaras que fallaron</h3>
+                        <small class="text-app-mute">Marca todas las afectadas (puedes elegir varias)</small>
+                    </div>
+                    <span class="cam-counter" id="camCounter">
+                        <i class="bi bi-camera-video-fill"></i>
+                        <span id="camCounterValue">0</span> seleccionadas
+                    </span>
+                </div>
+                <div class="form-block-body">
+                    <div class="cam-toolbar d-none" id="camToolbar">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSelectAll">
+                            <i class="bi bi-check-all me-1"></i>Todas
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDeselectAll">
+                            <i class="bi bi-x-lg me-1"></i>Ninguna
+                        </button>
+                        <div class="cam-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="camSearch" class="form-control form-control-sm" placeholder="Buscar canal o nombre...">
+                        </div>
+                    </div>
+
+                    <div id="camList" class="cam-list">
+                        <div class="cam-list-empty">
+                            <i class="bi bi-camera-video-off"></i>
+                            <p>Selecciona una planta para ver sus camaras</p>
+                        </div>
+                    </div>
+
+                    {% if form.camaras.errors %}
+                        <div class="text-danger small mt-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ form.camaras.errors|first }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ===== BLOQUE 3: Categoria + Subcategoria ===== -->
+            <div class="form-block">
+                <div class="form-block-header">
+                    <span class="step-num">3</span>
+                    <div>
+                        <h3 class="form-block-title">Tipo de falla</h3>
+                        <small class="text-app-mute">Categoria y subcategoria</small>
+                    </div>
+                </div>
+                <div class="form-block-body">
+                    <div class="cat-cards mb-3">
+                        <div class="cat-card cat-card-energia" data-cat="ENERGIA">
+                            <div class="cat-card-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                            <div class="cat-card-content">
+                                <div class="cat-card-name">Energia</div>
+                                <div class="cat-card-desc">Apagon, EBSA/ENEL, clima</div>
+                            </div>
+                            <i class="bi bi-check-circle-fill cat-card-check"></i>
+                        </div>
+                        <div class="cat-card cat-card-internet" data-cat="INTERNET">
+                            <div class="cat-card-icon"><i class="bi bi-wifi"></i></div>
+                            <div class="cat-card-content">
+                                <div class="cat-card-name">Internet</div>
+                                <div class="cat-card-desc">Contratista, terceros</div>
+                            </div>
+                            <i class="bi bi-check-circle-fill cat-card-check"></i>
+                        </div>
+                        <div class="cat-card cat-card-sistemas" data-cat="SISTEMAS">
+                            <div class="cat-card-icon"><i class="bi bi-cpu-fill"></i></div>
+                            <div class="cat-card-content">
+                                <div class="cat-card-name">Sistemas</div>
+                                <div class="cat-card-desc">Hardware, firmware</div>
+                            </div>
+                            <i class="bi bi-check-circle-fill cat-card-check"></i>
+                        </div>
+                    </div>
+
+                    {{ form.categoria }}
+
+                    <div id="subcategoria-wrap" class="d-none">
+                        <label class="form-label-sm">
+                            <i class="bi bi-list-check me-1"></i>Subcategoria especifica
+                        </label>
+                        {{ form.subcategoria }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== BLOQUE 4: Tiempos ===== -->
+            <div class="form-block">
+                <div class="form-block-header">
+                    <span class="step-num">4</span>
+                    <div>
+                        <h3 class="form-block-title">Tiempos de la falla</h3>
+                        <small class="text-app-mute">La duracion se calcula sola</small>
+                    </div>
+                </div>
+                <div class="form-block-body">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label-sm">
+                                <i class="bi bi-clock-history me-1"></i>Hora falla
+                            </label>
+                            {{ form.hora_falla }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label-sm">
+                                <i class="bi bi-check-circle me-1"></i>Hora restablecimiento
+                            </label>
+                            {{ form.hora_restablecimiento }}
+                            <small class="form-text">Vacio si sigue activa</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== BLOQUE 5: Detalles ===== -->
+            <div class="form-block">
+                <div class="form-block-header">
+                    <span class="step-num">5</span>
+                    <div>
+                        <h3 class="form-block-title">Detalles</h3>
+                        <small class="text-app-mute">Observaciones y supervisor</small>
+                    </div>
+                </div>
+                <div class="form-block-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label-sm">
+                                <i class="bi bi-person-fill me-1"></i>Reportado por
+                            </label>
+                            <input type="text"
+                                   value="{{ user.username }}"
+                                   class="form-control form-control-readonly"
+                                   readonly>
+                            <input type="hidden" name="reportado_por" value="{{ user.username }}">
+                        </div>
+                        <div class="col-12 col-md-7">
+                            <label class="form-label-sm">
+                                <i class="bi bi-chat-square-text me-1"></i>Observaciones
+                            </label>
+                            {{ form.observaciones }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             SIDEBAR (derecha) - Resumen sticky
+             ============================================ -->
+        <aside class="form-col-side">
+            <div class="form-summary form-summary-compact">
+                <div class="summary-head">
+                    <h3 class="summary-head-title">
+                        <i class="bi bi-eye-fill me-2"></i>Resumen
+                    </h3>
+                    <small class="text-app-mute">Revisa antes de enviar</small>
+                </div>
+                <div class="summary-body">
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-calendar-event"></i> Dia</div>
+                        <div class="summary-value" id="sum-fecha"><span class="summary-empty">—</span></div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-geo-alt"></i> Ubicacion</div>
+                        <div class="summary-value" id="sum-ubicacion"><span class="summary-empty">—</span></div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-building"></i> Planta</div>
+                        <div class="summary-value" id="sum-planta"><span class="summary-empty">—</span></div>
+                    </div>
+                    <div class="summary-row summary-row-cams">
+                        <div class="summary-label"><i class="bi bi-camera-video"></i> # Camaras</div>
+                        <div class="summary-value summary-cams" id="sum-cams">0</div>
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-tag"></i> Categoria</div>
+                        <div class="summary-value" id="sum-categoria"><span class="summary-empty">—</span></div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-list-check"></i> Subcategoria</div>
+                        <div class="summary-value summary-value-wrap" id="sum-subcategoria"><span class="summary-empty">—</span></div>
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-clock-history"></i> Hora falla</div>
+                        <div class="summary-value" id="sum-hora-falla"><span class="summary-empty">—</span></div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label"><i class="bi bi-check-circle"></i> Restablecida</div>
+                        <div class="summary-value" id="sum-hora-rest"><span class="summary-empty">En curso</span></div>
+                    </div>
+
+                    <div class="summary-row-duration">
+                        <div class="summary-label"><i class="bi bi-stopwatch"></i> Duracion total</div>
+                        <div class="summary-duration" id="sum-duracion">En curso</div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="submitBtn">
+                        <i class="bi bi-send-fill me-2"></i>Registrar Novedad
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SUBCATEGORIAS = {
+    {% for cat, subs in subcategorias_por_categoria.items %}
+        "{{ cat }}": [
+            {% for cod, nombre in subs %}
+                { value: "{{ cod }}", label: "{{ nombre|escapejs }}" }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ]{% if not forloop.last %},{% endif %}
+    {% endfor %}
+};
+
+const ubicacionSel = document.getElementById('id_ubicacion');
+const plantaSel = document.getElementById('id_planta');
+const plantaLoading = document.getElementById('planta-loading');
+const camList = document.getElementById('camList');
+const camToolbar = document.getElementById('camToolbar');
+const camCounter = document.getElementById('camCounter');
+const camCounterValue = document.getElementById('camCounterValue');
+const camSearch = document.getElementById('camSearch');
+const btnSelectAll = document.getElementById('btnSelectAll');
+const btnDeselectAll = document.getElementById('btnDeselectAll');
+
+let camarasActuales = [];
+
+// =============== CASCADA UBICACION -> PLANTA ===============
+ubicacionSel.addEventListener('change', async function() {
+    const ubicacionId = this.value;
+    plantaSel.innerHTML = '<option value="">Cargando...</option>';
+    plantaSel.disabled = true;
+    resetCamaras();
+    actualizarResumen();
+
+    if (!ubicacionId) {
+        plantaSel.innerHTML = '<option value="">Primero selecciona ubicacion</option>';
+        return;
+    }
+
+    plantaLoading.classList.remove('d-none');
+    try {
+        const resp = await fetch(`/api/plantas/${ubicacionId}/`);
+        const data = await resp.json();
+        plantaSel.innerHTML = '<option value="">Selecciona una planta...</option>';
+        data.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.nombre;
+            plantaSel.appendChild(opt);
+        });
+        plantaSel.disabled = false;
+    } catch (err) {
+        plantaSel.innerHTML = '<option value="">Error al cargar</option>';
+    } finally {
+        plantaLoading.classList.add('d-none');
+    }
+});
+
+// =============== CASCADA PLANTA -> CAMARAS ===============
+plantaSel.addEventListener('change', async function() {
+    const plantaId = this.value;
+    resetCamaras();
+    actualizarResumen();
+
+    if (!plantaId) {
+        camList.innerHTML = `
+            <div class="cam-list-empty">
+                <i class="bi bi-camera-video-off"></i>
+                <p>Selecciona una planta para ver sus camaras</p>
+            </div>`;
+        camToolbar.classList.add('d-none');
+        return;
+    }
+
+    camList.innerHTML = `
+        <div class="cam-list-empty">
+            <span class="spinner-mini"></span>
+            <p>Cargando camaras...</p>
+        </div>`;
+
+    try {
+        const resp = await fetch(`/api/camaras/${plantaId}/`);
+        const data = await resp.json();
+
+        if (data.length === 0) {
+            camList.innerHTML = `
+                <div class="cam-list-empty">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <p>Esta planta no tiene camaras registradas</p>
+                </div>`;
+            camToolbar.classList.add('d-none');
+            return;
+        }
+
+        camarasActuales = data;
+        renderCamaras(data);
+        camToolbar.classList.remove('d-none');
+    } catch (err) {
+        camList.innerHTML = `
+            <div class="cam-list-empty">
+                <i class="bi bi-exclamation-triangle"></i>
+                <p>Error al cargar camaras</p>
+            </div>`;
+    }
+});
+
+function renderCamaras(camaras) {
+    camList.innerHTML = '';
+    camaras.forEach(c => {
+        const item = document.createElement('label');
+        item.className = 'cam-item';
+        item.dataset.search = (c.canal + ' ' + c.nombre).toLowerCase();
+        item.innerHTML = `
+            <input type="checkbox" name="camaras" value="${c.id}" class="cam-item-check">
+            <div class="cam-item-body">
+                <div class="cam-item-canal">${c.canal}</div>
+                <div class="cam-item-nombre">${c.nombre}</div>
+            </div>
+            <i class="bi bi-check-circle-fill cam-item-icon"></i>
+        `;
+        camList.appendChild(item);
+    });
+
+    document.querySelectorAll('.cam-item-check').forEach(chk => {
+        chk.addEventListener('change', actualizarConteoCamaras);
+    });
+}
+
+function resetCamaras() {
+    camarasActuales = [];
+    camList.innerHTML = '';
+    camToolbar.classList.add('d-none');
+    actualizarConteoCamaras();
+}
+
+function actualizarConteoCamaras() {
+    const checked = document.querySelectorAll('.cam-item-check:checked').length;
+    camCounterValue.textContent = checked;
+    document.getElementById('sum-cams').textContent = checked;
+    camCounter.classList.toggle('cam-counter-active', checked > 0);
+}
+
+btnSelectAll.addEventListener('click', () => {
+    document.querySelectorAll('.cam-item:not(.d-none) .cam-item-check').forEach(c => c.checked = true);
+    actualizarConteoCamaras();
+});
+btnDeselectAll.addEventListener('click', () => {
+    document.querySelectorAll('.cam-item-check').forEach(c => c.checked = false);
+    actualizarConteoCamaras();
+});
+
+camSearch.addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.cam-item').forEach(item => {
+        const match = item.dataset.search.includes(q);
+        item.classList.toggle('d-none', !match);
+    });
+});
+
+// =============== CATEGORIAS (cards) ===============
+const catCards = document.querySelectorAll('.cat-card');
+const categoriaInput = document.getElementById('id_categoria');
+const subcategoriaWrap = document.getElementById('subcategoria-wrap');
+const subcategoriaSel = document.getElementById('id_subcategoria');
+
+catCards.forEach(card => {
+    card.addEventListener('click', function() {
+        const cat = this.dataset.cat;
+        catCards.forEach(c => c.classList.remove('selected'));
+        this.classList.add('selected');
+        categoriaInput.value = cat;
+
+        const subs = SUBCATEGORIAS[cat] || [];
+        subcategoriaSel.innerHTML = '<option value="">Selecciona una subcategoria...</option>';
+        subs.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.value;
+            opt.textContent = s.label;
+            subcategoriaSel.appendChild(opt);
+        });
+        subcategoriaWrap.classList.remove('d-none');
+        actualizarResumen();
+    });
+});
+
+subcategoriaSel.addEventListener('change', actualizarResumen);
+
+// =============== RESUMEN EN VIVO ===============
+const fechaInput = document.querySelector('input[name="fecha"]');
+const horaFallaInput = document.querySelector('input[name="hora_falla"]');
+const horaRestInput = document.querySelector('input[name="hora_restablecimiento"]');
+
+[fechaInput, horaFallaInput, horaRestInput].forEach(el => {
+    if (el) {
+        el.addEventListener('change', actualizarResumen);
+        el.addEventListener('input', actualizarResumen);
+    }
+});
+
+function setSummary(id, text, isEmpty = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (isEmpty) {
+        el.innerHTML = '<span class="summary-empty">' + text + '</span>';
+    } else {
+        el.textContent = text;
+    }
+}
+
+function actualizarResumen() {
+    if (fechaInput && fechaInput.value) {
+        const [y, m, d] = fechaInput.value.split('-');
+        setSummary('sum-fecha', `${d}/${m}/${y}`);
+    } else {
+        setSummary('sum-fecha', '—', true);
+    }
+    if (ubicacionSel.value) {
+        setSummary('sum-ubicacion', ubicacionSel.options[ubicacionSel.selectedIndex].text);
+    } else {
+        setSummary('sum-ubicacion', '—', true);
+    }
+    if (plantaSel.value) {
+        setSummary('sum-planta', plantaSel.options[plantaSel.selectedIndex].text);
+    } else {
+        setSummary('sum-planta', '—', true);
+    }
+    if (categoriaInput.value) {
+        const card = document.querySelector(`.cat-card[data-cat="${categoriaInput.value}"]`);
+        const nombre = card ? card.querySelector('.cat-card-name').textContent : categoriaInput.value;
+        setSummary('sum-categoria', nombre);
+    } else {
+        setSummary('sum-categoria', '—', true);
+    }
+    if (subcategoriaSel.value) {
+        setSummary('sum-subcategoria', subcategoriaSel.options[subcategoriaSel.selectedIndex].text);
+    } else {
+        setSummary('sum-subcategoria', '—', true);
+    }
+    if (horaFallaInput && horaFallaInput.value) {
+        setSummary('sum-hora-falla', horaFallaInput.value);
+    } else {
+        setSummary('sum-hora-falla', '—', true);
+    }
+    if (horaRestInput && horaRestInput.value) {
+        setSummary('sum-hora-rest', horaRestInput.value);
+    } else {
+        setSummary('sum-hora-rest', 'En curso', true);
+    }
+
+    const durEl = document.getElementById('sum-duracion');
+    if (horaFallaInput && horaFallaInput.value && horaRestInput && horaRestInput.value) {
+        const [h1, m1] = horaFallaInput.value.split(':').map(Number);
+        const [h2, m2] = horaRestInput.value.split(':').map(Number);
+        let min1 = h1 * 60 + m1;
+        let min2 = h2 * 60 + m2;
+        if (min2 < min1) min2 += 24 * 60;
+        const diff = min2 - min1;
+        const hrs = Math.floor(diff / 60);
+        const mins = diff % 60;
+        durEl.textContent = `${hrs}h ${String(mins).padStart(2,'0')}m`;
+        durEl.classList.remove('summary-pending');
+    } else {
+        durEl.textContent = 'En curso';
+        durEl.classList.add('summary-pending');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', actualizarResumen);
+</script>
+{% endblock %}

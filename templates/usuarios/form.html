@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if es_nuevo %}Nuevo Usuario{% else %}Editar Usuario{% endif %} - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-person-plus-fill me-1"></i>
+            <span>{% if es_nuevo %}Crear cuenta{% else %}Modificar cuenta{% endif %}</span>
+        </div>
+        <h1 class="page-title">{% if es_nuevo %}Nuevo <span>Usuario</span>{% else %}Editar <span>Usuario</span>{% endif %}</h1>
+        <small class="text-app-mute">{% if es_nuevo %}Crea una cuenta nueva con sus credenciales y rol{% else %}Modifica los datos de {{ usuario_editar.username }}{% endif %}</small>
+    </div>
+    <a href="{% url 'usuarios_lista' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Cancelar
+    </a>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+
+            <!-- DATOS BASICOS -->
+            <div class="card-app mb-3">
+                <div class="card-app-header">
+                    <h2 class="card-app-title"><i class="bi bi-person-fill me-2"></i>Datos basicos</h2>
+                </div>
+                <div class="card-app-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-at me-1"></i>Nombre de usuario *</label>
+                            <input type="text" name="username" class="form-control form-control-lg"
+                                value="{% if es_nuevo %}{{ datos.username|default:'' }}{% else %}{{ usuario_editar.username }}{% endif %}"
+                                {% if not es_nuevo %}readonly{% endif %} required>
+                            {% if not es_nuevo %}<small class="form-text">El username no se puede cambiar</small>{% endif %}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-envelope me-1"></i>Email</label>
+                            <input type="email" name="email" class="form-control form-control-lg"
+                                value="{% if es_nuevo %}{{ datos.email|default:'' }}{% else %}{{ usuario_editar.email }}{% endif %}">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-person me-1"></i>Nombre</label>
+                            <input type="text" name="first_name" class="form-control"
+                                value="{% if es_nuevo %}{{ datos.first_name|default:'' }}{% else %}{{ usuario_editar.first_name }}{% endif %}">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-person me-1"></i>Apellidos</label>
+                            <input type="text" name="last_name" class="form-control"
+                                value="{% if es_nuevo %}{{ datos.last_name|default:'' }}{% else %}{{ usuario_editar.last_name }}{% endif %}">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-briefcase me-1"></i>Cargo</label>
+                            <input type="text" name="cargo" class="form-control" placeholder="Ej: Supervisor CCTV"
+                                value="{% if es_nuevo %}{{ datos.cargo|default:'' }}{% else %}{{ usuario_editar.perfil.cargo }}{% endif %}">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-telephone me-1"></i>Telefono</label>
+                            <input type="text" name="telefono" class="form-control"
+                                value="{% if es_nuevo %}{{ datos.telefono|default:'' }}{% else %}{{ usuario_editar.perfil.telefono }}{% endif %}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTRASENA -->
+            <div class="card-app mb-3">
+                <div class="card-app-header">
+                    <h2 class="card-app-title"><i class="bi bi-lock-fill me-2"></i>Contrasena</h2>
+                    {% if not es_nuevo %}<small class="text-app-mute">Dejar vacio para no cambiarla</small>{% endif %}
+                </div>
+                <div class="card-app-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-key me-1"></i>{% if es_nuevo %}Contrasena *{% else %}Nueva contrasena{% endif %}</label>
+                            <input type="password" name="password" class="form-control" {% if es_nuevo %}required{% endif %} placeholder="Minimo 6 caracteres">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label-sm"><i class="bi bi-key-fill me-1"></i>{% if es_nuevo %}Confirmar *{% else %}Confirmar nueva{% endif %}</label>
+                            <input type="password" name="password2" class="form-control" {% if es_nuevo %}required{% endif %} placeholder="Repite la contrasena">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR: Rol y estado -->
+        <div class="col-12 col-lg-4">
+            <div class="card-app mb-3 sticky-card">
+                <div class="card-app-header">
+                    <h2 class="card-app-title"><i class="bi bi-shield-fill-check me-2"></i>Rol y permisos</h2>
+                </div>
+                <div class="card-app-body">
+                    <label class="form-label-sm">Asigna un rol *</label>
+
+                    <div class="rol-card-wrap">
+                        <label class="rol-card rol-card-admin">
+                            <input type="radio" name="rol" value="ADMIN"
+                                {% if es_nuevo and datos.rol == 'ADMIN' %}checked{% elif not es_nuevo and usuario_editar.perfil.es_admin %}checked{% endif %}>
+                            <div class="rol-card-head">
+                                <div class="rol-card-icon"><i class="bi bi-shield-fill-check"></i></div>
+                                <div class="rol-card-name">Administrador</div>
+                            </div>
+                            <div class="rol-card-desc">Acceso total: dashboard avanzado, gestion de usuarios y todas las funciones del sistema.</div>
+                        </label>
+
+                        <label class="rol-card rol-card-operador">
+                            <input type="radio" name="rol" value="OPERADOR"
+                                {% if es_nuevo and datos.rol != 'ADMIN' %}checked{% elif not es_nuevo and usuario_editar.perfil.es_operador %}checked{% endif %}
+                                {% if es_nuevo and not datos.rol %}checked{% endif %}>
+                            <div class="rol-card-head">
+                                <div class="rol-card-icon"><i class="bi bi-person-badge"></i></div>
+                                <div class="rol-card-name">Operador</div>
+                            </div>
+                            <div class="rol-card-desc">Acceso basico: reportar novedades, ver camaras fuera de servicio y resolver fallas.</div>
+                        </label>
+                    </div>
+
+                    {% if not es_nuevo %}
+                    <div class="mt-3 pt-3 border-top">
+                        <label class="form-check-label d-flex align-items-center gap-2">
+                            <input type="checkbox" name="is_active" class="form-check-input" {% if usuario_editar.is_active %}checked{% endif %}>
+                            <span><strong>Usuario activo</strong></span>
+                        </label>
+                        <small class="text-app-mute d-block mt-1">Si esta inactivo no podra iniciar sesion</small>
+                    </div>
+                    {% endif %}
+
+                    <button type="submit" class="btn-submit mt-3">
+                        <i class="bi bi-save-fill me-2"></i>{% if es_nuevo %}Crear usuario{% else %}Guardar cambios{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.rol-card input[type=radio]').forEach(r => {
+    r.addEventListener('change', () => {
+        document.querySelectorAll('.rol-card').forEach(c => c.classList.remove('selected'));
+        if (r.checked) r.closest('.rol-card').classList.add('selected');
+    });
+    if (r.checked) r.closest('.rol-card').classList.add('selected');
+});
+</script>
+{% endblock %}

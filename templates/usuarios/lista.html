@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion de Usuarios - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-people-fill me-1"></i>
+            <span>Administracion del sistema</span>
+        </div>
+        <h1 class="page-title">Gestion de <span>Usuarios</span></h1>
+        <small class="text-app-mute">Crea, edita y administra los usuarios y sus roles</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        <a href="{% url 'usuario_crear' %}" class="btn btn-primary">
+            <i class="bi bi-person-plus-fill me-1"></i>Nuevo usuario
+        </a>
+    </div>
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-total">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_usuarios }}</div>
+                <div class="kpi-mini-label">Total usuarios</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon" style="background: linear-gradient(135deg, #FEF3C7, #FBBF24); color: #78350F;">
+                <i class="bi bi-shield-fill-check"></i>
+            </div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_admins }}</div>
+                <div class="kpi-mini-label">Administradores</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-success">
+                <i class="bi bi-person-badge"></i>
+            </div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_operadores }}</div>
+                <div class="kpi-mini-label">Operadores</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Busqueda -->
+<div class="card-app mb-4">
+    <div class="card-app-body">
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por nombre, usuario, email o cargo...">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search me-1"></i>Buscar
+            </button>
+            {% if q %}
+                <a href="{% url 'usuarios_lista' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i>
+                </a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Tabla de usuarios (COLAPSABLE) -->
+<div class="card-app card-collapsible" id="usuariosCard">
+    <div class="card-app-header card-collapsible-trigger" onclick="toggleUsuarios()">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="card-app-title mb-0"><i class="bi bi-list-ul me-2"></i>Listado de usuarios</h2>
+            <span class="badge-count">{{ usuarios|length }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <small class="text-app-mute d-none d-md-inline">{% if q %}Resultados de busqueda{% else %}Clic para ver/ocultar{% endif %}</small>
+            <i class="bi bi-chevron-down collapse-arrow" id="collapseArrow"></i>
+        </div>
+    </div>
+
+    <div class="card-app-body p-0 collapse-body" id="usuariosBody">
+        {% if usuarios %}
+        <div class="table-responsive table-scrollable">
+            <table class="table table-novedades mb-0">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th class="d-none d-md-table-cell">Nombre completo</th>
+                        <th>Rol</th>
+                        <th class="d-none d-md-table-cell">Cargo</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in usuarios %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <div class="user-avatar">{{ u.username|first|upper }}</div>
+                                <div>
+                                    <div class="fw-semibold">{{ u.username }}</div>
+                                    <small class="text-app-mute">{{ u.email|default:"sin email" }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            {% if u.first_name or u.last_name %}
+                                {{ u.first_name }} {{ u.last_name }}
+                            {% else %}
+                                <span class="text-app-mute">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.perfil.es_admin %}
+                                <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
+                            {% else %}
+                                <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
+                            {% endif %}
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            <small>{{ u.perfil.cargo|default:"—" }}</small>
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Activo</span>
+                            {% else %}
+                                <span class="badge-soft-danger badge"><i class="bi bi-x-circle-fill me-1"></i>Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'usuario_editar' u.id %}" class="btn btn-sm btn-action-edit" title="Editar">
+                                <i class="bi bi-pencil-fill"></i>
+                            </a>
+                            {% if u != user %}
+                                <a href="{% url 'usuario_eliminar' u.id %}" class="btn btn-sm btn-action-delete" title="Eliminar">
+                                    <i class="bi bi-trash-fill"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <h3>No hay usuarios</h3>
+            <p>{% if q %}Sin resultados para "{{ q }}".{% else %}Crea el primer usuario del sistema.{% endif %}</p>
+            <a href="{% url 'usuario_crear' %}" class="btn btn-primary">
+                <i class="bi bi-person-plus-fill me-1"></i>Crear usuario
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleUsuarios() {
+    const body = document.getElementById('usuariosBody');
+    const arrow = document.getElementById('collapseArrow');
+    const card = document.getElementById('usuariosCard');
+
+    body.classList.toggle('show');
+    arrow.classList.toggle('rotated');
+    card.classList.toggle('expanded');
+
+    localStorage.setItem('usuariosListaAbierta', body.classList.contains('show'));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const hayBusqueda = "{{ q }}".length > 0;
+    const estadoGuardado = localStorage.getItem('usuariosListaAbierta');
+
+    if (hayBusqueda || estadoGuardado === 'true') {
+        toggleUsuarios();
+    }
+});
+</script>
+{% endblock %}

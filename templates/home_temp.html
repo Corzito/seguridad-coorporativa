@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-grid-1x2-fill"></i>
+        Inicio
+    </h1>
+    <p class="page-subtitle">Bienvenido al sistema de gestion de camaras, <strong>{{ user.username }}</strong></p>
+</div>
+
+<!-- Tarjetas de metricas -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3 stagger-item">
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <div class="metric-label">Ubicaciones</div>
+            <div class="metric-value">{{ total_ubicaciones }}</div>
+            <div class="metric-sub">Sedes activas</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stagger-item">
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="bi bi-building-fill"></i>
+            </div>
+            <div class="metric-label">Plantas</div>
+            <div class="metric-value">{{ total_plantas }}</div>
+            <div class="metric-sub">Areas registradas</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stagger-item">
+        <div class="metric-card">
+            <div class="metric-icon">
+                <i class="bi bi-camera-video-fill"></i>
+            </div>
+            <div class="metric-label">Camaras</div>
+            <div class="metric-value">{{ total_camaras }}</div>
+            <div class="metric-sub">En el sistema</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 stagger-item">
+        <div class="metric-card metric-warning">
+            <div class="metric-icon">
+                <i class="bi bi-clipboard2-pulse-fill"></i>
+            </div>
+            <div class="metric-label">Novedades</div>
+            <div class="metric-value">{{ total_novedades }}</div>
+            <div class="metric-sub">Reportes totales</div>
+        </div>
+    </div>
+</div>
+
+<!-- Mensaje temporal -->
+<div class="card">
+    <div class="card-body p-4 p-md-5 text-center">
+        <i class="bi bi-rocket-takeoff-fill display-3 text-app-mute mb-3"></i>
+        <h4 class="text-app-dark">Sistema funcionando correctamente</h4>
+        <p class="text-app-mute mb-4">
+            En el siguiente paso construimos el <strong>dashboard real con metricas en vivo</strong>:
+            camaras fuera de servicio, novedades del dia, tendencias y graficos.
+        </p>
+        <a href="{% url 'novedad_nueva' %}" class="btn btn-primary btn-lg me-2">
+            <i class="bi bi-plus-circle-fill me-2"></i>Reportar Novedad
+        </a>
+        <a href="/admin/" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-sliders me-2"></i>Panel Admin
+        </a>
+    </div>
+</div>
+
+{% endblock %}

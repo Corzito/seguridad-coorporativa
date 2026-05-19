@@ -1,0 +1,1141 @@
+from datetime import timedelta, date
+from io import BytesIO
+from textwrap import wrap
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.http import HttpResponse, JsonResponse
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.urls import reverse_lazy
+from django.utils import timezone
+from django.db.models import Count, Avg, Q, F
+from django.db.models.functions import TruncDate
+from .models import Ubicacion, Planta, Camara, Novedad
+from .forms import NovedadForm, SUBCATEGORIAS_POR_CATEGORIA
+
+# ============================================================
+# DECORADORES Y HELPERS DE PERMISOS
+# ============================================================
+from functools import wraps
+from django.shortcuts import redirect
+
+def admin_required(view_func):
+    """Decorador que restringe acceso solo a usuarios con rol ADMIN."""
+    @wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        try:
+            if request.user.perfil.es_admin:
+                return view_func(request, *args, **kwargs)
+            else:
+                messages.error(request, "Acceso denegado. Esta seccion es solo para administradores.")
+                return redirect('home')
+        except Exception:
+            messages.error(request, "Tu usuario no tiene un perfil configurado. Contacta al administrador.")
+            return redirect('home')
+    return wrapper
+
+# ============================================================
+# AUTENTICACION
+# ============================================================
+class CustomLoginView(LoginView):
+    template_name = 'auth/login.html'
+    redirect_authenticated_user = True
+
+    def get_success_url(self):
+        return reverse_lazy('home')
+
+
+# ============================================================
+# DASHBOARD
+# ============================================================
+@login_required
+def home(request):
+    """Dashboard principal con metricas en tiempo real."""
+    hoy = timezone.localdate()
+    hace_7_dias = hoy - timedelta(days=7)
+    hace_30_dias = hoy - timedelta(days=30)
+    hace_14_dias = hoy - timedelta(days=13)
+
+    total_camaras = Camara.objects.filter(activo=True).count()
+
+    camaras_caidas_ids = (
+        Novedad.objects
+        .filter(hora_restablecimiento__isnull=True)
+        .values_list('camaras__id', flat=True)
+        .distinct()
+    )
+    total_caidas = Camara.objects.filter(id__in=camaras_caidas_ids).count()
+    total_operativas = total_camaras - total_caidas
+
+    porcentaje_operativas = round((total_operativas / total_camaras * 100), 1) if total_camaras else 0
+
+    novedades_hoy = Novedad.objects.filter(fecha=hoy).count()
+    novedades_ayer = Novedad.objects.filter(fecha=hoy - timedelta(days=1)).count()
+    diff_hoy_ayer = novedades_hoy - novedades_ayer
+
+    novedades_resueltas_mes = Novedad.objects.filter(
+        fecha__gte=hace_30_dias,
+        hora_restablecimiento__isnull=False,
+        duracion__isnull=False,
+    )
+    promedio_resolucion = novedades_resueltas_mes.aggregate(avg=Avg('duracion'))['avg']
+    if promedio_resolucion:
+        total_seg = int(promedio_resolucion.total_seconds())
+        horas = total_seg // 3600
+        minutos = (total_seg % 3600) // 60
+        promedio_str = f"{horas}h {minutos:02d}m"
+    else:
+        promedio_str = "—"
+
+    novedades_por_dia_qs = (
+        Novedad.objects
+        .filter(fecha__gte=hace_14_dias)
+        .values('fecha')
+        .annotate(total=Count('id'))
+        .order_by('fecha')
+    )
+    mapa_por_dia = {item['fecha']: item['total'] for item in novedades_por_dia_qs}
+
+    serie_dias = []
+    for i in range(14):
+        d = hace_14_dias + timedelta(days=i)
+        serie_dias.append({
+            'fecha': d.strftime('%d/%m'),
+            'fecha_full': d.strftime('%Y-%m-%d'),
+            'total': mapa_por_dia.get(d, 0),
+        })
+    max_serie = max((d['total'] for d in serie_dias), default=0) or 1
+
+    distribucion_qs = (
+        Novedad.objects
+        .filter(fecha__gte=hace_30_dias)
+        .values('categoria')
+        .annotate(total=Count('id'))
+        .order_by('-total')
+    )
+    total_distribucion = sum(item['total'] for item in distribucion_qs) or 1
+    categorias_dict = dict(Novedad.CATEGORIA_CHOICES)
+    iconos_cat = {
+        'ENERGIA': 'bi-lightning-charge-fill',
+        'INTERNET': 'bi-wifi',
+        'SISTEMAS': 'bi-cpu-fill',
+    }
+    distribucion = []
+    for item in distribucion_qs:
+        distribucion.append({
+            'codigo': item['categoria'],
+            'nombre': categorias_dict.get(item['categoria'], item['categoria']),
+            'total': item['total'],
+            'porcentaje': round(item['total'] / total_distribucion * 100, 1),
+            'icono': iconos_cat.get(item['categoria'], 'bi-tag-fill'),
+        })
+    if not distribucion:
+        for cod, nombre in Novedad.CATEGORIA_CHOICES:
+            distribucion.append({
+                'codigo': cod,
+                'nombre': nombre,
+                'total': 0,
+                'porcentaje': 0,
+                'icono': iconos_cat.get(cod, 'bi-tag-fill'),
+            })
+
+    alertas_activas = (
+        Novedad.objects
+        .filter(hora_restablecimiento__isnull=True)
+        .select_related('planta__ubicacion')
+        .prefetch_related('camaras')
+        .order_by('-fecha', '-hora_falla')[:8]
+    )
+
+    top_plantas_qs = (
+        Novedad.objects
+        .filter(fecha__gte=hace_30_dias, planta__isnull=False)
+        .values('planta__id', 'planta__nombre', 'planta__ubicacion__nombre')
+        .annotate(total=Count('id'))
+        .order_by('-total')[:5]
+    )
+    top_plantas = [
+        {
+            'nombre': p['planta__nombre'],
+            'ubicacion': p['planta__ubicacion__nombre'],
+            'total': p['total'],
+        }
+        for p in top_plantas_qs
+    ]
+    max_top_plantas = max((p['total'] for p in top_plantas), default=0) or 1
+
+    ultimas_novedades = (
+        Novedad.objects
+        .select_related('planta__ubicacion')
+        .prefetch_related('camaras')
+        .order_by('-fecha_creacion')[:10]
+    )
+
+    contexto = {
+        'total_camaras': total_camaras,
+        'total_operativas': total_operativas,
+        'total_caidas': total_caidas,
+        'porcentaje_operativas': porcentaje_operativas,
+        'novedades_hoy': novedades_hoy,
+        'diff_hoy_ayer': diff_hoy_ayer,
+        'promedio_str': promedio_str,
+        'novedades_resueltas_mes_count': novedades_resueltas_mes.count(),
+        'total_ubicaciones': Ubicacion.objects.count(),
+        'total_plantas': Planta.objects.filter(activo=True).count(),
+        'total_novedades_mes': Novedad.objects.filter(fecha__gte=hace_30_dias).count(),
+        'total_novedades_semana': Novedad.objects.filter(fecha__gte=hace_7_dias).count(),
+        'serie_dias': serie_dias,
+        'max_serie': max_serie,
+        'distribucion': distribucion,
+        'alertas_activas': alertas_activas,
+        'top_plantas': top_plantas,
+        'max_top_plantas': max_top_plantas,
+        'ultimas_novedades': ultimas_novedades,
+        'fecha_actual': hoy,
+    }
+    return render(request, 'dashboard.html', contexto)
+
+
+# ============================================================
+# NOVEDADES
+# ============================================================
+@login_required
+def novedad_nueva(request):
+    """Formulario para reportar una nueva novedad (puede afectar varias camaras)."""
+    if request.method == 'POST':
+        # === GUARDADO MANUAL: tomamos los IDs de camaras del POST directamente ===
+        camaras_ids = request.POST.getlist('camaras')
+
+        form = NovedadForm(request.POST)
+        if form.is_valid() and camaras_ids:
+            novedad = form.save(commit=False)
+            if not novedad.reportado_por:
+                novedad.reportado_por = request.user.username
+            novedad.save()
+
+            # Guardamos las camaras M2M manualmente (validando que pertenezcan a la planta)
+            camaras_validas = Camara.objects.filter(
+                id__in=camaras_ids,
+                planta=novedad.planta,
+                activo=True
+            )
+            novedad.camaras.set(camaras_validas)
+
+            num_cam = novedad.camaras.count()
+            planta_nombre = novedad.planta.nombre if novedad.planta else "—"
+            messages.success(
+                request,
+                f"Novedad registrada correctamente. Afecto {num_cam} camara{'s' if num_cam != 1 else ''} en {planta_nombre}."
+            )
+            return redirect('home')
+        else:
+            if not camaras_ids:
+                messages.error(request, "Debes seleccionar al menos una camara afectada.")
+            else:
+                messages.error(request, "Revisa los campos del formulario, hay datos incorrectos o faltantes.")
+    else:
+        form = NovedadForm(initial={
+            'fecha': timezone.localdate(),
+            'reportado_por': request.user.username,
+        })
+
+    contexto = {
+        'form': form,
+        'subcategorias_por_categoria': SUBCATEGORIAS_POR_CATEGORIA,
+    }
+    return render(request, 'novedad_form.html', contexto)
+
+
+@login_required
+def novedad_lista(request):
+    """Lista de novedades con filtros y paginacion."""
+    from django.core.paginator import Paginator
+
+    qs = Novedad.objects.select_related('planta__ubicacion').prefetch_related('camaras').order_by('-fecha', '-hora_falla')
+
+    # ===== FILTROS =====
+    filtro_estado = request.GET.get('estado', '')
+    filtro_categoria = request.GET.get('categoria', '')
+    filtro_ubicacion = request.GET.get('ubicacion', '')
+    filtro_planta = request.GET.get('planta', '')
+    filtro_fecha_desde = request.GET.get('fecha_desde', '')
+    filtro_fecha_hasta = request.GET.get('fecha_hasta', '')
+    filtro_busqueda = request.GET.get('q', '').strip()
+
+    if filtro_estado == 'activa':
+        qs = qs.filter(hora_restablecimiento__isnull=True)
+    elif filtro_estado == 'resuelta':
+        qs = qs.filter(hora_restablecimiento__isnull=False)
+
+    if filtro_categoria:
+        qs = qs.filter(categoria=filtro_categoria)
+
+    if filtro_ubicacion:
+        qs = qs.filter(planta__ubicacion_id=filtro_ubicacion)
+
+    if filtro_planta:
+        qs = qs.filter(planta_id=filtro_planta)
+
+    if filtro_fecha_desde:
+        qs = qs.filter(fecha__gte=filtro_fecha_desde)
+
+    if filtro_fecha_hasta:
+        qs = qs.filter(fecha__lte=filtro_fecha_hasta)
+
+    if filtro_busqueda:
+        qs = qs.filter(
+            Q(observaciones__icontains=filtro_busqueda) |
+            Q(reportado_por__icontains=filtro_busqueda) |
+            Q(camaras__canal__icontains=filtro_busqueda) |
+            Q(camaras__nombre__icontains=filtro_busqueda) |
+            Q(planta__nombre__icontains=filtro_busqueda)
+        ).distinct()
+
+    # ===== ESTADISTICAS RAPIDAS (sobre los filtros aplicados) =====
+    total_resultados = qs.count()
+    total_activas = qs.filter(hora_restablecimiento__isnull=True).count()
+    total_resueltas = total_resultados - total_activas
+
+    # ===== PAGINACION =====
+    paginator = Paginator(qs, 20)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
+    # ===== Para los selects de filtros =====
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
+    if filtro_ubicacion:
+        plantas = plantas.filter(ubicacion_id=filtro_ubicacion)
+
+    contexto = {
+        'page_obj': page_obj,
+        'total_resultados': total_resultados,
+        'total_activas': total_activas,
+        'total_resueltas': total_resueltas,
+        'ubicaciones': ubicaciones,
+        'plantas': plantas,
+        'categorias': Novedad.CATEGORIA_CHOICES,
+        'filtros': {
+            'estado': filtro_estado,
+            'categoria': filtro_categoria,
+            'ubicacion': filtro_ubicacion,
+            'planta': filtro_planta,
+            'fecha_desde': filtro_fecha_desde,
+            'fecha_hasta': filtro_fecha_hasta,
+            'q': filtro_busqueda,
+        },
+        'hay_filtros': any([filtro_estado, filtro_categoria, filtro_ubicacion, filtro_planta, filtro_fecha_desde, filtro_fecha_hasta, filtro_busqueda]),
+    }
+    return render(request, 'novedad_lista.html', contexto)
+
+
+@login_required
+def novedad_pdf(request, pk):
+    """Genera un PDF profesional de una novedad."""
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from reportlab.pdfgen import canvas
+
+    novedad = get_object_or_404(
+        Novedad.objects.select_related('planta__ubicacion').prefetch_related('camaras'),
+        pk=pk
+    )
+
+    buffer = BytesIO()
+    p = canvas.Canvas(buffer, pagesize=letter)
+    width, height = letter
+
+    azul_oscuro = colors.HexColor('#0F172A')
+    azul_corp = colors.HexColor('#1E40AF')
+    azul_claro = colors.HexColor('#EFF6FF')
+    gris_texto = colors.HexColor('#334155')
+    gris_label = colors.HexColor('#64748B')
+    gris_borde = colors.HexColor('#E2E8F0')
+    blanco = colors.white
+
+    p.setFillColor(azul_oscuro)
+    p.rect(0, height - 3.2*cm, width, 3.2*cm, fill=1, stroke=0)
+
+    p.setFillColor(azul_corp)
+    p.roundRect(2*cm, height - 2.6*cm, 1.4*cm, 1.4*cm, 4, fill=1, stroke=0)
+    p.setFillColor(blanco)
+    p.setFont("Helvetica-Bold", 14)
+    p.drawCentredString(2.7*cm, height - 1.95*cm, "SC")
+
+    p.setFillColor(blanco)
+    p.setFont("Helvetica-Bold", 16)
+    p.drawString(4*cm, height - 1.7*cm, "SEGURIDAD CORPORATIVA")
+    p.setFont("Helvetica", 10)
+    p.setFillColor(colors.HexColor('#94A3B8'))
+    p.drawString(4*cm, height - 2.2*cm, "Reporte de Novedad - Sistema de Camaras")
+
+    p.setFont("Helvetica-Bold", 9)
+    p.setFillColor(colors.HexColor('#94A3B8'))
+    p.drawRightString(width - 2*cm, height - 1.7*cm, "REPORTE N°")
+    p.setFont("Helvetica-Bold", 14)
+    p.setFillColor(blanco)
+    p.drawRightString(width - 2*cm, height - 2.2*cm, f"#{novedad.id:06d}")
+
+    y = height - 4.2*cm
+    if novedad.esta_activa:
+        p.setFillColor(colors.HexColor('#FEF2F2'))
+        p.roundRect(2*cm, y, 3.5*cm, 0.7*cm, 4, fill=1, stroke=0)
+        p.setFillColor(colors.HexColor('#EF4444'))
+        p.setFont("Helvetica-Bold", 9)
+        p.drawString(2.3*cm, y + 0.22*cm, "* FALLA ACTIVA")
+    else:
+        p.setFillColor(colors.HexColor('#ECFDF5'))
+        p.roundRect(2*cm, y, 3.5*cm, 0.7*cm, 4, fill=1, stroke=0)
+        p.setFillColor(colors.HexColor('#10B981'))
+        p.setFont("Helvetica-Bold", 9)
+        p.drawString(2.3*cm, y + 0.22*cm, "RESUELTA")
+
+    p.setFont("Helvetica", 8)
+    p.setFillColor(gris_label)
+    fecha_rep = novedad.fecha_creacion.strftime("%d/%m/%Y %H:%M")
+    p.drawRightString(width - 2*cm, y + 0.22*cm, f"Generado: {fecha_rep}")
+
+    y -= 1.2*cm
+    p.setFillColor(azul_corp)
+    p.setFont("Helvetica-Bold", 11)
+    p.drawString(2*cm, y, "INFORMACION GENERAL")
+    y -= 0.15*cm
+    p.setStrokeColor(azul_corp)
+    p.setLineWidth(1.5)
+    p.line(2*cm, y, width - 2*cm, y)
+
+    y -= 0.8*cm
+
+    def dibujar_fila(label, valor, y_pos, col=1):
+        x_label = 2*cm if col == 1 else 11*cm
+        x_value = 4.5*cm if col == 1 else 13.5*cm
+        p.setFont("Helvetica", 8)
+        p.setFillColor(gris_label)
+        p.drawString(x_label, y_pos, label.upper())
+        p.setFont("Helvetica-Bold", 10)
+        p.setFillColor(gris_texto)
+        valor_str = str(valor)[:35]
+        p.drawString(x_value, y_pos, valor_str)
+
+    dibujar_fila("DIA", novedad.fecha.strftime("%d/%m/%Y"), y, col=1)
+    dibujar_fila("UBICACION", novedad.planta.ubicacion.nombre if novedad.planta else "—", y, col=2)
+    y -= 0.7*cm
+    dibujar_fila("HORA FALLA", novedad.hora_falla.strftime("%H:%M") if novedad.hora_falla else "—", y, col=1)
+    dibujar_fila("PLANTA / SEDE", novedad.planta.nombre if novedad.planta else "—", y, col=2)
+    y -= 0.7*cm
+    dibujar_fila("HORA REST.", novedad.hora_restablecimiento.strftime("%H:%M") if novedad.hora_restablecimiento else "En curso", y, col=1)
+    dibujar_fila("REPORTADO POR", novedad.reportado_por or "—", y, col=2)
+    y -= 1.2*cm
+
+    p.setFillColor(azul_claro)
+    p.roundRect(2*cm, y - 0.6*cm, width - 4*cm, 1.3*cm, 6, fill=1, stroke=0)
+    p.setFont("Helvetica", 8)
+    p.setFillColor(azul_corp)
+    p.drawString(2.4*cm, y + 0.2*cm, "TIEMPO DE DURACION TOTAL")
+    p.setFont("Helvetica-Bold", 18)
+    p.setFillColor(azul_oscuro)
+    p.drawString(2.4*cm, y - 0.35*cm, novedad.duracion_formateada)
+    p.setFont("Helvetica", 8)
+    p.setFillColor(azul_corp)
+    p.drawRightString(width - 2.4*cm, y + 0.2*cm, "CAMARAS AFECTADAS")
+    p.setFont("Helvetica-Bold", 18)
+    p.setFillColor(azul_oscuro)
+    p.drawRightString(width - 2.4*cm, y - 0.35*cm, str(novedad.total_camaras_afectadas))
+
+    y -= 1.6*cm
+
+    y -= 0.4*cm
+    p.setFillColor(azul_corp)
+    p.setFont("Helvetica-Bold", 11)
+    p.drawString(2*cm, y, "CLASIFICACION DE LA FALLA")
+    y -= 0.15*cm
+    p.line(2*cm, y, width - 2*cm, y)
+    y -= 0.8*cm
+
+    dibujar_fila("CATEGORIA", novedad.get_categoria_display(), y, col=1)
+    y -= 0.7*cm
+    p.setFont("Helvetica", 8)
+    p.setFillColor(gris_label)
+    p.drawString(2*cm, y, "SUBCATEGORIA")
+    p.setFont("Helvetica-Bold", 10)
+    p.setFillColor(gris_texto)
+    sub_text = novedad.get_subcategoria_display()
+    if len(sub_text) > 75:
+        sub_text = sub_text[:72] + "..."
+    p.drawString(4.5*cm, y, sub_text)
+
+    y -= 1*cm
+
+    p.setFillColor(azul_corp)
+    p.setFont("Helvetica-Bold", 11)
+    p.drawString(2*cm, y, f"DETALLE DE CAMARAS ({novedad.total_camaras_afectadas})")
+    y -= 0.15*cm
+    p.line(2*cm, y, width - 2*cm, y)
+    y -= 0.6*cm
+
+    camaras = list(novedad.camaras.all().order_by('canal'))
+
+    if not camaras:
+        p.setFillColor(colors.HexColor('#FEF2F2'))
+        p.roundRect(2*cm, y - 0.8*cm, width - 4*cm, 1*cm, 6, fill=1, stroke=0)
+        p.setFont("Helvetica-Bold", 10)
+        p.setFillColor(colors.HexColor('#991B1B'))
+        p.drawString(2.5*cm, y - 0.3*cm, "! Esta novedad no tiene camaras vinculadas")
+        p.setFont("Helvetica", 8)
+        p.setFillColor(colors.HexColor('#7F1D1D'))
+        p.drawString(2.5*cm, y - 0.65*cm, "Es posible que sea un registro antiguo creado antes de la actualizacion del sistema.")
+        y -= 1.3*cm
+    else:
+        p.setFillColor(colors.HexColor('#F1F5F9'))
+        p.rect(2*cm, y - 0.5*cm, width - 4*cm, 0.55*cm, fill=1, stroke=0)
+        p.setFont("Helvetica-Bold", 8)
+        p.setFillColor(gris_label)
+        p.drawString(2.2*cm, y - 0.32*cm, "#")
+        p.drawString(3*cm, y - 0.32*cm, "CANAL")
+        p.drawString(6.5*cm, y - 0.32*cm, "NOMBRE / UBICACION FISICA")
+        p.drawString(16*cm, y - 0.32*cm, "TIPO")
+
+        y -= 0.85*cm
+
+        for idx, cam in enumerate(camaras, start=1):
+            if y < 4*cm:
+                p.setFont("Helvetica-Oblique", 8)
+                p.setFillColor(gris_label)
+                p.drawString(2*cm, y, f"... y {len(camaras) - idx + 1} camaras mas (continuar en sistema)")
+                break
+
+            if idx % 2 == 0:
+                p.setFillColor(colors.HexColor('#FAFBFC'))
+                p.rect(2*cm, y - 0.18*cm, width - 4*cm, 0.55*cm, fill=1, stroke=0)
+
+            p.setFont("Helvetica", 8)
+            p.setFillColor(gris_label)
+            p.drawString(2.2*cm, y, f"{idx:02d}")
+
+            p.setFont("Helvetica-Bold", 9)
+            p.setFillColor(azul_corp)
+            canal_text = cam.canal[:22] if len(cam.canal) > 22 else cam.canal
+            p.drawString(3*cm, y, canal_text)
+
+            p.setFont("Helvetica", 9)
+            p.setFillColor(gris_texto)
+            nombre = cam.nombre[:60] if len(cam.nombre) > 60 else cam.nombre
+            p.drawString(6.5*cm, y, nombre)
+
+            p.setFont("Helvetica", 8)
+            p.setFillColor(gris_label)
+            p.drawString(16*cm, y, cam.get_tipo_display())
+
+            y -= 0.5*cm
+
+    if novedad.observaciones and y > 3.5*cm:
+        y -= 0.3*cm
+        p.setFillColor(azul_corp)
+        p.setFont("Helvetica-Bold", 11)
+        p.drawString(2*cm, y, "OBSERVACIONES")
+        y -= 0.15*cm
+        p.line(2*cm, y, width - 2*cm, y)
+        y -= 0.6*cm
+        p.setFont("Helvetica", 9)
+        p.setFillColor(gris_texto)
+        lineas = wrap(novedad.observaciones, width=95)
+        for linea in lineas[:4]:
+            p.drawString(2*cm, y, linea)
+            y -= 0.45*cm
+
+    p.setStrokeColor(gris_borde)
+    p.setLineWidth(0.5)
+    p.line(2*cm, 2*cm, width - 2*cm, 2*cm)
+    p.setFont("Helvetica", 7)
+    p.setFillColor(gris_label)
+    p.drawString(2*cm, 1.5*cm, "Documento generado automaticamente por el Sistema de Gestion de Camaras - Seguridad Corporativa")
+    p.drawRightString(width - 2*cm, 1.5*cm, "Pagina 1 de 1")
+    p.drawString(2*cm, 1.1*cm, f"Descargado por: {request.user.username}  |  Fecha descarga: {timezone.localtime().strftime('%d/%m/%Y %H:%M')}")
+
+    p.showPage()
+    p.save()
+
+    pdf = buffer.getvalue()
+    buffer.close()
+
+    response = HttpResponse(pdf, content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="Novedad_{novedad.id:06d}_{novedad.fecha}.pdf"'
+    return response
+
+
+@login_required
+def novedad_detalle(request, pk):
+    """Vista de detalle de novedad con opcion para resolverla."""
+    novedad = get_object_or_404(
+        Novedad.objects.select_related('planta__ubicacion').prefetch_related('camaras'),
+        pk=pk
+    )
+
+    # Si el usuario manda POST con accion=resolver, marcamos la hora actual como restablecimiento
+    if request.method == 'POST':
+        accion = request.POST.get('accion')
+
+        if accion == 'resolver':
+            if novedad.esta_activa:
+                novedad.hora_restablecimiento = timezone.localtime().time().replace(microsecond=0)
+                novedad.save()
+                messages.success(
+                    request,
+                    f"Novedad #{novedad.id:04d} marcada como RESUELTA. Las {novedad.total_camaras_afectadas} camaras ya estan operativas."
+                )
+            else:
+                messages.warning(request, "Esta novedad ya estaba resuelta.")
+            return redirect('novedad_detalle', pk=novedad.pk)
+
+        elif accion == 'reabrir':
+            if not novedad.esta_activa:
+                novedad.hora_restablecimiento = None
+                novedad.duracion = None
+                novedad.save()
+                messages.info(request, f"Novedad #{novedad.id:04d} reabierta como ACTIVA.")
+            return redirect('novedad_detalle', pk=novedad.pk)
+
+    # Calcular tiempo caida si esta activa
+    tiempo_actual = None
+    if novedad.esta_activa:
+        tiempo_actual = _calcular_tiempo_caida(novedad)
+
+    contexto = {
+        'novedad': novedad,
+        'tiempo_actual': tiempo_actual,
+    }
+    return render(request, 'novedad_detalle.html', contexto)
+
+# ============================================================
+# CAMARAS
+# ============================================================
+@login_required
+def camaras_fuera_servicio(request):
+    """Vista de todas las camaras actualmente fuera de servicio."""
+    from django.db.models import Min
+
+    # Filtros
+    filtro_ubicacion = request.GET.get('ubicacion', '')
+    filtro_planta = request.GET.get('planta', '')
+    filtro_categoria = request.GET.get('categoria', '')
+    filtro_busqueda = request.GET.get('q', '').strip()
+
+    # Camaras activas que estan en alguna novedad sin restablecer
+    novedades_activas = Novedad.objects.filter(hora_restablecimiento__isnull=True)
+    camaras_caidas_ids = set(novedades_activas.values_list('camaras__id', flat=True).distinct())
+    camaras_caidas_ids.discard(None)
+
+    qs = Camara.objects.filter(
+        id__in=camaras_caidas_ids,
+        activo=True
+    ).select_related('planta__ubicacion').prefetch_related('novedades')
+
+    # Aplicar filtros
+    if filtro_ubicacion:
+        qs = qs.filter(planta__ubicacion_id=filtro_ubicacion)
+    if filtro_planta:
+        qs = qs.filter(planta_id=filtro_planta)
+    if filtro_busqueda:
+        qs = qs.filter(
+            Q(canal__icontains=filtro_busqueda) |
+            Q(nombre__icontains=filtro_busqueda) |
+            Q(planta__nombre__icontains=filtro_busqueda)
+        )
+
+    qs = qs.order_by('planta__ubicacion__nombre', 'planta__nombre', 'canal')
+
+    # Enriquecer cada camara con info de su novedad activa
+    camaras_lista = []
+    for cam in qs:
+        # Buscar la novedad activa mas antigua de esta camara
+        nov = (
+            cam.novedades
+            .filter(hora_restablecimiento__isnull=True)
+            .order_by('fecha', 'hora_falla')
+            .first()
+        )
+        if nov and filtro_categoria and nov.categoria != filtro_categoria:
+            continue
+        if nov:
+            camaras_lista.append({
+                'camara': cam,
+                'novedad': nov,
+                'tiempo_caida': _calcular_tiempo_caida(nov),
+            })
+
+    # Estadisticas
+    total_caidas = len(camaras_lista)
+    total_camaras = Camara.objects.filter(activo=True).count()
+    porcentaje_caidas = round((total_caidas / total_camaras * 100), 1) if total_camaras else 0
+    total_operativas = total_camaras - total_caidas
+
+    # Por ubicacion
+    por_ubicacion = {}
+    for item in camaras_lista:
+        ubi = item['camara'].planta.ubicacion.nombre
+        por_ubicacion[ubi] = por_ubicacion.get(ubi, 0) + 1
+    top_ubicaciones = sorted(por_ubicacion.items(), key=lambda x: -x[1])[:5]
+
+    # Para los selects
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
+    if filtro_ubicacion:
+        plantas = plantas.filter(ubicacion_id=filtro_ubicacion)
+
+    contexto = {
+        'camaras_lista': camaras_lista,
+        'total_caidas': total_caidas,
+        'total_camaras': total_camaras,
+        'total_operativas': total_operativas,
+        'porcentaje_caidas': porcentaje_caidas,
+        'top_ubicaciones': top_ubicaciones,
+        'ubicaciones': ubicaciones,
+        'plantas': plantas,
+        'categorias': Novedad.CATEGORIA_CHOICES,
+        'filtros': {
+            'ubicacion': filtro_ubicacion,
+            'planta': filtro_planta,
+            'categoria': filtro_categoria,
+            'q': filtro_busqueda,
+        },
+        'hay_filtros': any([filtro_ubicacion, filtro_planta, filtro_categoria, filtro_busqueda]),
+    }
+    return render(request, 'camaras_fuera_servicio.html', contexto)
+
+
+def _calcular_tiempo_caida(novedad):
+    """Calcula cuanto tiempo lleva caida una novedad activa."""
+    from django.utils import timezone
+    from datetime import datetime
+    if not novedad.hora_falla or not novedad.fecha:
+        return "—"
+    inicio = datetime.combine(novedad.fecha, novedad.hora_falla)
+    ahora = timezone.localtime().replace(tzinfo=None)
+    delta = ahora - inicio
+    horas = int(delta.total_seconds() // 3600)
+    minutos = int((delta.total_seconds() % 3600) // 60)
+    if horas >= 24:
+        dias = horas // 24
+        horas_rest = horas % 24
+        return f"{dias}d {horas_rest}h"
+    return f"{horas}h {minutos:02d}m"
+
+# ============================================================
+# API (selects en cascada para el formulario)
+# ============================================================
+@login_required
+def api_plantas_por_ubicacion(request, ubicacion_id):
+    plantas = Planta.objects.filter(
+        ubicacion_id=ubicacion_id,
+        activo=True
+    ).values('id', 'nombre').order_by('nombre')
+    return JsonResponse(list(plantas), safe=False)
+
+
+@login_required
+def api_camaras_por_planta(request, planta_id):
+    camaras = Camara.objects.filter(
+        planta_id=planta_id,
+        activo=True
+    ).values('id', 'canal', 'nombre').order_by('canal')
+    return JsonResponse(list(camaras), safe=False)
+
+# ============================================================
+# GESTION DE USUARIOS (solo ADMIN)
+# ============================================================
+from django.contrib.auth.models import User
+from .models import PerfilUsuario
+
+@admin_required
+def usuarios_lista(request):
+    """Lista todos los usuarios del sistema."""
+    usuarios = User.objects.select_related('perfil').order_by('-date_joined')
+
+    # Estadisticas
+    total_usuarios = usuarios.count()
+    total_admins = usuarios.filter(perfil__rol='ADMIN').count()
+    total_operadores = usuarios.filter(perfil__rol='OPERADOR').count()
+
+    # Busqueda
+    q = request.GET.get('q', '').strip()
+    if q:
+        usuarios = usuarios.filter(
+            Q(username__icontains=q) |
+            Q(first_name__icontains=q) |
+            Q(last_name__icontains=q) |
+            Q(email__icontains=q) |
+            Q(perfil__cargo__icontains=q)
+        )
+
+    contexto = {
+        'usuarios': usuarios,
+        'total_usuarios': total_usuarios,
+        'total_admins': total_admins,
+        'total_operadores': total_operadores,
+        'q': q,
+    }
+    return render(request, 'usuarios/lista.html', contexto)
+
+
+@admin_required
+def usuario_crear(request):
+    """Crear un nuevo usuario con su perfil y rol."""
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '').strip()
+        password2 = request.POST.get('password2', '').strip()
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        email = request.POST.get('email', '').strip()
+        rol = request.POST.get('rol', 'OPERADOR')
+        cargo = request.POST.get('cargo', '').strip()
+        telefono = request.POST.get('telefono', '').strip()
+
+        # Validaciones
+        errores = []
+        if not username:
+            errores.append("El nombre de usuario es obligatorio.")
+        elif User.objects.filter(username=username).exists():
+            errores.append("Ya existe un usuario con ese nombre.")
+
+        if not password:
+            errores.append("La contrasena es obligatoria.")
+        elif len(password) < 6:
+            errores.append("La contrasena debe tener al menos 6 caracteres.")
+        elif password != password2:
+            errores.append("Las contrasenas no coinciden.")
+
+        if rol not in ['ADMIN', 'OPERADOR']:
+            errores.append("Rol invalido.")
+
+        if errores:
+            for e in errores:
+                messages.error(request, e)
+            return render(request, 'usuarios/form.html', {
+                'es_nuevo': True,
+                'datos': request.POST,
+            })
+
+        # Crear el usuario
+        user = User.objects.create_user(
+            username=username,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+        )
+        # Si es ADMIN, lo hacemos staff también para que pueda entrar a /admin/
+        if rol == 'ADMIN':
+            user.is_staff = True
+            user.save()
+
+        # Actualizar perfil (creado por el signal)
+        perfil = user.perfil
+        perfil.rol = rol
+        perfil.cargo = cargo
+        perfil.telefono = telefono
+        perfil.save()
+
+        messages.success(request, f"Usuario '{username}' creado correctamente con rol {perfil.get_rol_display()}.")
+        return redirect('usuarios_lista')
+
+    return render(request, 'usuarios/form.html', {'es_nuevo': True})
+
+
+@admin_required
+def usuario_editar(request, pk):
+    """Editar usuario existente."""
+    usuario = get_object_or_404(User, pk=pk)
+
+    if request.method == 'POST':
+        usuario.first_name = request.POST.get('first_name', '').strip()
+        usuario.last_name = request.POST.get('last_name', '').strip()
+        usuario.email = request.POST.get('email', '').strip()
+        usuario.is_active = request.POST.get('is_active') == 'on'
+
+        # Si dio contrasena nueva, la cambiamos
+        password = request.POST.get('password', '').strip()
+        password2 = request.POST.get('password2', '').strip()
+        if password:
+            if len(password) < 6:
+                messages.error(request, "La contrasena debe tener al menos 6 caracteres.")
+                return redirect('usuario_editar', pk=pk)
+            if password != password2:
+                messages.error(request, "Las contrasenas no coinciden.")
+                return redirect('usuario_editar', pk=pk)
+            usuario.set_password(password)
+
+        # Rol y perfil
+        rol = request.POST.get('rol', 'OPERADOR')
+
+        # Proteccion: no permitir que un admin se quite su propio rol si es el único admin
+        if usuario == request.user and rol != 'ADMIN':
+            total_admins = PerfilUsuario.objects.filter(rol='ADMIN').count()
+            if total_admins <= 1:
+                messages.error(request, "No puedes quitarte el rol de Admin: eres el unico administrador del sistema.")
+                return redirect('usuario_editar', pk=pk)
+
+        # Si es ADMIN, asegurar is_staff
+        usuario.is_staff = (rol == 'ADMIN')
+        usuario.save()
+
+        perfil = usuario.perfil
+        perfil.rol = rol
+        perfil.cargo = request.POST.get('cargo', '').strip()
+        perfil.telefono = request.POST.get('telefono', '').strip()
+        perfil.save()
+
+        messages.success(request, f"Usuario '{usuario.username}' actualizado correctamente.")
+        return redirect('usuarios_lista')
+
+    return render(request, 'usuarios/form.html', {
+        'es_nuevo': False,
+        'usuario_editar': usuario,
+    })
+
+
+@admin_required
+def usuario_eliminar(request, pk):
+    """Eliminar un usuario."""
+    usuario = get_object_or_404(User, pk=pk)
+
+    # Proteccion: no eliminarse a si mismo
+    if usuario == request.user:
+        messages.error(request, "No puedes eliminar tu propia cuenta.")
+        return redirect('usuarios_lista')
+
+    # Proteccion: no eliminar al último admin
+    if usuario.perfil.es_admin:
+        total_admins = PerfilUsuario.objects.filter(rol='ADMIN').count()
+        if total_admins <= 1:
+            messages.error(request, "No puedes eliminar al unico administrador del sistema.")
+            return redirect('usuarios_lista')
+
+    if request.method == 'POST':
+        username = usuario.username
+        usuario.delete()
+        messages.success(request, f"Usuario '{username}' eliminado correctamente.")
+        return redirect('usuarios_lista')
+
+    return render(request, 'usuarios/eliminar.html', {'usuario_obj': usuario})
+
+# ============================================================
+# DASHBOARD ADMIN (solo ADMIN)
+# ============================================================
+@admin_required
+def dashboard_admin(request):
+    """Dashboard ejecutivo con metricas avanzadas y graficas."""
+    from collections import defaultdict
+    from django.db.models import Count, Avg, Q, F, Sum
+    from datetime import timedelta
+
+    hoy = timezone.localdate()
+    hace_30_dias = hoy - timedelta(days=30)
+    hace_60_dias = hoy - timedelta(days=60)
+    hace_90_dias = hoy - timedelta(days=90)
+
+    # ===== KPIs EJECUTIVOS =====
+    total_camaras = Camara.objects.filter(activo=True).count()
+    total_ubicaciones = Ubicacion.objects.filter(activo=True).count()
+    total_plantas = Planta.objects.filter(activo=True).count()
+    total_operadores = User.objects.filter(perfil__rol='OPERADOR', is_active=True).count()
+
+    # Novedades del mes actual
+    novedades_mes = Novedad.objects.filter(fecha__gte=hace_30_dias)
+    total_novedades_mes = novedades_mes.count()
+    total_resueltas_mes = novedades_mes.filter(hora_restablecimiento__isnull=False).count()
+    total_activas = Novedad.objects.filter(hora_restablecimiento__isnull=True).count()
+
+    # Tasa de resolucion
+    tasa_resolucion = round((total_resueltas_mes / total_novedades_mes * 100), 1) if total_novedades_mes else 0
+
+    # Comparativa con mes anterior
+    novedades_mes_anterior = Novedad.objects.filter(
+        fecha__gte=hace_60_dias,
+        fecha__lt=hace_30_dias
+    ).count()
+    if novedades_mes_anterior > 0:
+        variacion_mes = round(((total_novedades_mes - novedades_mes_anterior) / novedades_mes_anterior * 100), 1)
+    else:
+        variacion_mes = 0
+
+    # Camaras unicas afectadas en el mes
+    camaras_afectadas_mes_ids = set(novedades_mes.values_list('camaras__id', flat=True))
+    camaras_afectadas_mes_ids.discard(None)
+    total_camaras_afectadas_mes = len(camaras_afectadas_mes_ids)
+    cobertura_afectada = round((total_camaras_afectadas_mes / total_camaras * 100), 1) if total_camaras else 0
+
+    # Tiempo promedio de resolucion (mes)
+    avg_dur = novedades_mes.filter(
+        hora_restablecimiento__isnull=False,
+        duracion__isnull=False
+    ).aggregate(avg=Avg('duracion'))['avg']
+    if avg_dur:
+        seg = int(avg_dur.total_seconds())
+        h = seg // 3600
+        m = (seg % 3600) // 60
+        avg_resolucion_str = f"{h}h {m:02d}m"
+    else:
+        avg_resolucion_str = "—"
+
+    # ===== SERIE 30 DIAS (grafica de linea) =====
+    novedades_por_dia = (
+        Novedad.objects
+        .filter(fecha__gte=hace_30_dias)
+        .values('fecha')
+        .annotate(total=Count('id'))
+        .order_by('fecha')
+    )
+    mapa_dia = {item['fecha']: item['total'] for item in novedades_por_dia}
+
+    serie_30dias = []
+    for i in range(30):
+        d = hace_30_dias + timedelta(days=i)
+        serie_30dias.append({
+            'fecha': d.strftime('%d/%m'),
+            'fecha_full': d.strftime('%Y-%m-%d'),
+            'total': mapa_dia.get(d, 0),
+        })
+
+    # ===== DISTRIBUCION POR CATEGORIA (torta) =====
+    distribucion = (
+        novedades_mes
+        .values('categoria')
+        .annotate(total=Count('id'))
+        .order_by('-total')
+    )
+    categorias_dict = dict(Novedad.CATEGORIA_CHOICES)
+    total_dist = sum(d['total'] for d in distribucion) or 1
+    distribucion_grafica = []
+    colores_cat = {'ENERGIA': '#F59E0B', 'INTERNET': '#3B82F6', 'SISTEMAS': '#8B5CF6'}
+    for d in distribucion:
+        distribucion_grafica.append({
+            'codigo': d['categoria'],
+            'nombre': categorias_dict.get(d['categoria'], d['categoria']),
+            'total': d['total'],
+            'porcentaje': round(d['total'] / total_dist * 100, 1),
+            'color': colores_cat.get(d['categoria'], '#64748B'),
+        })
+
+    # ===== TOP 10 PLANTAS (barra horizontal) =====
+    top_plantas = list(
+        novedades_mes
+        .filter(planta__isnull=False)
+        .values('planta__id', 'planta__nombre', 'planta__ubicacion__nombre')
+        .annotate(total=Count('id'))
+        .order_by('-total')[:10]
+    )
+    max_planta = max((p['total'] for p in top_plantas), default=1) or 1
+
+    # ===== MAPA DE CALOR (dia semana x hora) =====
+    # Crear matriz 7x24 (lunes-domingo x 0-23h)
+    matriz_calor = [[0 for _ in range(24)] for _ in range(7)]
+    for n in novedades_mes.exclude(hora_falla__isnull=True):
+        dia_semana = n.fecha.weekday()  # 0=lunes
+        hora = n.hora_falla.hour
+        matriz_calor[dia_semana][hora] += 1
+    max_calor = max((c for fila in matriz_calor for c in fila), default=1) or 1
+
+    dias_semana = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom']
+    heatmap_data = []
+    for d, fila in enumerate(matriz_calor):
+        for h, valor in enumerate(fila):
+            intensidad = round((valor / max_calor) * 100, 0) if valor > 0 else 0
+            heatmap_data.append({
+                'dia': dias_semana[d],
+                'hora': h,
+                'valor': valor,
+                'intensidad': int(intensidad),
+            })
+
+    # ===== RANKING DE OPERADORES =====
+    operadores_qs = (
+        novedades_mes
+        .exclude(reportado_por__isnull=True)
+        .exclude(reportado_por='')
+        .values('reportado_por')
+        .annotate(
+            total_reportadas=Count('id'),
+            total_resueltas=Count('id', filter=Q(hora_restablecimiento__isnull=False))
+        )
+        .order_by('-total_reportadas')[:10]
+    )
+    ranking_operadores = []
+    for op in operadores_qs:
+        ranking_operadores.append({
+            'nombre': op['reportado_por'],
+            'reportadas': op['total_reportadas'],
+            'resueltas': op['total_resueltas'],
+            'efectividad': round((op['total_resueltas'] / op['total_reportadas'] * 100), 0) if op['total_reportadas'] else 0,
+        })
+
+    # ===== DURACION PROMEDIO POR CATEGORIA =====
+    duracion_por_cat = []
+    for cod, nombre in Novedad.CATEGORIA_CHOICES:
+        avg = novedades_mes.filter(
+            categoria=cod,
+            hora_restablecimiento__isnull=False,
+            duracion__isnull=False
+        ).aggregate(avg=Avg('duracion'))['avg']
+        if avg:
+            seg = int(avg.total_seconds())
+            h = seg // 3600
+            m = (seg % 3600) // 60
+            duracion_por_cat.append({
+                'codigo': cod,
+                'nombre': nombre,
+                'duracion': f"{h}h {m:02d}m",
+                'minutos': h * 60 + m,
+                'color': colores_cat.get(cod, '#64748B'),
+            })
+        else:
+            duracion_por_cat.append({
+                'codigo': cod,
+                'nombre': nombre,
+                'duracion': '—',
+                'minutos': 0,
+                'color': colores_cat.get(cod, '#64748B'),
+            })
+    max_min_cat = max((d['minutos'] for d in duracion_por_cat), default=1) or 1
+
+    # ===== ALERTAS CRITICAS: novedades activas hace mas de 3 dias =====
+    hace_3_dias = timezone.localtime() - timedelta(days=3)
+    alertas_criticas = (
+        Novedad.objects
+        .filter(hora_restablecimiento__isnull=True)
+        .filter(fecha__lt=hace_3_dias.date())
+        .select_related('planta__ubicacion')
+        .prefetch_related('camaras')
+        .order_by('fecha')[:5]
+    )
+
+    contexto = {
+        # KPIs
+        'total_camaras': total_camaras,
+        'total_ubicaciones': total_ubicaciones,
+        'total_plantas': total_plantas,
+        'total_operadores': total_operadores,
+        'total_novedades_mes': total_novedades_mes,
+        'total_resueltas_mes': total_resueltas_mes,
+        'total_activas': total_activas,
+        'tasa_resolucion': tasa_resolucion,
+        'variacion_mes': variacion_mes,
+        'total_camaras_afectadas_mes': total_camaras_afectadas_mes,
+        'cobertura_afectada': cobertura_afectada,
+        'avg_resolucion_str': avg_resolucion_str,
+        # Graficas
+        'serie_30dias': serie_30dias,
+        'distribucion_grafica': distribucion_grafica,
+        'top_plantas': top_plantas,
+        'max_planta': max_planta,
+        'heatmap_data': heatmap_data,
+        'dias_semana': dias_semana,
+        'horas_rango': list(range(24)),
+        'ranking_operadores': ranking_operadores,
+        'duracion_por_cat': duracion_por_cat,
+        'max_min_cat': max_min_cat,
+        'alertas_criticas': alertas_criticas,
+    }
+    return render(request, 'dashboard_admin.html', contexto)
