@@ -4,16 +4,16 @@
    ============================================================ */
 
 :root {
-    /* Azules */
-    --sc-blue-50:  #EFF6FF;
-    --sc-blue-100: #DBEAFE;
-    --sc-blue-400: #60A5FA;
-    --sc-blue-500: #3B82F6;
-    --sc-blue-600: #2563EB;
-    --sc-blue-700: #1D4ED8;
-    --sc-blue-800: #1E40AF;
-    --sc-blue-900: #1E3A8A;
-
+/* Rojos corporativos */
+    --sc-blue-50:  #FEF2F2;
+    --sc-blue-100: #FEE2E2;
+    --sc-blue-200: #FECACA;
+    --sc-blue-400: #F87171;
+    --sc-blue-500: #EF4444;
+    --sc-blue-600: #E32822;
+    --sc-blue-700: #C81E1E;
+    --sc-blue-800: #A01818;
+    --sc-blue-900: #7F1313;
     /* Grises / Slate */
     --sc-slate-50:  #F8FAFC;
     --sc-slate-100: #F1F5F9;
@@ -3388,10 +3388,10 @@ a:hover {
 }
 .heatmap-cell:hover { transform: scale(1.3); z-index: 5; position: relative; }
 .heatmap-cell-0 { background: #F1F5F9; }
-.heatmap-cell-1 { background: #BFDBFE; }
-.heatmap-cell-2 { background: #60A5FA; }
-.heatmap-cell-3 { background: #2563EB; }
-.heatmap-cell-4 { background: #1E3A8A; }
+.heatmap-cell-1 { background: #FECACA; }
+.heatmap-cell-2 { background: #F87171; }
+.heatmap-cell-3 { background: #E32822; }
+.heatmap-cell-4 { background: #7F1313; }
 .heatmap-legend {
     display: flex;
     align-items: center;
