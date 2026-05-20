@@ -19,6 +19,40 @@
         <i class="bi bi-arrow-left me-1"></i>Volver al dashboard normal
     </a>
 </div>
+<!-- ============ GENERADOR DE REPORTES ============ -->
+<div class="card-app mb-4 report-generator">
+    <div class="card-app-header">
+        <h2 class="card-app-title"><i class="bi bi-file-earmark-arrow-down-fill me-2"></i>Generar reporte de novedades</h2>
+        <small class="text-app-mute">Filtra por fechas y descarga en Excel o PDF</small>
+    </div>
+    <div class="card-app-body">
+        <form id="reporteForm" class="report-form">
+            <div class="report-field">
+                <label class="form-label-sm"><i class="bi bi-calendar-event me-1"></i>Desde</label>
+                <input type="date" id="repFechaInicio" class="form-control" required>
+            </div>
+            <div class="report-field">
+                <label class="form-label-sm"><i class="bi bi-calendar-check me-1"></i>Hasta</label>
+                <input type="date" id="repFechaFin" class="form-control" required>
+            </div>
+            <div class="report-actions">
+                <button type="button" class="btn-report btn-report-excel" id="btnExcel">
+                    <i class="bi bi-file-earmark-excel-fill me-2"></i>Descargar Excel
+                </button>
+                <button type="button" class="btn-report btn-report-pdf" id="btnPdf">
+                    <i class="bi bi-file-earmark-pdf-fill me-2"></i>Descargar PDF
+                </button>
+            </div>
+        </form>
+        <div class="report-quick">
+            <span class="report-quick-label">Atajos:</span>
+            <button type="button" class="report-chip" data-range="hoy">Hoy</button>
+            <button type="button" class="report-chip" data-range="semana">Esta semana</button>
+            <button type="button" class="report-chip" data-range="mes">Este mes</button>
+            <button type="button" class="report-chip" data-range="trimestre">Ultimo trimestre</button>
+        </div>
+    </div>
+</div>
 
 <!-- ============ KPIs EJECUTIVOS (4 grandes) ============ -->
 <div class="row g-3 mb-4">
@@ -368,4 +402,63 @@
     </div>
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    const fi = document.getElementById('repFechaInicio');
+    const ff = document.getElementById('repFechaFin');
+    const btnExcel = document.getElementById('btnExcel');
+    const btnPdf = document.getElementById('btnPdf');
+
+    // Fechas por defecto: primer dia del mes hasta hoy
+    const hoy = new Date();
+    const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    ff.value = hoy.toISOString().split('T')[0];
+    fi.value = primerDia.toISOString().split('T')[0];
+
+    function descargar(formato) {
+        if (!fi.value || !ff.value) {
+            alert('Selecciona ambas fechas');
+            return;
+        }
+        if (fi.value > ff.value) {
+            alert('La fecha "Desde" no puede ser mayor que "Hasta"');
+            return;
+        }
+        const base = formato === 'excel' ? "{% url 'reporte_excel' %}" : "{% url 'reporte_pdf' %}";
+        const url = `${base}?fecha_inicio=${fi.value}&fecha_fin=${ff.value}`;
+        window.location.href = url;
+    }
+
+    btnExcel.addEventListener('click', () => descargar('excel'));
+    btnPdf.addEventListener('click', () => descargar('pdf'));
+
+    // Atajos de rango
+    document.querySelectorAll('.report-chip').forEach(chip => {
+        chip.addEventListener('click', function() {
+            const range = this.dataset.range;
+            const h = new Date();
+            let inicio;
+            if (range === 'hoy') {
+                inicio = new Date(h);
+            } else if (range === 'semana') {
+                inicio = new Date(h);
+                inicio.setDate(h.getDate() - 7);
+            } else if (range === 'mes') {
+                inicio = new Date(h.getFullYear(), h.getMonth(), 1);
+            } else if (range === 'trimestre') {
+                inicio = new Date(h);
+                inicio.setMonth(h.getMonth() - 3);
+            }
+            fi.value = inicio.toISOString().split('T')[0];
+            ff.value = h.toISOString().split('T')[0];
+
+            document.querySelectorAll('.report-chip').forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+})();
+</script>
 {% endblock %}

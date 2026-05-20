@@ -14,6 +14,9 @@ urlpatterns = [
     # ========== GESTION DE USUARIOS (solo ADMIN) ==========
     # ========== DASHBOARD ADMIN (solo ADMIN) ==========
     path('admin-dashboard/', views.dashboard_admin, name='dashboard_admin'),
+    # Reportes exportables (solo ADMIN)
+    path('admin-dashboard/reporte/excel/', views.reporte_excel, name='reporte_excel'),
+    path('admin-dashboard/reporte/pdf/', views.reporte_pdf, name='reporte_pdf'),
     path('usuarios/', views.usuarios_lista, name='usuarios_lista'),
     path('usuarios/nuevo/', views.usuario_crear, name='usuario_crear'),
     path('usuarios/<int:pk>/editar/', views.usuario_editar, name='usuario_editar'),

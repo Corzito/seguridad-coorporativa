@@ -3517,3 +3517,62 @@ a:hover {
     .kpi-exec-value { font-size: 1.8rem; }
     .page-title, .form-title { font-size: 1.55rem !important; }
 }
+
+/* ============================================================
+   GENERADOR DE REPORTES (Dashboard Admin)
+   ============================================================ */
+.report-generator { border: 1.5px solid var(--sc-blue-100); }
+.report-form {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+.report-field { flex: 1; min-width: 150px; }
+.report-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.btn-report {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.6rem 1.1rem;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #fff;
+    cursor: pointer;
+    transition: var(--sc-transition);
+    white-space: nowrap;
+}
+.btn-report:hover { transform: translateY(-2px); box-shadow: var(--sc-shadow-md); }
+.btn-report-excel { background: linear-gradient(135deg, #047857, #10B981); }
+.btn-report-pdf { background: linear-gradient(135deg, #B91C1C, #EF4444); }
+.report-quick {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+.report-quick-label { font-size: 0.82rem; color: var(--sc-slate-500); font-weight: 600; }
+.report-chip {
+    padding: 0.3rem 0.8rem;
+    border: 1.5px solid var(--sc-slate-200);
+    background: #fff;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    color: var(--sc-slate-600);
+    cursor: pointer;
+    transition: var(--sc-transition);
+}
+.report-chip:hover { border-color: var(--sc-blue-400); color: var(--sc-blue-700); }
+.report-chip.active {
+    background: var(--sc-blue-600);
+    border-color: var(--sc-blue-600);
+    color: #fff;
+}
+
+@media (max-width: 575.98px) {
+    .report-form { flex-direction: column; align-items: stretch; }
+    .report-actions { flex-direction: column; }
+    .btn-report { justify-content: center; }
+}

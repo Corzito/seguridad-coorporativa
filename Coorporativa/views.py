@@ -1139,3 +1139,211 @@ def dashboard_admin(request):
         'alertas_criticas': alertas_criticas,
     }
     return render(request, 'dashboard_admin.html', contexto)
+
+# ============================================================
+# REPORTES EXPORTABLES (solo ADMIN)
+# ============================================================
+from datetime import datetime
+
+def _get_rango_fechas(request):
+    """Lee fecha_inicio y fecha_fin del request, con defaults."""
+    hoy = timezone.localdate()
+    primer_dia_mes = hoy.replace(day=1)
+
+    fi_str = request.GET.get('fecha_inicio', '')
+    ff_str = request.GET.get('fecha_fin', '')
+
+    try:
+        fecha_inicio = datetime.strptime(fi_str, '%Y-%m-%d').date() if fi_str else primer_dia_mes
+    except ValueError:
+        fecha_inicio = primer_dia_mes
+    try:
+        fecha_fin = datetime.strptime(ff_str, '%Y-%m-%d').date() if ff_str else hoy
+    except ValueError:
+        fecha_fin = hoy
+
+    return fecha_inicio, fecha_fin
+
+
+def _novedades_del_rango(fecha_inicio, fecha_fin):
+    """Devuelve las novedades del rango ordenadas por fecha."""
+    return (
+        Novedad.objects
+        .filter(fecha__gte=fecha_inicio, fecha__lte=fecha_fin)
+        .select_related('planta__ubicacion')
+        .prefetch_related('camaras')
+        .order_by('fecha', 'hora_falla')
+    )
+
+
+@admin_required
+def reporte_excel(request):
+    """Genera un Excel con las novedades del rango de fechas."""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    fecha_inicio, fecha_fin = _get_rango_fechas(request)
+    novedades = _novedades_del_rango(fecha_inicio, fecha_fin)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Novedades"
+
+    # Estilos
+    header_fill = PatternFill(start_color="A01818", end_color="A01818", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF", size=11)
+    title_font = Font(bold=True, size=16, color="A01818")
+    sub_font = Font(size=10, color="666666")
+    center = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    left = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    thin = Side(style="thin", color="DDDDDD")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    # Titulo
+    ws.merge_cells('A1:J1')
+    ws['A1'] = "REPORTE DE NOVEDADES - SEGURIDAD CORPORATIVA"
+    ws['A1'].font = title_font
+    ws['A1'].alignment = center
+
+    ws.merge_cells('A2:J2')
+    ws['A2'] = f"Periodo: {fecha_inicio.strftime('%d/%m/%Y')} al {fecha_fin.strftime('%d/%m/%Y')}  |  Generado: {timezone.localtime().strftime('%d/%m/%Y %H:%M')}  |  Total: {novedades.count()} novedades"
+    ws['A2'].font = sub_font
+    ws['A2'].alignment = center
+
+    # Encabezados (fila 4)
+    headers = ['#', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Subcategoria',
+               'Camaras', 'Hora Falla', 'Hora Rest.', 'Estado']
+    fila_header = 4
+    for col, h in enumerate(headers, start=1):
+        celda = ws.cell(row=fila_header, column=col, value=h)
+        celda.fill = header_fill
+        celda.font = header_font
+        celda.alignment = center
+        celda.border = border
+
+    # Datos
+    cat_dict = dict(Novedad.CATEGORIA_CHOICES)
+    fila = fila_header + 1
+    for i, n in enumerate(novedades, start=1):
+        cams = ", ".join([c.nombre for c in n.camaras.all()][:5])
+        if n.camaras.count() > 5:
+            cams += f" (+{n.camaras.count() - 5} mas)"
+        estado = "Resuelta" if n.hora_restablecimiento else "Activa"
+
+        valores = [
+            i,
+            n.fecha.strftime('%d/%m/%Y'),
+            n.planta.ubicacion.nombre if n.planta else '-',
+            n.planta.nombre if n.planta else '-',
+            cat_dict.get(n.categoria, n.categoria),
+            n.get_subcategoria_display() if hasattr(n, 'get_subcategoria_display') else (n.subcategoria or '-'),
+            cams or '-',
+            n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
+            n.hora_restablecimiento.strftime('%H:%M') if n.hora_restablecimiento else '-',
+            estado,
+        ]
+        for col, val in enumerate(valores, start=1):
+            celda = ws.cell(row=fila, column=col, value=val)
+            celda.border = border
+            celda.alignment = center if col in (1, 2, 8, 9, 10) else left
+        fila += 1
+
+    # Anchos de columna
+    anchos = [5, 12, 16, 22, 14, 22, 35, 11, 11, 12]
+    for col, ancho in enumerate(anchos, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = ancho
+
+    # Respuesta HTTP
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    nombre_archivo = f"Reporte_Novedades_{fecha_inicio.strftime('%Y%m%d')}_{fecha_fin.strftime('%Y%m%d')}.xlsx"
+    response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
+    wb.save(response)
+    return response
+
+
+@admin_required
+def reporte_pdf(request):
+    """Genera un PDF con las novedades del rango de fechas."""
+    from reportlab.lib.pagesizes import landscape, letter
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    import io
+
+    fecha_inicio, fecha_fin = _get_rango_fechas(request)
+    novedades = _novedades_del_rango(fecha_inicio, fecha_fin)
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=landscape(letter),
+        topMargin=1.5*cm, bottomMargin=1.5*cm,
+        leftMargin=1*cm, rightMargin=1*cm
+    )
+
+    styles = getSampleStyleSheet()
+    titulo_style = ParagraphStyle('Titulo', parent=styles['Title'], fontSize=16, textColor=colors.HexColor('#A01818'))
+    sub_style = ParagraphStyle('Sub', parent=styles['Normal'], fontSize=9, textColor=colors.HexColor('#666666'))
+    cell_style = ParagraphStyle('Cell', parent=styles['Normal'], fontSize=7, leading=9)
+
+    elementos = []
+    elementos.append(Paragraph("REPORTE DE NOVEDADES - SEGURIDAD CORPORATIVA", titulo_style))
+    elementos.append(Spacer(1, 0.2*cm))
+    elementos.append(Paragraph(
+        f"Periodo: {fecha_inicio.strftime('%d/%m/%Y')} al {fecha_fin.strftime('%d/%m/%Y')} &nbsp;|&nbsp; "
+        f"Generado: {timezone.localtime().strftime('%d/%m/%Y %H:%M')} &nbsp;|&nbsp; "
+        f"Total: {novedades.count()} novedades",
+        sub_style
+    ))
+    elementos.append(Spacer(1, 0.5*cm))
+
+    # Tabla
+    cat_dict = dict(Novedad.CATEGORIA_CHOICES)
+    data = [['#', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Camaras', 'Falla', 'Rest.', 'Estado']]
+
+    for i, n in enumerate(novedades, start=1):
+        cams = ", ".join([c.nombre for c in n.camaras.all()][:4])
+        if n.camaras.count() > 4:
+            cams += f" (+{n.camaras.count() - 4})"
+        estado = "Resuelta" if n.hora_restablecimiento else "Activa"
+        data.append([
+            str(i),
+            n.fecha.strftime('%d/%m/%y'),
+            Paragraph(n.planta.ubicacion.nombre if n.planta else '-', cell_style),
+            Paragraph(n.planta.nombre if n.planta else '-', cell_style),
+            cat_dict.get(n.categoria, n.categoria),
+            Paragraph(cams or '-', cell_style),
+            n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
+            n.hora_restablecimiento.strftime('%H:%M') if n.hora_restablecimiento else '-',
+            estado,
+        ])
+
+    if novedades.count() == 0:
+        data.append(['', '', '', 'Sin novedades en este periodo', '', '', '', '', ''])
+
+    tabla = Table(data, colWidths=[1*cm, 1.8*cm, 3*cm, 4*cm, 2.5*cm, 7*cm, 1.5*cm, 1.5*cm, 2*cm], repeatRows=1)
+    tabla.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#A01818')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 8),
+        ('FONTSIZE', (0, 1), (-1, -1), 7),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#DDDDDD')),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#FAFAFA')]),
+        ('TOPPADDING', (0, 0), (-1, -1), 4),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+    ]))
+    elementos.append(tabla)
+
+    doc.build(elementos)
+    buffer.seek(0)
+
+    response = HttpResponse(buffer, content_type='application/pdf')
+    nombre_archivo = f"Reporte_Novedades_{fecha_inicio.strftime('%Y%m%d')}_{fecha_fin.strftime('%Y%m%d')}.pdf"
+    response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
+    return response
