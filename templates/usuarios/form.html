@@ -35,11 +35,9 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label-sm"><i class="bi bi-at me-1"></i>Cedula / Usuario *</label>
                             <input type="text" name="username" class="form-control form-control-lg" placeholder="Ej: 1098765432"
-    value="..."
-    ...>
                                 value="{% if es_nuevo %}{{ datos.username|default:'' }}{% else %}{{ usuario_editar.username }}{% endif %}"
                                 {% if not es_nuevo %}readonly{% endif %} required>
-                            {% if not es_nuevo %}<small class="form-text">El username no se puede cambiar</small>{% endif %}
+                            {% if not es_nuevo %}<small class="form-text">La cedula/usuario no se puede cambiar</small>{% else %}<small class="form-text">Usa la cedula para hacer login</small>{% endif %}
                         </div>
                         <div class="col-12 col-md-6">
                             <label class="form-label-sm"><i class="bi bi-envelope me-1"></i>Email</label>
@@ -113,13 +111,23 @@
 
                         <label class="rol-card rol-card-operador">
                             <input type="radio" name="rol" value="OPERADOR"
-                                {% if es_nuevo and datos.rol != 'ADMIN' %}checked{% elif not es_nuevo and usuario_editar.perfil.es_operador %}checked{% endif %}
+                                {% if es_nuevo and datos.rol == 'OPERADOR' %}checked{% elif not es_nuevo and usuario_editar.perfil.es_operador %}checked{% endif %}
                                 {% if es_nuevo and not datos.rol %}checked{% endif %}>
                             <div class="rol-card-head">
                                 <div class="rol-card-icon"><i class="bi bi-person-badge"></i></div>
                                 <div class="rol-card-name">Operador</div>
                             </div>
                             <div class="rol-card-desc">Acceso basico: reportar novedades, ver camaras fuera de servicio y resolver fallas.</div>
+                        </label>
+
+                        <label class="rol-card rol-card-consultor">
+                            <input type="radio" name="rol" value="CONSULTOR"
+                                {% if es_nuevo and datos.rol == 'CONSULTOR' %}checked{% elif not es_nuevo and usuario_editar.perfil.es_consultor %}checked{% endif %}>
+                            <div class="rol-card-head">
+                                <div class="rol-card-icon"><i class="bi bi-eye-fill"></i></div>
+                                <div class="rol-card-name">Consultor</div>
+                            </div>
+                            <div class="rol-card-desc">Solo lectura: ve todo el sistema y descarga reportes, pero no puede crear ni editar nada.</div>
                         </label>
                     </div>
 
