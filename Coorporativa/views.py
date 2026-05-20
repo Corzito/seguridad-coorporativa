@@ -14,6 +14,32 @@ from .models import Ubicacion, Planta, Camara, Novedad
 from .forms import NovedadForm, SUBCATEGORIAS_POR_CATEGORIA
 
 # ============================================================
+# HELPER: Registrar evento de auditoria
+# ============================================================
+def registrar_auditoria(request, accion, detalle=''):
+    """Guarda un registro de auditoria."""
+    try:
+        from Coorporativa.models import RegistroAuditoria
+        ip = request.META.get('HTTP_X_FORWARDED_FOR', '')
+        if ip:
+            ip = ip.split(',')[0].strip()
+        else:
+            ip = request.META.get('REMOTE_ADDR', '')
+
+        usuario = request.user if request.user.is_authenticated else None
+        username = request.user.username if request.user.is_authenticated else 'Anonimo'
+
+        RegistroAuditoria.objects.create(
+            usuario=usuario,
+            username_texto=username,
+            accion=accion,
+            detalle=detalle[:255],
+            ip=ip or None,
+        )
+    except Exception:
+        pass  # No romper la app si falla el log
+
+# ============================================================
 # DECORADORES Y HELPERS DE PERMISOS
 # ============================================================
 from functools import wraps
@@ -41,6 +67,11 @@ def admin_required(view_func):
 class CustomLoginView(LoginView):
     template_name = 'auth/login.html'
     redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        registrar_auditoria(self.request, 'LOGIN', f'Inicio de sesion de {self.request.user.username}')
+        return response
 
     def get_success_url(self):
         return reverse_lazy('home')
@@ -221,6 +252,7 @@ def novedad_nueva(request):
                 activo=True
             )
             novedad.camaras.set(camaras_validas)
+            registrar_auditoria(request, 'CREAR_NOVEDAD', f'Novedad #{novedad.id} en {novedad.planta.nombre if novedad.planta else "?"} ({novedad.camaras.count()} camaras)')
 
             num_cam = novedad.camaras.count()
             planta_nombre = novedad.planta.nombre if novedad.planta else "—"
@@ -581,6 +613,7 @@ def novedad_detalle(request, pk):
             if novedad.esta_activa:
                 novedad.hora_restablecimiento = timezone.localtime().time().replace(microsecond=0)
                 novedad.save()
+                registrar_auditoria(request, 'RESOLVER_NOVEDAD', f'Resolvio novedad #{novedad.id}')
                 messages.success(
                     request,
                     f"Novedad #{novedad.id:04d} marcada como RESUELTA. Las {novedad.total_camaras_afectadas} camaras ya estan operativas."
@@ -594,6 +627,7 @@ def novedad_detalle(request, pk):
                 novedad.hora_restablecimiento = None
                 novedad.duracion = None
                 novedad.save()
+                registrar_auditoria(request, 'REABRIR_NOVEDAD', f'Reabrio novedad #{novedad.id}')
                 messages.info(request, f"Novedad #{novedad.id:04d} reabierta como ACTIVA.")
             return redirect('novedad_detalle', pk=novedad.pk)
 
@@ -839,6 +873,7 @@ def usuario_crear(request):
         perfil.save()
 
         messages.success(request, f"Usuario '{username}' creado correctamente con rol {perfil.get_rol_display()}.")
+        registrar_auditoria(request, 'CREAR_USUARIO', f'Creo usuario {username} con rol {rol}')
         return redirect('usuarios_lista')
 
     return render(request, 'usuarios/form.html', {'es_nuevo': True})
@@ -886,8 +921,11 @@ def usuario_editar(request, pk):
         perfil.cargo = request.POST.get('cargo', '').strip()
         perfil.telefono = request.POST.get('telefono', '').strip()
         perfil.save()
-
+        
+        
+        registrar_auditoria(request, 'EDITAR_USUARIO', f'Edito usuario {usuario.username}')
         messages.success(request, f"Usuario '{usuario.username}' actualizado correctamente.")
+
         return redirect('usuarios_lista')
 
     return render(request, 'usuarios/form.html', {
@@ -916,6 +954,7 @@ def usuario_eliminar(request, pk):
     if request.method == 'POST':
         username = usuario.username
         usuario.delete()
+        registrar_auditoria(request, 'ELIMINAR_USUARIO', f'Elimino usuario {username}')
         messages.success(request, f"Usuario '{username}' eliminado correctamente.")
         return redirect('usuarios_lista')
 

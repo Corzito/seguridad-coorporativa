@@ -340,3 +340,35 @@ def crear_perfil_usuario(sender, instance, created, **kwargs):
         # Si es superuser → ADMIN, si no → OPERADOR
         rol = 'ADMIN' if instance.is_superuser else 'OPERADOR'
         PerfilUsuario.objects.create(usuario=instance, rol=rol)
+
+        # ============================================================
+# REGISTRO DE AUDITORIA (Bitacora de movimientos)
+# ============================================================
+class RegistroAuditoria(models.Model):
+    ACCION_CHOICES = [
+        ('LOGIN', 'Inicio de sesion'),
+        ('LOGOUT', 'Cierre de sesion'),
+        ('CREAR_NOVEDAD', 'Creo novedad'),
+        ('RESOLVER_NOVEDAD', 'Resolvio novedad'),
+        ('REABRIR_NOVEDAD', 'Reabrio novedad'),
+        ('GUARDAR_ACCIONES', 'Guardo acciones'),
+        ('CREAR_USUARIO', 'Creo usuario'),
+        ('EDITAR_USUARIO', 'Edito usuario'),
+        ('ELIMINAR_USUARIO', 'Elimino usuario'),
+        ('OTRO', 'Otro'),
+    ]
+
+    usuario = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='registros')
+    username_texto = models.CharField(max_length=150, blank=True)  # backup por si se borra el user
+    accion = models.CharField(max_length=30, choices=ACCION_CHOICES, default='OTRO')
+    detalle = models.CharField(max_length=255, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha_hora']
+        verbose_name = 'Registro de auditoria'
+        verbose_name_plural = 'Registros de auditoria'
+
+    def __str__(self):
+        return f"{self.username_texto} - {self.get_accion_display()} - {self.fecha_hora}"
