@@ -16,12 +16,13 @@
         <p class="dash-subtitle">Resumen general del sistema de camaras corporativo</p>
     </div>
     <div class="dash-header-actions">
+        {% if not user.perfil.solo_lectura %}
         <a href="{% url 'novedad_nueva' %}" class="btn btn-primary btn-lg">
             <i class="bi bi-plus-circle-fill me-2"></i>Reportar Novedad
         </a>
+        {% endif %}
     </div>
 </div>
-
 <!-- ============ KPIs PRINCIPALES ============ -->
 <div class="row g-3 g-md-4 mb-4">
 

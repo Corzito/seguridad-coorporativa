@@ -3600,3 +3600,24 @@ a:hover {
 .audit-EDITAR_USUARIO { background: #FEF3C7; color: #92400E; }
 .audit-ELIMINAR_USUARIO { background: #FEE2E2; color: #991B1B; }
 .audit-OTRO { background: #F1F5F9; color: #64748B; }
+
+/* ============================================================
+   ROL CONSULTOR
+   ============================================================ */
+.rol-card-consultor .rol-card-icon {
+    background: linear-gradient(135deg, #E0E7FF, #818CF8);
+    color: #3730A3;
+}
+.rol-card-consultor.selected {
+    border-color: #6366F1;
+    background: linear-gradient(135deg, #EEF2FF, #fff 60%);
+    box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.35);
+}
+.rol-card-consultor.selected::before { border-color: #6366F1; }
+.rol-card-consultor.selected::after { background: #6366F1; }
+
+/* Badge consultor */
+.badge-role-consultor {
+    background: #E0E7FF;
+    color: #3730A3;
+}

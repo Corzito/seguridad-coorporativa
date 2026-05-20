@@ -291,6 +291,7 @@ class PerfilUsuario(models.Model):
     ROL_CHOICES = [
         ('ADMIN', 'Administrador'),
         ('OPERADOR', 'Operador'),
+        ('CONSULTOR', 'Consultor'),
     ]
 
     usuario = models.OneToOneField(
@@ -328,7 +329,20 @@ class PerfilUsuario(models.Model):
     def es_operador(self):
         return self.rol == 'OPERADOR'
 
+    @property
+    def es_consultor(self):
+        return self.rol == 'CONSULTOR'
 
+    @property
+    def puede_ver_admin(self):
+        """Admin y Consultor pueden ver el panel admin."""
+        return self.rol in ('ADMIN', 'CONSULTOR')
+
+    @property
+    def solo_lectura(self):
+        """El consultor no puede crear ni editar nada."""
+        return self.rol == 'CONSULTOR'
+    
 # Signal: crear perfil automáticamente al crear un usuario
 from django.db.models.signals import post_save
 from django.dispatch import receiver

@@ -92,14 +92,16 @@
                             <i class="bi bi-person-circle me-1"></i>
                             <span>{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}</span>
                             {% if user.perfil.es_admin %}
-                                <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
-                            {% else %}
-                                <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
-                            {% endif %}
+    <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
+{% elif user.perfil.es_consultor %}
+    <span class="badge-role badge-role-consultor"><i class="bi bi-eye-fill me-1"></i>Consultor</span>
+{% else %}
+    <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
+{% endif %}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-lg">
                             <li>
-                                {% if user.perfil.es_admin %}
+                                {% if user.perfil.puede_ver_admin %}
                             <li class="nav-item">
                                 <a class="nav-link nav-link-admin" href="{% url 'dashboard_admin' %}">
                                     <i class="bi bi-graph-up-arrow me-1"></i>Panel Admin

@@ -60,6 +60,21 @@ def admin_required(view_func):
             messages.error(request, "Tu usuario no tiene un perfil configurado. Contacta al administrador.")
             return redirect('home')
     return wrapper
+def admin_o_consultor_required(view_func):
+    """Permite acceso a ADMIN y CONSULTOR (solo lectura)."""
+    @wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        try:
+            if request.user.perfil.puede_ver_admin:
+                return view_func(request, *args, **kwargs)
+            else:
+                messages.error(request, "Acceso denegado. Esta seccion es solo para administradores.")
+                return redirect('home')
+        except Exception:
+            messages.error(request, "Tu usuario no tiene un perfil configurado.")
+            return redirect('home')
+    return wrapper
 
 # ============================================================
 # AUTENTICACION
@@ -233,6 +248,9 @@ def home(request):
 # ============================================================
 @login_required
 def novedad_nueva(request):
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "Los consultores no pueden crear novedades.")
+        return redirect('home')
     """Formulario para reportar una nueva novedad (puede afectar varias camaras)."""
     if request.method == 'POST':
         # === GUARDADO MANUAL: tomamos los IDs de camaras del POST directamente ===
@@ -608,6 +626,9 @@ def novedad_detalle(request, pk):
     # Si el usuario manda POST con accion=resolver, marcamos la hora actual como restablecimiento
     if request.method == 'POST':
         accion = request.POST.get('accion')
+        if request.user.perfil.solo_lectura:
+            messages.error(request, "Los consultores no pueden modificar novedades.")
+            return redirect('novedad_detalle', pk=novedad.pk)
 
         if accion == 'resolver':
             if novedad.esta_activa:
@@ -963,7 +984,7 @@ def usuario_eliminar(request, pk):
 # ============================================================
 # DASHBOARD ADMIN (solo ADMIN)
 # ============================================================
-@admin_required
+@admin_o_consultor_required
 def dashboard_admin(request):
     """Dashboard ejecutivo con metricas avanzadas y graficas."""
     from collections import defaultdict
@@ -1215,7 +1236,7 @@ def _novedades_del_rango(fecha_inicio, fecha_fin):
     )
 
 
-@admin_required
+@admin_o_consultor_required
 def reporte_excel(request):
     """Genera un Excel con las novedades del rango de fechas."""
     import openpyxl
@@ -1303,7 +1324,7 @@ def reporte_excel(request):
     return response
 
 
-@admin_required
+@admin_o_consultor_required
 def reporte_pdf(request):
     """Genera un PDF con las novedades del rango de fechas."""
     from reportlab.lib.pagesizes import landscape, letter
@@ -1390,7 +1411,7 @@ def reporte_pdf(request):
 # ============================================================
 # BITACORA DE MOVIMIENTOS (solo ADMIN)
 # ============================================================
-@admin_required
+@admin_o_consultor_required
 def bitacora(request):
     """Muestra el registro de auditoria de todos los movimientos."""
     from Coorporativa.models import RegistroAuditoria
