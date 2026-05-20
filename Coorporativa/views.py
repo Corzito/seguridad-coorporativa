@@ -60,6 +60,7 @@ def admin_required(view_func):
             messages.error(request, "Tu usuario no tiene un perfil configurado. Contacta al administrador.")
             return redirect('home')
     return wrapper
+
 def admin_o_consultor_required(view_func):
     """Permite acceso a ADMIN y CONSULTOR (solo lectura)."""
     @wraps(view_func)
@@ -398,8 +399,8 @@ def novedad_pdf(request, pk):
     width, height = letter
 
     azul_oscuro = colors.HexColor('#0F172A')
-    azul_corp = colors.HexColor('#1E40AF')
-    azul_claro = colors.HexColor('#EFF6FF')
+    azul_corp = colors.HexColor('#A01818')
+    azul_claro = colors.HexColor('#FEF2F2')
     gris_texto = colors.HexColor('#334155')
     gris_label = colors.HexColor('#64748B')
     gris_borde = colors.HexColor('#E2E8F0')
@@ -423,7 +424,7 @@ def novedad_pdf(request, pk):
 
     p.setFont("Helvetica-Bold", 9)
     p.setFillColor(colors.HexColor('#94A3B8'))
-    p.drawRightString(width - 2*cm, height - 1.7*cm, "REPORTE N°")
+    p.drawRightString(width - 2*cm, height - 1.7*cm, "REPORTE N")
     p.setFont("Helvetica-Bold", 14)
     p.setFillColor(blanco)
     p.drawRightString(width - 2*cm, height - 2.2*cm, f"#{novedad.id:06d}")
@@ -626,6 +627,7 @@ def novedad_detalle(request, pk):
     # Si el usuario manda POST con accion=resolver, marcamos la hora actual como restablecimiento
     if request.method == 'POST':
         accion = request.POST.get('accion')
+
         if request.user.perfil.solo_lectura:
             messages.error(request, "Los consultores no pueden modificar novedades.")
             return redirect('novedad_detalle', pk=novedad.pk)
@@ -862,7 +864,7 @@ def usuario_crear(request):
         elif password != password2:
             errores.append("Las contrasenas no coinciden.")
 
-        if rol not in ['ADMIN', 'OPERADOR']:
+        if rol not in ['ADMIN', 'OPERADOR', 'CONSULTOR']:
             errores.append("Rol invalido.")
 
         if errores:
@@ -893,8 +895,8 @@ def usuario_crear(request):
         perfil.telefono = telefono
         perfil.save()
 
-        messages.success(request, f"Usuario '{username}' creado correctamente con rol {perfil.get_rol_display()}.")
         registrar_auditoria(request, 'CREAR_USUARIO', f'Creo usuario {username} con rol {rol}')
+        messages.success(request, f"Usuario '{username}' creado correctamente con rol {perfil.get_rol_display()}.")
         return redirect('usuarios_lista')
 
     return render(request, 'usuarios/form.html', {'es_nuevo': True})
@@ -942,11 +944,9 @@ def usuario_editar(request, pk):
         perfil.cargo = request.POST.get('cargo', '').strip()
         perfil.telefono = request.POST.get('telefono', '').strip()
         perfil.save()
-        
-        
+
         registrar_auditoria(request, 'EDITAR_USUARIO', f'Edito usuario {usuario.username}')
         messages.success(request, f"Usuario '{usuario.username}' actualizado correctamente.")
-
         return redirect('usuarios_lista')
 
     return render(request, 'usuarios/form.html', {
@@ -982,7 +982,7 @@ def usuario_eliminar(request, pk):
     return render(request, 'usuarios/eliminar.html', {'usuario_obj': usuario})
 
 # ============================================================
-# DASHBOARD ADMIN (solo ADMIN)
+# DASHBOARD ADMIN (ADMIN y CONSULTOR)
 # ============================================================
 @admin_o_consultor_required
 def dashboard_admin(request):
@@ -1090,7 +1090,6 @@ def dashboard_admin(request):
     max_planta = max((p['total'] for p in top_plantas), default=1) or 1
 
     # ===== MAPA DE CALOR (dia semana x hora) =====
-    # Crear matriz 7x24 (lunes-domingo x 0-23h)
     matriz_calor = [[0 for _ in range(24)] for _ in range(7)]
     for n in novedades_mes.exclude(hora_falla__isnull=True):
         dia_semana = n.fecha.weekday()  # 0=lunes
@@ -1201,7 +1200,7 @@ def dashboard_admin(request):
     return render(request, 'dashboard_admin.html', contexto)
 
 # ============================================================
-# REPORTES EXPORTABLES (solo ADMIN)
+# REPORTES EXPORTABLES (ADMIN y CONSULTOR)
 # ============================================================
 from datetime import datetime
 
@@ -1250,7 +1249,6 @@ def reporte_excel(request):
     ws = wb.active
     ws.title = "Novedades"
 
-    # Estilos
     header_fill = PatternFill(start_color="A01818", end_color="A01818", fill_type="solid")
     header_font = Font(bold=True, color="FFFFFF", size=11)
     title_font = Font(bold=True, size=16, color="A01818")
@@ -1260,7 +1258,6 @@ def reporte_excel(request):
     thin = Side(style="thin", color="DDDDDD")
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
-    # Titulo
     ws.merge_cells('A1:J1')
     ws['A1'] = "REPORTE DE NOVEDADES - SEGURIDAD CORPORATIVA"
     ws['A1'].font = title_font
@@ -1271,7 +1268,6 @@ def reporte_excel(request):
     ws['A2'].font = sub_font
     ws['A2'].alignment = center
 
-    # Encabezados (fila 4)
     headers = ['#', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Subcategoria',
                'Camaras', 'Hora Falla', 'Hora Rest.', 'Estado']
     fila_header = 4
@@ -1282,7 +1278,6 @@ def reporte_excel(request):
         celda.alignment = center
         celda.border = border
 
-    # Datos
     cat_dict = dict(Novedad.CATEGORIA_CHOICES)
     fila = fila_header + 1
     for i, n in enumerate(novedades, start=1):
@@ -1309,12 +1304,10 @@ def reporte_excel(request):
             celda.alignment = center if col in (1, 2, 8, 9, 10) else left
         fila += 1
 
-    # Anchos de columna
     anchos = [5, 12, 16, 22, 14, 22, 35, 11, 11, 12]
     for col, ancho in enumerate(anchos, start=1):
         ws.column_dimensions[get_column_letter(col)].width = ancho
 
-    # Respuesta HTTP
     response = HttpResponse(
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     )
@@ -1360,7 +1353,6 @@ def reporte_pdf(request):
     ))
     elementos.append(Spacer(1, 0.5*cm))
 
-    # Tabla
     cat_dict = dict(Novedad.CATEGORIA_CHOICES)
     data = [['#', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Camaras', 'Falla', 'Rest.', 'Estado']]
 
@@ -1409,7 +1401,7 @@ def reporte_pdf(request):
     return response
 
 # ============================================================
-# BITACORA DE MOVIMIENTOS (solo ADMIN)
+# BITACORA DE MOVIMIENTOS (ADMIN y CONSULTOR)
 # ============================================================
 @admin_o_consultor_required
 def bitacora(request):
@@ -1419,7 +1411,6 @@ def bitacora(request):
 
     registros = RegistroAuditoria.objects.select_related('usuario').all()
 
-    # Filtros
     accion = request.GET.get('accion', '')
     usuario_q = request.GET.get('usuario', '')
     fecha = request.GET.get('fecha', '')
@@ -1431,13 +1422,11 @@ def bitacora(request):
     if fecha:
         registros = registros.filter(fecha_hora__date=fecha)
 
-    # KPIs rapidos
     hoy = timezone.localdate()
     total_hoy = RegistroAuditoria.objects.filter(fecha_hora__date=hoy).count()
     total_logins_hoy = RegistroAuditoria.objects.filter(fecha_hora__date=hoy, accion='LOGIN').count()
     total_novedades_hoy = RegistroAuditoria.objects.filter(fecha_hora__date=hoy, accion='CREAR_NOVEDAD').count()
 
-    # Paginacion
     paginator = Paginator(registros, 30)
     page = request.GET.get('page', 1)
     registros_pag = paginator.get_page(page)
