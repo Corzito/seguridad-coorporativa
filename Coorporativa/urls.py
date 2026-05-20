@@ -14,6 +14,8 @@ urlpatterns = [
     # ========== GESTION DE USUARIOS (solo ADMIN) ==========
     # ========== DASHBOARD ADMIN (solo ADMIN) ==========
     path('admin-dashboard/', views.dashboard_admin, name='dashboard_admin'),
+    # Bitacora de movimientos (solo ADMIN)
+    path('bitacora/', views.bitacora, name='bitacora'),
     # Reportes exportables (solo ADMIN)
     path('admin-dashboard/reporte/excel/', views.reporte_excel, name='reporte_excel'),
     path('admin-dashboard/reporte/pdf/', views.reporte_pdf, name='reporte_pdf'),

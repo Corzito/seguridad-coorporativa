@@ -1386,3 +1386,50 @@ def reporte_pdf(request):
     nombre_archivo = f"Reporte_Novedades_{fecha_inicio.strftime('%Y%m%d')}_{fecha_fin.strftime('%Y%m%d')}.pdf"
     response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
     return response
+
+# ============================================================
+# BITACORA DE MOVIMIENTOS (solo ADMIN)
+# ============================================================
+@admin_required
+def bitacora(request):
+    """Muestra el registro de auditoria de todos los movimientos."""
+    from Coorporativa.models import RegistroAuditoria
+    from django.core.paginator import Paginator
+
+    registros = RegistroAuditoria.objects.select_related('usuario').all()
+
+    # Filtros
+    accion = request.GET.get('accion', '')
+    usuario_q = request.GET.get('usuario', '')
+    fecha = request.GET.get('fecha', '')
+
+    if accion:
+        registros = registros.filter(accion=accion)
+    if usuario_q:
+        registros = registros.filter(username_texto__icontains=usuario_q)
+    if fecha:
+        registros = registros.filter(fecha_hora__date=fecha)
+
+    # KPIs rapidos
+    hoy = timezone.localdate()
+    total_hoy = RegistroAuditoria.objects.filter(fecha_hora__date=hoy).count()
+    total_logins_hoy = RegistroAuditoria.objects.filter(fecha_hora__date=hoy, accion='LOGIN').count()
+    total_novedades_hoy = RegistroAuditoria.objects.filter(fecha_hora__date=hoy, accion='CREAR_NOVEDAD').count()
+
+    # Paginacion
+    paginator = Paginator(registros, 30)
+    page = request.GET.get('page', 1)
+    registros_pag = paginator.get_page(page)
+
+    contexto = {
+        'registros': registros_pag,
+        'acciones': RegistroAuditoria.ACCION_CHOICES,
+        'accion_sel': accion,
+        'usuario_q': usuario_q,
+        'fecha_sel': fecha,
+        'total_hoy': total_hoy,
+        'total_logins_hoy': total_logins_hoy,
+        'total_novedades_hoy': total_novedades_hoy,
+        'total_registros': RegistroAuditoria.objects.count(),
+    }
+    return render(request, 'bitacora.html', contexto)

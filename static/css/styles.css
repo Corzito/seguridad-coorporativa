@@ -3576,3 +3576,27 @@ a:hover {
     .report-actions { flex-direction: column; }
     .btn-report { justify-content: center; }
 }
+
+/* ============================================================
+   BITACORA / AUDITORIA
+   ============================================================ */
+.audit-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25em 0.65em;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.audit-LOGIN { background: #DCFCE7; color: #166534; }
+.audit-LOGOUT { background: #F1F5F9; color: #475569; }
+.audit-CREAR_NOVEDAD { background: #FEE2E2; color: #991B1B; }
+.audit-RESOLVER_NOVEDAD { background: #DBEAFE; color: #1E40AF; }
+.audit-REABRIR_NOVEDAD { background: #FEF3C7; color: #92400E; }
+.audit-GUARDAR_ACCIONES { background: #E0E7FF; color: #3730A3; }
+.audit-CREAR_USUARIO { background: #DCFCE7; color: #166534; }
+.audit-EDITAR_USUARIO { background: #FEF3C7; color: #92400E; }
+.audit-ELIMINAR_USUARIO { background: #FEE2E2; color: #991B1B; }
+.audit-OTRO { background: #F1F5F9; color: #64748B; }
