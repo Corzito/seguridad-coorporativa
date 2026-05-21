@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Carga Masiva de Camaras - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-file-earmark-excel me-1"></i>
+            <span>Importacion</span>
+        </div>
+        <h1 class="page-title">Carga <span>Masiva</span></h1>
+        <small class="text-app-mute">Sube un Excel para crear muchas camaras de una vez</small>
+    </div>
+    <a href="{% url 'camara_gestion' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver
+    </a>
+</div>
+
+<div class="card-app" style="max-width: 700px;">
+    <div class="card-app-body">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-1"></i>
+            <strong>Formato del Excel:</strong> La primera fila son los titulos (se ignora). Las columnas deben ser, en este orden:
+            <ol class="mb-0 mt-2">
+                <li><strong>Ubicacion</strong> (ej: Sogamoso)</li>
+                <li><strong>Planta</strong> (ej: Planta Principal)</li>
+                <li><strong>Canal</strong> (ej: CANAL 1)</li>
+                <li><strong>Nombre</strong> (ej: INGRESO PRINCIPAL)</li>
+                <li><strong>Tipo</strong> (opcional: PTZ, FIJA, DOMO, IP, OTRO)</li>
+            </ol>
+        </div>
+        <div class="alert alert-warning">
+            <i class="bi bi-lightbulb me-1"></i>
+            Si la ubicacion o planta no existen, se crean automaticamente.
+        </div>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <label class="form-label-sm"><i class="bi bi-file-earmark-arrow-up me-1"></i>Archivo Excel (.xlsx)</label>
+            <input type="file" name="archivo" class="form-control" accept=".xlsx,.xls" required>
+            <button type="submit" class="btn-submit mt-3">
+                <i class="bi bi-upload me-2"></i>Cargar camaras
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

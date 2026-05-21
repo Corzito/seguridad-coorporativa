@@ -16,6 +16,13 @@ urlpatterns = [
     path('admin-dashboard/', views.dashboard_admin, name='dashboard_admin'),
     # Bitacora de movimientos (solo ADMIN)
     path('bitacora/', views.bitacora, name='bitacora'),
+    # Gestion de camaras (solo ADMIN)
+    path('camaras/gestion/', views.camara_gestion, name='camara_gestion'),
+    path('camaras/nueva/', views.camara_crear, name='camara_crear'),
+    path('camaras/<int:pk>/editar/', views.camara_editar, name='camara_editar'),
+    path('camaras/<int:pk>/toggle/', views.camara_toggle, name='camara_toggle'),
+    path('camaras/<int:pk>/eliminar/', views.camara_eliminar, name='camara_eliminar'),
+    path('camaras/carga-masiva/', views.camara_carga_masiva, name='camara_carga_masiva'),
     # Reportes exportables (solo ADMIN)
     path('admin-dashboard/reporte/excel/', views.reporte_excel, name='reporte_excel'),
     path('admin-dashboard/reporte/pdf/', views.reporte_pdf, name='reporte_pdf'),

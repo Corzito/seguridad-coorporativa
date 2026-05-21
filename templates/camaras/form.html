@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if es_nuevo %}Nueva Camara{% else %}Editar Camara{% endif %} - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-camera-video-fill me-1"></i>
+            <span>{% if es_nuevo %}Crear camara{% else %}Editar camara{% endif %}</span>
+        </div>
+        <h1 class="page-title">{% if es_nuevo %}Nueva <span>Camara</span>{% else %}Editar <span>Camara</span>{% endif %}</h1>
+    </div>
+    <a href="{% url 'camara_gestion' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver
+    </a>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="card-app mb-3" style="max-width: 700px;">
+        <div class="card-app-header">
+            <h2 class="card-app-title"><i class="bi bi-camera-video me-2"></i>Datos de la camara</h2>
+        </div>
+        <div class="card-app-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicacion *</label>
+                    <select name="ubicacion_select" id="ubicacionSelect" class="form-select" required>
+                        <option value="">Selecciona ubicacion...</option>
+                        {% for u in ubicaciones %}
+                            <option value="{{ u.id }}" {% if not es_nuevo and camara.planta.ubicacion.id == u.id %}selected{% endif %}>{{ u.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm"><i class="bi bi-building me-1"></i>Planta *</label>
+                    <select name="planta" id="plantaSelect" class="form-select" required>
+                        {% if es_nuevo %}
+                            <option value="">Primero elige ubicacion...</option>
+                        {% else %}
+                            {% for p in plantas %}
+                                <option value="{{ p.id }}" {% if camara.planta.id == p.id %}selected{% endif %} data-ubicacion="{{ p.ubicacion.id }}">{{ p.nombre }}</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm"><i class="bi bi-broadcast me-1"></i>Canal *</label>
+                    <input type="text" name="canal" class="form-control" placeholder="Ej: CANAL 1, D1, D2"
+                        value="{% if not es_nuevo %}{{ camara.canal }}{% endif %}" required>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm"><i class="bi bi-tag me-1"></i>Tipo</label>
+                    <select name="tipo" class="form-select">
+                        {% for cod, nombre in tipos %}
+                            <option value="{{ cod }}" {% if not es_nuevo and camara.tipo == cod %}selected{% elif es_nuevo and cod == 'FIJA' %}selected{% endif %}>{{ nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label-sm"><i class="bi bi-card-text me-1"></i>Nombre / Ubicacion fisica *</label>
+                    <input type="text" name="nombre" class="form-control" placeholder="Ej: PTZ MILPA 4, INGRESO PRINCIPAL"
+                        value="{% if not es_nuevo %}{{ camara.nombre }}{% endif %}" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label-sm"><i class="bi bi-chat-left-text me-1"></i>Observaciones</label>
+                    <textarea name="observaciones" class="form-control" rows="2" placeholder="Opcional">{% if not es_nuevo %}{{ camara.observaciones }}{% endif %}</textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit mt-3">
+                <i class="bi bi-save-fill me-2"></i>{% if es_nuevo %}Crear camara{% else %}Guardar cambios{% endif %}
+            </button>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ubicacionSelect = document.getElementById('ubicacionSelect');
+const plantaSelect = document.getElementById('plantaSelect');
+
+if (ubicacionSelect) {
+    ubicacionSelect.addEventListener('change', async function() {
+        const ubicacionId = this.value;
+        plantaSelect.innerHTML = '<option value="">Cargando...</option>';
+        if (!ubicacionId) {
+            plantaSelect.innerHTML = '<option value="">Primero elige ubicacion...</option>';
+            return;
+        }
+        try {
+            const resp = await fetch(`/api/plantas/${ubicacionId}/`);
+            const plantas = await resp.json();
+            plantaSelect.innerHTML = '<option value="">Selecciona planta...</option>';
+            plantas.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.nombre;
+                plantaSelect.appendChild(opt);
+            });
+        } catch (e) {
+            plantaSelect.innerHTML = '<option value="">Error al cargar</option>';
+        }
+    });
+}
+</script>
+{% endblock %}

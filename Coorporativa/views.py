@@ -1443,3 +1443,271 @@ def bitacora(request):
         'total_registros': RegistroAuditoria.objects.count(),
     }
     return render(request, 'bitacora.html', contexto)
+
+    # ============================================================
+# GESTION DE CAMARAS (solo ADMIN)
+# ============================================================
+@admin_required
+def camara_gestion(request):
+    """Lista todas las camaras con filtros para gestionarlas."""
+    from django.core.paginator import Paginator
+
+    qs = Camara.objects.select_related('planta__ubicacion').order_by(
+        'planta__ubicacion__nombre', 'planta__nombre', 'canal'
+    )
+
+    # Filtros
+    filtro_ubicacion = request.GET.get('ubicacion', '')
+    filtro_planta = request.GET.get('planta', '')
+    filtro_estado = request.GET.get('estado', '')
+    filtro_busqueda = request.GET.get('q', '').strip()
+
+    if filtro_ubicacion:
+        qs = qs.filter(planta__ubicacion_id=filtro_ubicacion)
+    if filtro_planta:
+        qs = qs.filter(planta_id=filtro_planta)
+    if filtro_estado == 'activa':
+        qs = qs.filter(activo=True)
+    elif filtro_estado == 'inactiva':
+        qs = qs.filter(activo=False)
+    if filtro_busqueda:
+        qs = qs.filter(
+            Q(canal__icontains=filtro_busqueda) |
+            Q(nombre__icontains=filtro_busqueda) |
+            Q(planta__nombre__icontains=filtro_busqueda)
+        )
+
+    # KPIs
+    total_camaras = Camara.objects.count()
+    total_activas = Camara.objects.filter(activo=True).count()
+    total_inactivas = total_camaras - total_activas
+
+    # Paginacion
+    paginator = Paginator(qs, 50)
+    page = request.GET.get('page', 1)
+    camaras_pag = paginator.get_page(page)
+
+    # Para los selects
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
+    if filtro_ubicacion:
+        plantas = plantas.filter(ubicacion_id=filtro_ubicacion)
+
+    contexto = {
+        'camaras': camaras_pag,
+        'total_camaras': total_camaras,
+        'total_activas': total_activas,
+        'total_inactivas': total_inactivas,
+        'ubicaciones': ubicaciones,
+        'plantas': plantas,
+        'tipos': Camara.TIPO_CHOICES,
+        'filtros': {
+            'ubicacion': filtro_ubicacion,
+            'planta': filtro_planta,
+            'estado': filtro_estado,
+            'q': filtro_busqueda,
+        },
+        'hay_filtros': any([filtro_ubicacion, filtro_planta, filtro_estado, filtro_busqueda]),
+    }
+    return render(request, 'camaras/gestion.html', contexto)
+
+
+@admin_required
+def camara_crear(request):
+    """Crear una camara individual."""
+    if request.method == 'POST':
+        planta_id = request.POST.get('planta', '')
+        canal = request.POST.get('canal', '').strip()
+        nombre = request.POST.get('nombre', '').strip()
+        tipo = request.POST.get('tipo', 'FIJA')
+        observaciones = request.POST.get('observaciones', '').strip()
+
+        errores = []
+        if not planta_id:
+            errores.append("Debes seleccionar una planta.")
+        if not canal:
+            errores.append("El canal es obligatorio.")
+        if not nombre:
+            errores.append("El nombre es obligatorio.")
+        if tipo not in dict(Camara.TIPO_CHOICES):
+            tipo = 'FIJA'
+
+        if errores:
+            for e in errores:
+                messages.error(request, e)
+        else:
+            planta = get_object_or_404(Planta, pk=planta_id)
+            Camara.objects.create(
+                planta=planta,
+                canal=canal,
+                nombre=nombre,
+                tipo=tipo,
+                observaciones=observaciones,
+                activo=True,
+            )
+            registrar_auditoria(request, 'OTRO', f'Creo camara {canal} - {nombre} en {planta.nombre}')
+            messages.success(request, f"Camara '{canal} - {nombre}' creada correctamente.")
+            return redirect('camara_gestion')
+
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    contexto = {
+        'es_nuevo': True,
+        'ubicaciones': ubicaciones,
+        'tipos': Camara.TIPO_CHOICES,
+    }
+    return render(request, 'camaras/form.html', contexto)
+
+
+@admin_required
+def camara_editar(request, pk):
+    """Editar una camara existente."""
+    camara = get_object_or_404(Camara.objects.select_related('planta__ubicacion'), pk=pk)
+
+    if request.method == 'POST':
+        planta_id = request.POST.get('planta', '')
+        canal = request.POST.get('canal', '').strip()
+        nombre = request.POST.get('nombre', '').strip()
+        tipo = request.POST.get('tipo', 'FIJA')
+        observaciones = request.POST.get('observaciones', '').strip()
+
+        errores = []
+        if not planta_id:
+            errores.append("Debes seleccionar una planta.")
+        if not canal:
+            errores.append("El canal es obligatorio.")
+        if not nombre:
+            errores.append("El nombre es obligatorio.")
+        if tipo not in dict(Camara.TIPO_CHOICES):
+            tipo = 'FIJA'
+
+        if errores:
+            for e in errores:
+                messages.error(request, e)
+        else:
+            planta = get_object_or_404(Planta, pk=planta_id)
+            camara.planta = planta
+            camara.canal = canal
+            camara.nombre = nombre
+            camara.tipo = tipo
+            camara.observaciones = observaciones
+            camara.save()
+            registrar_auditoria(request, 'OTRO', f'Edito camara #{camara.id} ({canal} - {nombre})')
+            messages.success(request, f"Camara '{canal} - {nombre}' actualizada correctamente.")
+            return redirect('camara_gestion')
+
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
+    contexto = {
+        'es_nuevo': False,
+        'camara': camara,
+        'ubicaciones': ubicaciones,
+        'plantas': plantas,
+        'tipos': Camara.TIPO_CHOICES,
+    }
+    return render(request, 'camaras/form.html', contexto)
+
+
+@admin_required
+def camara_toggle(request, pk):
+    """Activa o desactiva una camara."""
+    camara = get_object_or_404(Camara, pk=pk)
+    if request.method == 'POST':
+        camara.activo = not camara.activo
+        camara.save()
+        estado = "activada" if camara.activo else "desactivada"
+        registrar_auditoria(request, 'OTRO', f'Camara #{camara.id} ({camara.canal}) {estado}')
+        messages.success(request, f"Camara '{camara.canal} - {camara.nombre}' {estado}.")
+    return redirect('camara_gestion')
+
+
+@admin_required
+def camara_eliminar(request, pk):
+    """Elimina una camara definitivamente (con confirmacion)."""
+    camara = get_object_or_404(Camara.objects.select_related('planta__ubicacion'), pk=pk)
+
+    if request.method == 'POST':
+        info = f"{camara.canal} - {camara.nombre}"
+        camara.delete()
+        registrar_auditoria(request, 'OTRO', f'Elimino camara {info}')
+        messages.success(request, f"Camara '{info}' eliminada definitivamente.")
+        return redirect('camara_gestion')
+
+    return render(request, 'camaras/eliminar.html', {'camara': camara})
+
+
+@admin_required
+def camara_carga_masiva(request):
+    """Carga masiva de camaras desde un archivo Excel."""
+    if request.method == 'POST':
+        archivo = request.FILES.get('archivo')
+        if not archivo:
+            messages.error(request, "Debes seleccionar un archivo Excel.")
+            return redirect('camara_carga_masiva')
+
+        if not archivo.name.endswith(('.xlsx', '.xls')):
+            messages.error(request, "El archivo debe ser Excel (.xlsx o .xls).")
+            return redirect('camara_carga_masiva')
+
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(archivo, data_only=True)
+            ws = wb.active
+
+            creadas = 0
+            errores_filas = []
+            tipos_validos = dict(Camara.TIPO_CHOICES)
+
+            # Se espera: Ubicacion | Planta | Canal | Nombre | Tipo (opcional)
+            for num_fila, fila in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+                if not fila or all(c is None for c in fila):
+                    continue
+
+                ubicacion_nom = str(fila[0]).strip() if len(fila) > 0 and fila[0] else ''
+                planta_nom = str(fila[1]).strip() if len(fila) > 1 and fila[1] else ''
+                canal = str(fila[2]).strip() if len(fila) > 2 and fila[2] else ''
+                nombre = str(fila[3]).strip() if len(fila) > 3 and fila[3] else ''
+                tipo = str(fila[4]).strip().upper() if len(fila) > 4 and fila[4] else 'FIJA'
+
+                if not (ubicacion_nom and planta_nom and canal and nombre):
+                    errores_filas.append(f"Fila {num_fila}: faltan datos obligatorios")
+                    continue
+
+                if tipo not in tipos_validos:
+                    tipo = 'FIJA'
+
+                # Buscar o crear ubicacion
+                ubicacion, _ = Ubicacion.objects.get_or_create(nombre=ubicacion_nom)
+                # Buscar o crear planta
+                planta, _ = Planta.objects.get_or_create(
+                    ubicacion=ubicacion,
+                    nombre=planta_nom,
+                )
+
+                Camara.objects.create(
+                    planta=planta,
+                    canal=canal,
+                    nombre=nombre,
+                    tipo=tipo,
+                    activo=True,
+                )
+                creadas += 1
+
+            registrar_auditoria(request, 'OTRO', f'Carga masiva: {creadas} camaras creadas')
+
+            if creadas > 0:
+                messages.success(request, f"Se crearon {creadas} camaras correctamente.")
+            if errores_filas:
+                msg = " | ".join(errores_filas[:5])
+                if len(errores_filas) > 5:
+                    msg += f" (y {len(errores_filas) - 5} mas)"
+                messages.warning(request, f"Algunas filas tuvieron errores: {msg}")
+            if creadas == 0 and not errores_filas:
+                messages.warning(request, "No se encontraron filas validas en el archivo.")
+
+            return redirect('camara_gestion')
+
+        except Exception as e:
+            messages.error(request, f"Error al procesar el archivo: {str(e)}")
+            return redirect('camara_carga_masiva')
+
+    return render(request, 'camaras/carga_masiva.html')
