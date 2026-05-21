@@ -386,3 +386,92 @@ class RegistroAuditoria(models.Model):
 
     def __str__(self):
         return f"{self.username_texto} - {self.get_accion_display()} - {self.fecha_hora}"
+    
+    # ============================================================
+# MANTENIMIENTO PROGRAMADO
+# ============================================================
+class Mantenimiento(models.Model):
+    ALCANCE_CHOICES = [
+        ('CAMARA', 'Camara individual'),
+        ('PLANTA', 'Por planta / sede'),
+        ('UBICACION', 'Por ubicacion / zona'),
+        ('GENERAL', 'General (todo el sistema)'),
+    ]
+
+    ESTADO_CHOICES = [
+        ('PROGRAMADO', 'Programado'),
+        ('COMPLETADO', 'Completado'),
+        ('CANCELADO', 'Cancelado'),
+    ]
+
+    alcance = models.CharField(
+        max_length=15,
+        choices=ALCANCE_CHOICES,
+        default='PLANTA',
+        verbose_name="Alcance del mantenimiento"
+    )
+    # Segun el alcance, se llena uno de estos (o ninguno si es GENERAL)
+    camara = models.ForeignKey(
+        Camara, on_delete=models.CASCADE, null=True, blank=True,
+        related_name='mantenimientos', verbose_name="Camara"
+    )
+    planta = models.ForeignKey(
+        Planta, on_delete=models.CASCADE, null=True, blank=True,
+        related_name='mantenimientos', verbose_name="Planta"
+    )
+    ubicacion = models.ForeignKey(
+        Ubicacion, on_delete=models.CASCADE, null=True, blank=True,
+        related_name='mantenimientos', verbose_name="Ubicacion"
+    )
+
+    fecha_mantenimiento = models.DateField(verbose_name="Fecha del mantenimiento")
+    dias_aviso = models.PositiveIntegerField(
+        default=7,
+        verbose_name="Dias de anticipacion del aviso"
+    )
+    descripcion = models.TextField(blank=True, verbose_name="Descripcion / Notas")
+    estado = models.CharField(
+        max_length=15, choices=ESTADO_CHOICES, default='PROGRAMADO'
+    )
+
+    creado_por = models.CharField(max_length=150, blank=True)
+    fecha_completado = models.DateField(null=True, blank=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Mantenimiento"
+        verbose_name_plural = "Mantenimientos"
+        ordering = ['fecha_mantenimiento']
+
+    def __str__(self):
+        return f"{self.get_alcance_display()} - {self.fecha_mantenimiento}"
+
+    @property
+    def objetivo_texto(self):
+        """Texto legible de a quien aplica el mantenimiento."""
+        if self.alcance == 'CAMARA' and self.camara:
+            return f"{self.camara.canal} - {self.camara.nombre}"
+        elif self.alcance == 'PLANTA' and self.planta:
+            return f"{self.planta.nombre} ({self.planta.ubicacion.nombre})"
+        elif self.alcance == 'UBICACION' and self.ubicacion:
+            return self.ubicacion.nombre
+        elif self.alcance == 'GENERAL':
+            return "Todo el sistema"
+        return "—"
+
+    @property
+    def dias_restantes(self):
+        """Cuantos dias faltan para el mantenimiento (negativo si ya paso)."""
+        return (self.fecha_mantenimiento - timezone.localdate()).days
+
+    @property
+    def esta_proximo(self):
+        """True si esta dentro del periodo de aviso y aun no se hizo."""
+        if self.estado != 'PROGRAMADO':
+            return False
+        return 0 <= self.dias_restantes <= self.dias_aviso
+
+    @property
+    def esta_vencido(self):
+        """True si ya paso la fecha y sigue programado."""
+        return self.estado == 'PROGRAMADO' and self.dias_restantes < 0

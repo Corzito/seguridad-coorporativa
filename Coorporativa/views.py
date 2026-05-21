@@ -1711,3 +1711,151 @@ def camara_carga_masiva(request):
             return redirect('camara_carga_masiva')
 
     return render(request, 'camaras/carga_masiva.html')
+
+# ============================================================
+# MANTENIMIENTOS PROGRAMADOS (solo ADMIN)
+# ============================================================
+@admin_required
+def mantenimiento_lista(request):
+    """Lista todos los mantenimientos con filtros."""
+    from Coorporativa.models import Mantenimiento
+
+    qs = Mantenimiento.objects.select_related('camara', 'planta__ubicacion', 'ubicacion').all()
+
+    filtro_estado = request.GET.get('estado', '')
+    if filtro_estado == 'proximos':
+        ids = [m.id for m in qs if m.esta_proximo]
+        qs = qs.filter(id__in=ids)
+    elif filtro_estado == 'vencidos':
+        ids = [m.id for m in qs if m.esta_vencido]
+        qs = qs.filter(id__in=ids)
+    elif filtro_estado:
+        qs = qs.filter(estado=filtro_estado)
+
+    # KPIs
+    todos = Mantenimiento.objects.all()
+    total = todos.count()
+    total_proximos = sum(1 for m in todos if m.esta_proximo)
+    total_vencidos = sum(1 for m in todos if m.esta_vencido)
+    total_completados = todos.filter(estado='COMPLETADO').count()
+
+    contexto = {
+        'mantenimientos': qs,
+        'total': total,
+        'total_proximos': total_proximos,
+        'total_vencidos': total_vencidos,
+        'total_completados': total_completados,
+        'filtro_estado': filtro_estado,
+    }
+    return render(request, 'mantenimientos/lista.html', contexto)
+
+
+@admin_required
+def mantenimiento_crear(request):
+    """Programar un nuevo mantenimiento."""
+    from Coorporativa.models import Mantenimiento
+
+    if request.method == 'POST':
+        alcance = request.POST.get('alcance', 'PLANTA')
+        camara_id = request.POST.get('camara', '')
+        planta_id = request.POST.get('planta', '')
+        ubicacion_id = request.POST.get('ubicacion', '')
+        fecha = request.POST.get('fecha_mantenimiento', '')
+        dias_aviso = request.POST.get('dias_aviso', '7')
+        descripcion = request.POST.get('descripcion', '').strip()
+
+        errores = []
+        if not fecha:
+            errores.append("Debes indicar la fecha del mantenimiento.")
+        if alcance == 'CAMARA' and not camara_id:
+            errores.append("Debes seleccionar una camara.")
+        if alcance == 'PLANTA' and not planta_id:
+            errores.append("Debes seleccionar una planta.")
+        if alcance == 'UBICACION' and not ubicacion_id:
+            errores.append("Debes seleccionar una ubicacion.")
+
+        try:
+            dias_aviso = int(dias_aviso)
+        except ValueError:
+            dias_aviso = 7
+
+        if errores:
+            for e in errores:
+                messages.error(request, e)
+        else:
+            m = Mantenimiento(
+                alcance=alcance,
+                fecha_mantenimiento=fecha,
+                dias_aviso=dias_aviso,
+                descripcion=descripcion,
+                creado_por=request.user.username,
+            )
+            if alcance == 'CAMARA' and camara_id:
+                m.camara = get_object_or_404(Camara, pk=camara_id)
+            elif alcance == 'PLANTA' and planta_id:
+                m.planta = get_object_or_404(Planta, pk=planta_id)
+            elif alcance == 'UBICACION' and ubicacion_id:
+                m.ubicacion = get_object_or_404(Ubicacion, pk=ubicacion_id)
+            m.save()
+            registrar_auditoria(request, 'OTRO', f'Programo mantenimiento {m.get_alcance_display()} para {fecha}')
+            messages.success(request, f"Mantenimiento programado para el {fecha}.")
+            return redirect('mantenimiento_lista')
+
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
+    contexto = {
+        'es_nuevo': True,
+        'alcances': Mantenimiento.ALCANCE_CHOICES,
+        'ubicaciones': ubicaciones,
+        'plantas': plantas,
+    }
+    return render(request, 'mantenimientos/form.html', contexto)
+
+
+@admin_required
+def mantenimiento_completar(request, pk):
+    """Marca un mantenimiento como completado y opcionalmente reprograma +3 meses."""
+    from Coorporativa.models import Mantenimiento
+    m = get_object_or_404(Mantenimiento, pk=pk)
+
+    if request.method == 'POST':
+        reprogramar = request.POST.get('reprogramar') == 'on'
+        m.estado = 'COMPLETADO'
+        m.fecha_completado = timezone.localdate()
+        m.save()
+        registrar_auditoria(request, 'OTRO', f'Completo mantenimiento #{m.id}')
+        messages.success(request, "Mantenimiento marcado como completado.")
+
+        if reprogramar:
+            from dateutil.relativedelta import relativedelta
+            try:
+                nueva_fecha = m.fecha_mantenimiento + relativedelta(months=3)
+            except Exception:
+                nueva_fecha = m.fecha_mantenimiento + timedelta(days=90)
+            nuevo = Mantenimiento.objects.create(
+                alcance=m.alcance,
+                camara=m.camara,
+                planta=m.planta,
+                ubicacion=m.ubicacion,
+                fecha_mantenimiento=nueva_fecha,
+                dias_aviso=m.dias_aviso,
+                descripcion=m.descripcion,
+                creado_por=request.user.username,
+            )
+            messages.info(request, f"Se reprogramo el siguiente mantenimiento para el {nueva_fecha.strftime('%d/%m/%Y')}.")
+
+        return redirect('mantenimiento_lista')
+
+    return redirect('mantenimiento_lista')
+
+
+@admin_required
+def mantenimiento_eliminar(request, pk):
+    """Elimina un mantenimiento."""
+    from Coorporativa.models import Mantenimiento
+    m = get_object_or_404(Mantenimiento, pk=pk)
+    if request.method == 'POST':
+        m.delete()
+        registrar_auditoria(request, 'OTRO', f'Elimino mantenimiento #{pk}')
+        messages.success(request, "Mantenimiento eliminado.")
+    return redirect('mantenimiento_lista')

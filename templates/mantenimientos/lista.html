@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Mantenimientos - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="dash-greeting">
+            <i class="bi bi-tools me-1"></i>
+            <span>Programacion</span>
+        </div>
+        <h1 class="page-title">Mantenimientos <span>Programados</span></h1>
+        <small class="text-app-mute">Programa y controla los mantenimientos de camaras</small>
+    </div>
+    <a href="{% url 'mantenimiento_crear' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle-fill me-1"></i>Programar mantenimiento
+    </a>
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-calendar-check"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total }}</div>
+                <div class="kpi-mini-label">Total</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon" style="background: linear-gradient(135deg, #FEF3C7, #FBBF24); color: #92400E;"><i class="bi bi-clock"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_proximos }}</div>
+                <div class="kpi-mini-label">Proximos</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon" style="background: linear-gradient(135deg, #FEE2E2, #F87171); color: #7F1313;"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_vencidos }}</div>
+                <div class="kpi-mini-label">Vencidos</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-mini">
+            <div class="kpi-mini-icon kpi-mini-icon-success"><i class="bi bi-check-circle"></i></div>
+            <div class="kpi-mini-body">
+                <div class="kpi-mini-value">{{ total_completados }}</div>
+                <div class="kpi-mini-label">Completados</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros rapidos -->
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm {% if not filtro_estado %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todos</a>
+    <a href="?estado=proximos" class="btn btn-sm {% if filtro_estado == 'proximos' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Proximos</a>
+    <a href="?estado=vencidos" class="btn btn-sm {% if filtro_estado == 'vencidos' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Vencidos</a>
+    <a href="?estado=COMPLETADO" class="btn btn-sm {% if filtro_estado == 'COMPLETADO' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Completados</a>
+</div>
+
+<!-- Tabla -->
+<div class="card-app">
+    <div class="card-app-body p-0">
+        {% if mantenimientos %}
+        <div class="table-responsive">
+            <table class="table table-novedades mb-0">
+                <thead>
+                    <tr>
+                        <th>Alcance</th>
+                        <th>Objetivo</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in mantenimientos %}
+                    <tr>
+                        <td><small class="fw-semibold">{{ m.get_alcance_display }}</small></td>
+                        <td>{{ m.objetivo_texto }}
+                            {% if m.descripcion %}<br><small class="text-app-mute">{{ m.descripcion|truncatechars:50 }}</small>{% endif %}
+                        </td>
+                        <td><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small></td>
+                        <td>
+                            {% if m.estado == 'COMPLETADO' %}
+                                <span class="audit-badge audit-LOGIN"><i class="bi bi-check-circle"></i> Completado</span>
+                            {% elif m.esta_vencido %}
+                                <span class="audit-badge audit-ELIMINAR_USUARIO"><i class="bi bi-exclamation-triangle"></i> Vencido</span>
+                            {% elif m.esta_proximo %}
+                                <span class="audit-badge audit-REABRIR_NOVEDAD"><i class="bi bi-clock"></i> En {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}</span>
+                            {% else %}
+                                <span class="audit-badge audit-LOGOUT"><i class="bi bi-calendar"></i> Programado</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1 justify-content-end">
+                                {% if m.estado != 'COMPLETADO' %}
+                                <form method="post" action="{% url 'mantenimiento_completar' m.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="reprogramar" value="on">
+                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Completar y reprogramar +3 meses">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'mantenimiento_eliminar' m.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar este mantenimiento?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-tools"></i>
+            <h3>Sin mantenimientos</h3>
+            <p>No hay mantenimientos programados todavia.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -89,6 +89,14 @@
                             <i class="bi bi-camera-video-fill me-1"></i>Camaras
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'mantenimiento_lista' %}active{% endif %}" href="{% url 'mantenimiento_lista' %}">
+                            <i class="bi bi-tools me-1"></i>Mantenimiento
+                            {% if mant_proximos_count > 0 %}
+                                <span class="badge rounded-pill bg-danger ms-1">{{ mant_proximos_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
                     {% endif %}
                 </ul>
                 <ul class="navbar-nav">
@@ -171,7 +179,25 @@
                 {% endfor %}
                 </div>
             {% endif %}
-
+{% if mant_proximos_count > 0 %}
+    <div class="container py-2">
+        {% for m in mant_proximos %}
+        <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+            <div>
+                <i class="bi bi-tools me-2"></i>
+                {% if m.esta_vencido %}
+                    <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} dias)
+                {% else %}
+                    <strong>Mantenimiento proximo</strong> en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                {% endif %}
+                — {{ m.objetivo_texto }}
+                <small class="text-app-mute">({{ m.fecha_mantenimiento|date:"d/m/Y" }})</small>
+            </div>
+            <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
             {% block content %}{% endblock %}
         </div>
 

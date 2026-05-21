@@ -11,11 +11,13 @@ urlpatterns = [
     path('novedad/<int:pk>/', views.novedad_detalle, name='novedad_detalle'),
     path('novedad/<int:pk>/pdf/', views.novedad_pdf, name='novedad_pdf'),
     path('camaras/fuera-servicio/', views.camaras_fuera_servicio, name='camaras_fuera_servicio'),
-    # ========== GESTION DE USUARIOS (solo ADMIN) ==========
-    # ========== DASHBOARD ADMIN (solo ADMIN) ==========
+
+    # ========== DASHBOARD ADMIN (ADMIN y CONSULTOR) ==========
     path('admin-dashboard/', views.dashboard_admin, name='dashboard_admin'),
-    # Bitacora de movimientos (solo ADMIN)
+
+    # Bitacora de movimientos (ADMIN y CONSULTOR)
     path('bitacora/', views.bitacora, name='bitacora'),
+
     # Gestion de camaras (solo ADMIN)
     path('camaras/gestion/', views.camara_gestion, name='camara_gestion'),
     path('camaras/nueva/', views.camara_crear, name='camara_crear'),
@@ -23,13 +25,24 @@ urlpatterns = [
     path('camaras/<int:pk>/toggle/', views.camara_toggle, name='camara_toggle'),
     path('camaras/<int:pk>/eliminar/', views.camara_eliminar, name='camara_eliminar'),
     path('camaras/carga-masiva/', views.camara_carga_masiva, name='camara_carga_masiva'),
-    # Reportes exportables (solo ADMIN)
+
+    # Mantenimientos programados (solo ADMIN)
+    path('mantenimientos/', views.mantenimiento_lista, name='mantenimiento_lista'),
+    path('mantenimientos/nuevo/', views.mantenimiento_crear, name='mantenimiento_crear'),
+    path('mantenimientos/<int:pk>/completar/', views.mantenimiento_completar, name='mantenimiento_completar'),
+    path('mantenimientos/<int:pk>/eliminar/', views.mantenimiento_eliminar, name='mantenimiento_eliminar'),
+
+    # Reportes exportables (ADMIN y CONSULTOR)
     path('admin-dashboard/reporte/excel/', views.reporte_excel, name='reporte_excel'),
     path('admin-dashboard/reporte/pdf/', views.reporte_pdf, name='reporte_pdf'),
+
+    # ========== GESTION DE USUARIOS (solo ADMIN) ==========
     path('usuarios/', views.usuarios_lista, name='usuarios_lista'),
     path('usuarios/nuevo/', views.usuario_crear, name='usuario_crear'),
     path('usuarios/<int:pk>/editar/', views.usuario_editar, name='usuario_editar'),
     path('usuarios/<int:pk>/eliminar/', views.usuario_eliminar, name='usuario_eliminar'),
+
+    # ========== API (selects en cascada) ==========
     path('api/plantas/<int:ubicacion_id>/', views.api_plantas_por_ubicacion, name='api_plantas'),
     path('api/camaras/<int:planta_id>/', views.api_camaras_por_planta, name='api_camaras'),
 ]

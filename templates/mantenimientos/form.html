@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Programar Mantenimiento - Seguridad Corporativa{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="dash-greeting"><i class="bi bi-tools me-1"></i><span>Nuevo</span></div>
+        <h1 class="page-title">Programar <span>Mantenimiento</span></h1>
+    </div>
+    <a href="{% url 'mantenimiento_lista' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver
+    </a>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="card-app mb-3" style="max-width: 700px;">
+        <div class="card-app-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label-sm"><i class="bi bi-bullseye me-1"></i>Alcance del mantenimiento *</label>
+                    <select name="alcance" id="alcanceSelect" class="form-select" required>
+                        {% for cod, nombre in alcances %}
+                            <option value="{{ cod }}" {% if cod == 'PLANTA' %}selected{% endif %}>{{ nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Selector de ubicacion (para UBICACION y para cascada) -->
+                <div class="col-12 col-md-6 campo-ubicacion">
+                    <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicacion</label>
+                    <select name="ubicacion" id="ubicacionSelect" class="form-select">
+                        <option value="">Selecciona...</option>
+                        {% for u in ubicaciones %}
+                            <option value="{{ u.id }}">{{ u.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Selector de planta -->
+                <div class="col-12 col-md-6 campo-planta">
+                    <label class="form-label-sm"><i class="bi bi-building me-1"></i>Planta</label>
+                    <select name="planta" id="plantaSelect" class="form-select">
+                        <option value="">Primero elige ubicacion...</option>
+                    </select>
+                </div>
+
+                <!-- Selector de camara -->
+                <div class="col-12 campo-camara" style="display:none;">
+                    <label class="form-label-sm"><i class="bi bi-camera-video me-1"></i>Camara</label>
+                    <select name="camara" id="camaraSelect" class="form-select">
+                        <option value="">Primero elige planta...</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm"><i class="bi bi-calendar-event me-1"></i>Fecha del mantenimiento *</label>
+                    <input type="date" name="fecha_mantenimiento" class="form-control" required>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm"><i class="bi bi-bell me-1"></i>Avisar con (dias de anticipacion)</label>
+                    <input type="number" name="dias_aviso" class="form-control" value="7" min="1" max="90">
+                </div>
+                <div class="col-12">
+                    <label class="form-label-sm"><i class="bi bi-card-text me-1"></i>Descripcion / Notas</label>
+                    <textarea name="descripcion" class="form-control" rows="2" placeholder="Opcional"></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit mt-3">
+                <i class="bi bi-save-fill me-2"></i>Programar mantenimiento
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const alcanceSelect = document.getElementById('alcanceSelect');
+const campoUbicacion = document.querySelector('.campo-ubicacion');
+const campoPlanta = document.querySelector('.campo-planta');
+const campoCamara = document.querySelector('.campo-camara');
+const ubicacionSelect = document.getElementById('ubicacionSelect');
+const plantaSelect = document.getElementById('plantaSelect');
+const camaraSelect = document.getElementById('camaraSelect');
+
+function actualizarCampos() {
+    const v = alcanceSelect.value;
+    campoUbicacion.style.display = (v === 'UBICACION' || v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
+    campoPlanta.style.display = (v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
+    campoCamara.style.display = (v === 'CAMARA') ? 'block' : 'none';
+}
+alcanceSelect.addEventListener('change', actualizarCampos);
+actualizarCampos();
+
+ubicacionSelect.addEventListener('change', async function() {
+    const id = this.value;
+    plantaSelect.innerHTML = '<option value="">Cargando...</option>';
+    if (!id) { plantaSelect.innerHTML = '<option value="">Primero elige ubicacion...</option>'; return; }
+    try {
+        const resp = await fetch(`/api/plantas/${id}/`);
+        const plantas = await resp.json();
+        plantaSelect.innerHTML = '<option value="">Selecciona planta...</option>';
+        plantas.forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.id; o.textContent = p.nombre;
+            plantaSelect.appendChild(o);
+        });
+    } catch(e) { plantaSelect.innerHTML = '<option value="">Error</option>'; }
+});
+
+plantaSelect.addEventListener('change', async function() {
+    const id = this.value;
+    if (!camaraSelect) return;
+    camaraSelect.innerHTML = '<option value="">Cargando...</option>';
+    if (!id) { camaraSelect.innerHTML = '<option value="">Primero elige planta...</option>'; return; }
+    try {
+        const resp = await fetch(`/api/camaras/${id}/`);
+        const camaras = await resp.json();
+        camaraSelect.innerHTML = '<option value="">Selecciona camara...</option>';
+        camaras.forEach(c => {
+            const o = document.createElement('option');
+            o.value = c.id; o.textContent = c.canal + ' - ' + c.nombre;
+            camaraSelect.appendChild(o);
+        });
+    } catch(e) { camaraSelect.innerHTML = '<option value="">Error</option>'; }
+});
+</script>
+{% endblock %}
