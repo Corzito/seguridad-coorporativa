@@ -100,6 +100,53 @@
                     {% endif %}
                 </ul>
                 <ul class="navbar-nav">
+                    {% if user.perfil.es_admin %}
+                    <li class="nav-item dropdown d-flex align-items-center" style="position: relative;">
+                        <button class="noti-bell" type="button" id="notiBell" onclick="toggleNotiPanel(event)">
+                            <i class="bi bi-bell-fill"></i>
+                            {% if mant_proximos_count > 0 %}
+                                <span class="noti-bell-count">{{ mant_proximos_count }}</span>
+                            {% endif %}
+                        </button>
+                        <div class="noti-panel" id="notiPanel">
+                            <div class="noti-panel-header">
+                                <span><i class="bi bi-bell me-1"></i>Notificaciones</span>
+                                <span>{{ mant_proximos_count }}</span>
+                            </div>
+                            {% if mant_proximos %}
+                                {% for m in mant_proximos %}
+                                <a href="{% url 'mantenimiento_lista' %}" class="noti-item">
+                                    <div class="noti-item-icon {% if m.esta_vencido %}noti-icon-danger{% else %}noti-icon-warning{% endif %}">
+                                        <i class="bi bi-tools"></i>
+                                    </div>
+                                    <div class="noti-item-body">
+                                        <div class="noti-item-title">
+                                            {% if m.esta_vencido %}Mantenimiento vencido{% else %}Mantenimiento proximo{% endif %}
+                                        </div>
+                                        <div class="noti-item-desc">
+                                            {{ m.objetivo_texto }} —
+                                            {% if m.esta_vencido %}
+                                                vencido hace {{ m.dias_restantes|stringformat:"d"|cut:"-" }} dia{{ m.dias_restantes|pluralize }}
+                                            {% else %}
+                                                en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                                            {% endif %}
+                                            <br><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small>
+                                        </div>
+                                    </div>
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                                <div class="noti-empty">
+                                    <i class="bi bi-check2-circle"></i>
+                                    Sin notificaciones pendientes
+                                </div>
+                            {% endif %}
+                            <div class="noti-panel-footer">
+                                <a href="{% url 'mantenimiento_lista' %}">Ver todos los mantenimientos</a>
+                            </div>
+                        </div>
+                    </li>
+                    {% endif %}
                     <li class="nav-item dropdown">
                        <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1"></i>
@@ -229,5 +276,20 @@
     </script>
 
     {% block extra_js %}{% endblock %}
+    <script>
+function toggleNotiPanel(e) {
+    e.stopPropagation();
+    const panel = document.getElementById('notiPanel');
+    if (panel) panel.classList.toggle('show');
+}
+// Cerrar al hacer clic afuera
+document.addEventListener('click', function(e) {
+    const panel = document.getElementById('notiPanel');
+    const bell = document.getElementById('notiBell');
+    if (panel && bell && !panel.contains(e.target) && !bell.contains(e.target)) {
+        panel.classList.remove('show');
+    }
+});
+</script>
 </body>
 </html>
