@@ -3621,3 +3621,108 @@ a:hover {
     background: #E0E7FF;
     color: #3730A3;
 }
+
+/* ============================================================
+   CAMPANA DE NOTIFICACIONES
+   ============================================================ */
+.noti-bell {
+    position: relative;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 0.3rem 0.5rem;
+    transition: opacity 0.2s;
+    line-height: 1;
+}
+.noti-bell:hover { opacity: 0.8; }
+
+.noti-bell-count {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background: #FBBF24;
+    color: #7F1313;
+    font-size: 0.65rem;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid #A01818;
+}
+
+.noti-panel {
+    position: absolute;
+    top: 110%;
+    right: 0;
+    width: 340px;
+    max-width: 90vw;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px -8px rgba(0,0,0,0.3);
+    z-index: 1050;
+    overflow: hidden;
+    display: none;
+}
+.noti-panel.show { display: block; }
+
+.noti-panel-header {
+    padding: 0.85rem 1rem;
+    background: linear-gradient(135deg, #A01818, #C81E1E);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.noti-item {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid #F1F5F9;
+    display: flex;
+    gap: 0.7rem;
+    text-decoration: none;
+    color: #1e293b;
+    transition: background 0.15s;
+}
+.noti-item:hover { background: #FEF2F2; color: #1e293b; }
+.noti-item:last-child { border-bottom: none; }
+
+.noti-item-icon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+.noti-icon-warning { background: #FEF3C7; color: #92400E; }
+.noti-icon-danger { background: #FEE2E2; color: #991B1B; }
+
+.noti-item-body { flex: 1; min-width: 0; }
+.noti-item-title { font-weight: 600; font-size: 0.85rem; margin-bottom: 2px; }
+.noti-item-desc { font-size: 0.78rem; color: #64748B; }
+
+.noti-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 0.85rem;
+}
+.noti-empty i { font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.5; }
+
+.noti-panel-footer {
+    padding: 0.7rem 1rem;
+    text-align: center;
+    background: #F8FAFC;
+    border-top: 1px solid #F1F5F9;
+}
+.noti-panel-footer a { font-size: 0.8rem; color: #A01818; font-weight: 600; text-decoration: none; }
