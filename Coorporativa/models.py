@@ -98,12 +98,12 @@ class Camara(models.Model):
         verbose_name="Planta"
     )
     canal = models.CharField(
-        max_length=50,
+        max_length=100,
         verbose_name="Canal",
         help_text="Ej: CANAL 1, D1, D2, etc."
     )
     nombre = models.CharField(
-        max_length=200,
+        max_length=300,
         verbose_name="Nombre / Ubicacion fisica",
         help_text="Ej: PTZ MILPA 4, INGRESO PRINCIPAL, etc."
     )
