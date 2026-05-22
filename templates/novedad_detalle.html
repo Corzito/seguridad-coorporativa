@@ -197,16 +197,53 @@
     </div>
 </div>
 
-<!-- ============ OBSERVACIONES ============ -->
-{% if novedad.observaciones %}
-<div class="card-app mb-4">
+<!-- ============ HISTORIAL DE OBSERVACIONES ============ -->
+<div class="card-app mt-3">
     <div class="card-app-header">
-        <h2 class="card-app-title"><i class="bi bi-chat-square-text-fill me-2"></i>Observaciones</h2>
+        <h2 class="card-app-title"><i class="bi bi-chat-left-text me-2"></i>Historial de observaciones</h2>
     </div>
     <div class="card-app-body">
-        <p class="mb-0 obs-text">{{ novedad.observaciones }}</p>
+
+        <!-- Observacion inicial (la del reporte, NO se edita) -->
+        {% if novedad.observaciones %}
+        <div class="obs-historial-item obs-inicial">
+            <div class="obs-historial-head">
+                <span class="obs-historial-badge"><i class="bi bi-flag-fill me-1"></i>Observacion inicial</span>
+                <small class="text-app-mute"><i class="bi bi-person me-1"></i>{{ novedad.reportado_por|default:"—" }} · {{ novedad.fecha_creacion|date:"d/m/Y H:i" }}</small>
+            </div>
+            <p class="obs-text mb-0">{{ novedad.observaciones }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Observaciones agregadas despues (historial) -->
+        {% for obs in novedad.observaciones_historial.all %}
+        <div class="obs-historial-item">
+            <div class="obs-historial-head">
+                <span class="obs-historial-badge obs-badge-add"><i class="bi bi-plus-circle me-1"></i>Observacion agregada</span>
+                <small class="text-app-mute"><i class="bi bi-person me-1"></i>{{ obs.autor|default:"—" }} · {{ obs.fecha_hora|date:"d/m/Y H:i" }}</small>
+            </div>
+            <p class="obs-text mb-0">{{ obs.texto }}</p>
+        </div>
+        {% endfor %}
+
+        {% if not novedad.observaciones and not novedad.observaciones_historial.all %}
+        <p class="text-app-mute mb-0"><i class="bi bi-info-circle me-1"></i>Esta novedad no tiene observaciones.</p>
+        {% endif %}
+
+        <!-- Formulario para agregar (solo operador/admin, NO consultor) -->
+        {% if not user.perfil.solo_lectura %}
+        <form method="post" class="mt-3 pt-3 border-top">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="agregar_observacion">
+            <label class="form-label-sm"><i class="bi bi-pencil me-1"></i>Agregar nueva observacion</label>
+            <textarea name="nueva_observacion" class="form-control" rows="2" placeholder="Escribe que paso, una correccion o info adicional..." required></textarea>
+            <button type="submit" class="btn btn-primary btn-sm mt-2">
+                <i class="bi bi-plus-circle me-1"></i>Agregar al historial
+            </button>
+        </form>
+        {% endif %}
+
     </div>
-</div>
-{% endif %}
+ </div>
 
 {% endblock %}

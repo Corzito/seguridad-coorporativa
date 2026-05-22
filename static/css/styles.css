@@ -3726,3 +3726,42 @@ a:hover {
     border-top: 1px solid #F1F5F9;
 }
 .noti-panel-footer a { font-size: 0.8rem; color: #A01818; font-weight: 600; text-decoration: none; }
+
+/* ============================================================
+   HISTORIAL DE OBSERVACIONES
+   ============================================================ */
+.obs-historial-item {
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    background: #F8FAFC;
+    border-left: 3px solid #CBD5E1;
+    margin-bottom: 0.75rem;
+}
+.obs-historial-item.obs-inicial {
+    background: #FEF2F2;
+    border-left-color: #A01818;
+}
+.obs-historial-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+.obs-historial-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2em 0.6em;
+    border-radius: 6px;
+    background: #FEE2E2;
+    color: #991B1B;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+.obs-historial-badge.obs-badge-add {
+    background: #DBEAFE;
+    color: #1E40AF;
+}

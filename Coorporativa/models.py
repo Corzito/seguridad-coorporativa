@@ -475,3 +475,26 @@ class Mantenimiento(models.Model):
     def esta_vencido(self):
         """True si ya paso la fecha y sigue programado."""
         return self.estado == 'PROGRAMADO' and self.dias_restantes < 0
+
+
+    # ============================================================
+# OBSERVACION DE NOVEDAD (historial - no se borran)
+# ============================================================
+class ObservacionNovedad(models.Model):
+    novedad = models.ForeignKey(
+        'Novedad',
+        on_delete=models.CASCADE,
+        related_name='observaciones_historial',
+        verbose_name="Novedad"
+    )
+    texto = models.TextField(verbose_name="Observacion")
+    autor = models.CharField(max_length=150, blank=True, verbose_name="Agregada por")
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Observacion de novedad"
+        verbose_name_plural = "Observaciones de novedad"
+        ordering = ['fecha_hora']
+
+    def __str__(self):
+        return f"Obs #{self.id} - Novedad #{self.novedad_id}"

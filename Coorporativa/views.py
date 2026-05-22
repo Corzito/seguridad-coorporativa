@@ -581,21 +581,47 @@ def novedad_pdf(request, pk):
 
             y -= 0.5*cm
 
-    if novedad.observaciones and y > 3.5*cm:
+# ===== OBSERVACIONES (historial completo) =====
+    obs_historial = list(novedad.observaciones_historial.all())
+    if (novedad.observaciones or obs_historial) and y > 4*cm:
         y -= 0.3*cm
         p.setFillColor(azul_corp)
         p.setFont("Helvetica-Bold", 11)
-        p.drawString(2*cm, y, "OBSERVACIONES")
+        p.drawString(2*cm, y, "HISTORIAL DE OBSERVACIONES")
         y -= 0.15*cm
         p.line(2*cm, y, width - 2*cm, y)
         y -= 0.6*cm
-        p.setFont("Helvetica", 9)
-        p.setFillColor(gris_texto)
-        lineas = wrap(novedad.observaciones, width=95)
-        for linea in lineas[:4]:
-            p.drawString(2*cm, y, linea)
-            y -= 0.45*cm
-
+        if novedad.observaciones:
+            p.setFont("Helvetica-Bold", 8)
+            p.setFillColor(colors.HexColor("#991B1B"))
+            p.drawString(2*cm, y, "OBS INICIAL (" + str(novedad.reportado_por or "-") + " - " + novedad.fecha_creacion.strftime("%d/%m/%Y %H:%M") + ")")
+            y -= 0.4*cm
+            p.setFont("Helvetica", 9)
+            p.setFillColor(gris_texto)
+            for linea in wrap(novedad.observaciones, width=110)[:3]:
+                if y < 3*cm:
+                    break
+                p.drawString(2.2*cm, y, linea)
+                y -= 0.4*cm
+            y -= 0.2*cm
+        for obs in obs_historial:
+            if y < 3*cm:
+                p.setFont("Helvetica-Oblique", 8)
+                p.setFillColor(gris_label)
+                p.drawString(2*cm, y, "... mas observaciones en el sistema")
+                break
+            p.setFont("Helvetica-Bold", 8)
+            p.setFillColor(colors.HexColor("#1E40AF"))
+            p.drawString(2*cm, y, "OBS AGREGADA (" + str(obs.autor or "-") + " - " + obs.fecha_hora.strftime("%d/%m/%Y %H:%M") + ")")
+            y -= 0.4*cm
+            p.setFont("Helvetica", 9)
+            p.setFillColor(gris_texto)
+            for linea in wrap(obs.texto, width=110)[:3]:
+                if y < 3*cm:
+                    break
+                p.drawString(2.2*cm, y, linea)
+                y -= 0.4*cm
+            y -= 0.2*cm
     p.setStrokeColor(gris_borde)
     p.setLineWidth(0.5)
     p.line(2*cm, 2*cm, width - 2*cm, 2*cm)
@@ -618,18 +644,32 @@ def novedad_pdf(request, pk):
 
 @login_required
 def novedad_detalle(request, pk):
-    """Vista de detalle de novedad con opcion para resolverla."""
+    """Vista de detalle de novedad con opcion para resolverla y agregar observaciones."""
     novedad = get_object_or_404(
         Novedad.objects.select_related('planta__ubicacion').prefetch_related('camaras'),
         pk=pk
     )
 
-    # Si el usuario manda POST con accion=resolver, marcamos la hora actual como restablecimiento
     if request.method == 'POST':
         accion = request.POST.get('accion')
 
         if request.user.perfil.solo_lectura:
             messages.error(request, "Los consultores no pueden modificar novedades.")
+            return redirect('novedad_detalle', pk=novedad.pk)
+
+        if accion == 'agregar_observacion':
+            texto = request.POST.get('nueva_observacion', '').strip()
+            if texto:
+                from Coorporativa.models import ObservacionNovedad
+                ObservacionNovedad.objects.create(
+                    novedad=novedad,
+                    texto=texto,
+                    autor=request.user.username,
+                )
+                registrar_auditoria(request, 'OTRO', f'Agrego observacion a novedad #{novedad.id}')
+                messages.success(request, "Observacion agregada al historial.")
+            else:
+                messages.error(request, "La observacion no puede estar vacia.")
             return redirect('novedad_detalle', pk=novedad.pk)
 
         if accion == 'resolver':
