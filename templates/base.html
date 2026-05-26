@@ -72,7 +72,10 @@
     .sb-user-txt strong { font-size: .88rem; } .sb-user-txt small { font-size: .72rem; color: #94a3b8; }
 
     /* Empuja el contenido a la derecha */
-    body main { margin-left: var(--sb-w); min-height: 100vh; }
+    body main.app-main,
+    body main.app-main-noauth { margin-left: var(--sb-w) !important; min-height: 100vh; padding-top: 1rem !important; }
+    body main.app-main > .container-fluid,
+    body main.app-main > .container-xxl { max-width: 100% !important; }
 
     /* Boton hamburguesa (oculto en desktop) */
     .sb-toggle { display: none; position: fixed; top: 12px; left: 12px; z-index: 1050; background: var(--sb-bg); color: #fff; border: none; width: 44px; height: 44px; border-radius: 10px; font-size: 1.4rem; }
