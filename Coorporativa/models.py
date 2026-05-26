@@ -97,9 +97,13 @@ class Camara(models.Model):
         verbose_name="Planta"
     )
     canal = models.TextField(
+        blank=True,
+        null=True,
+        default="",
         verbose_name="Canal",
-        help_text="Ej: CANAL 1, D1, D2, etc."
+        help_text="Ej: CANAL 1, D1, D2, etc. (opcional)"
     )
+    
     nombre = models.TextField(
         verbose_name="Nombre / Ubicacion fisica",
         help_text="Ej: PTZ MILPA 4, INGRESO PRINCIPAL, etc."
