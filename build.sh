@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 set -o errexit
-
 pip install -r requirements.txt
 python manage.py collectstatic --no-input
 python manage.py migrate
-
 # Crear superusuario si no existe
 python manage.py shell -c "
 from django.contrib.auth.models import User;
@@ -16,6 +14,3 @@ if not User.objects.filter(username='corzo').exists():
 else:
     print('Superusuario ya existe');
 "
-
-# Borrar TODAS las camaras (TEMPORAL - quitar despues de este deploy)
-python manage.py borrar_camaras
