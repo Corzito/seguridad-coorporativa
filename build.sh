@@ -14,3 +14,5 @@ if not User.objects.filter(username='corzo').exists():
 else:
     print('Superusuario ya existe');
 "
+# LIMPIEZA TEMPORAL - QUITAR ESTA LINEA DESPUES DE ESTE DEPLOY
+python manage.py limpiar_basura
