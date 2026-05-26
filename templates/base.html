@@ -104,15 +104,32 @@
                     <li class="nav-item dropdown d-flex align-items-center" style="position: relative;">
                         <button class="noti-bell" type="button" id="notiBell" onclick="toggleNotiPanel(event)">
                             <i class="bi bi-bell-fill"></i>
-                            {% if mant_proximos_count > 0 %}
-                                <span class="noti-bell-count">{{ mant_proximos_count }}</span>
+                           {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
+                                <span class="noti-bell-count">{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
                             {% endif %}
                         </button>
                         <div class="noti-panel" id="notiPanel">
                             <div class="noti-panel-header">
                                 <span><i class="bi bi-bell me-1"></i>Notificaciones</span>
-                                <span>{{ mant_proximos_count }}</span>
+                                <span>{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
                             </div>
+                            {% if novedades_pendientes %}
+                                {% for n in novedades_pendientes %}
+                                <a href="{% url 'novedad_detalle' pk=n.pk %}" class="noti-item">
+                                    <div class="noti-item-icon noti-icon-danger">
+                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                    </div>
+                                    <div class="noti-item-body">
+                                        <div class="noti-item-title">Novedad pendiente de aprobar</div>
+                                        <div class="noti-item-desc">
+                                            {{ n.planta.nombre|default:"Sin planta" }} —
+                                            reportada por {{ n.reportado_por|default:"operador" }}
+                                            <br><small>{{ n.fecha_creacion|date:"d/m/Y H:i" }}</small>
+                                        </div>
+                                    </div>
+                                </a>
+                                {% endfor %}
+                            {% endif %}
                             {% if mant_proximos %}
                                 {% for m in mant_proximos %}
                                 <a href="{% url 'mantenimiento_lista' %}" class="noti-item">

@@ -24,7 +24,34 @@
         </a>
     </div>
 </div>
-
+<!-- ============ APROBACION ============ -->
+{% if novedad.estado_aprobacion == 'PENDIENTE' %}
+<div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+        <i class="bi bi-clock-history me-1"></i>
+        <strong>Novedad pendiente de aprobacion</strong> — reportada por {{ novedad.reportado_por|default:"operador" }}.
+    </div>
+    {% if user.perfil.es_admin %}
+    <div class="d-flex gap-2">
+        <form method="post" action="{% url 'novedad_aprobar' novedad.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
+        </form>
+        <form method="post" action="{% url 'novedad_rechazar' novedad.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-lg me-1"></i>Rechazar</button>
+        </form>
+    </div>
+    {% else %}
+    <span class="badge bg-warning text-dark">Esperando aprobacion del admin</span>
+    {% endif %}
+</div>
+{% elif novedad.estado_aprobacion == 'RECHAZADA' %}
+<div class="alert alert-secondary">
+    <i class="bi bi-x-circle me-1"></i>
+    <strong>Novedad rechazada.</strong> El administrador no aprobo este reporte.
+</div>
+{% endif %}
 <!-- ============ BANNER DE ESTADO ============ -->
 {% if novedad.esta_activa %}
 <div class="status-banner status-banner-active">

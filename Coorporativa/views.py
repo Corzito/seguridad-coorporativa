@@ -270,6 +270,15 @@ def novedad_nueva(request):
                 planta=novedad.planta,
                 activo=True
             )
+            # ===== Aprobacion segun rol =====
+            if request.user.perfil.es_admin:
+                novedad.estado_aprobacion = 'APROBADA'
+                novedad.creado_por_rol = 'ADMIN'
+            else:
+                novedad.estado_aprobacion = 'PENDIENTE'
+                novedad.creado_por_rol = 'OPERADOR'
+            novedad.save()
+
             novedad.camaras.set(camaras_validas)
             registrar_auditoria(request, 'CREAR_NOVEDAD', f'Novedad #{novedad.id} en {novedad.planta.nombre if novedad.planta else "?"} ({novedad.camaras.count()} camaras)')
 
@@ -1878,3 +1887,29 @@ def mantenimiento_eliminar(request, pk):
         registrar_auditoria(request, 'OTRO', f'Elimino mantenimiento #{pk}')
         messages.success(request, "Mantenimiento eliminado.")
     return redirect('mantenimiento_lista')
+
+# ============================================================
+# APROBACION DE NOVEDADES (solo ADMIN)
+# ============================================================
+@admin_required
+def novedad_aprobar(request, pk):
+    """El admin aprueba una novedad pendiente creada por un operador."""
+    novedad = get_object_or_404(Novedad, pk=pk)
+    if request.method == 'POST':
+        novedad.estado_aprobacion = 'APROBADA'
+        novedad.save()
+        registrar_auditoria(request, 'OTRO', f'Aprobo novedad #{novedad.id}')
+        messages.success(request, f"Novedad #{novedad.id:04d} aprobada correctamente.")
+    return redirect('novedad_detalle', pk=novedad.pk)
+
+
+@admin_required
+def novedad_rechazar(request, pk):
+    """El admin rechaza una novedad pendiente."""
+    novedad = get_object_or_404(Novedad, pk=pk)
+    if request.method == 'POST':
+        novedad.estado_aprobacion = 'RECHAZADA'
+        novedad.save()
+        registrar_auditoria(request, 'OTRO', f'Rechazo novedad #{novedad.id}')
+        messages.warning(request, f"Novedad #{novedad.id:04d} rechazada.")
+    return redirect('novedad_detalle', pk=novedad.pk)

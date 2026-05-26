@@ -24,7 +24,9 @@ urlpatterns = [
     path('camaras/<int:pk>/editar/', views.camara_editar, name='camara_editar'),
     path('camaras/<int:pk>/toggle/', views.camara_toggle, name='camara_toggle'),
     path('camaras/<int:pk>/eliminar/', views.camara_eliminar, name='camara_eliminar'),
-    path('camaras/carga-masiva/', views.camara_carga_masiva, name='camara_carga_masiva'),
+    # Aprobacion de novedades (solo ADMIN)
+    path('novedad/<int:pk>/aprobar/', views.novedad_aprobar, name='novedad_aprobar'),
+    path('novedad/<int:pk>/rechazar/', views.novedad_rechazar, name='novedad_rechazar'),
 
     # Mantenimientos programados (solo ADMIN)
     path('mantenimientos/', views.mantenimiento_lista, name='mantenimiento_lista'),

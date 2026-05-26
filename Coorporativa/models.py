@@ -221,6 +221,20 @@ class Novedad(models.Model):
         verbose_name="Acciones realizadas / Solucion aplicada",
         help_text="Describe que se hizo para resolver la novedad"
     )
+
+    # ===== Aprobacion (para novedades creadas por operadores) =====
+    ESTADO_APROBACION_CHOICES = [
+        ('APROBADA', 'Aprobada'),
+        ('PENDIENTE', 'Pendiente de aprobacion'),
+        ('RECHAZADA', 'Rechazada'),
+    ]
+    estado_aprobacion = models.CharField(
+        max_length=12,
+        choices=ESTADO_APROBACION_CHOICES,
+        default='APROBADA',
+        verbose_name="Estado de aprobacion"
+    )
+    creado_por_rol = models.CharField(max_length=20, blank=True, verbose_name="Rol de quien creo")
     reportado_por = models.CharField(
         max_length=100,
         blank=True,
