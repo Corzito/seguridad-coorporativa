@@ -24,7 +24,7 @@
     --sc-slate-600: #475569;
     --sc-slate-700: #334155;
     --sc-slate-800: #1E293B;
-    --sc-slate-900: #0F172A;
+    --sc-slate-900: #1a1a1a;
 
     /* Estados */
     --sc-success: #10B981;
@@ -116,11 +116,11 @@ html, body {
 }
 .app-navbar .nav-link:hover {
     color: #fff !important;
-    background-color: rgba(59, 130, 246, 0.15);
+    background-color: rgba(227, 40, 34, 0.15);
 }
 .app-navbar .nav-link.active {
     color: #fff !important;
-    background-color: rgba(59, 130, 246, 0.25);
+    background-color: rgba(227, 40, 34, 0.25);
 }
 
 .app-navbar .dropdown-menu {
@@ -362,7 +362,7 @@ html, body {
 .form-control:focus,
 .form-select:focus {
     border-color: var(--sc-blue-500);
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+    box-shadow: 0 0 0 4px rgba(227, 40, 34, 0.12);
     outline: none;
 }
 .form-control::placeholder {
@@ -594,7 +594,7 @@ a:hover {
     left: 40%;
     width: 400px;
     height: 400px;
-    background: #3B82F6;
+    background: #E32822;
     opacity: 0.15;
     animation-delay: -12s;
 }
@@ -666,7 +666,7 @@ a:hover {
     justify-content: center;
     font-size: 1.2rem;
     color: #fff;
-    box-shadow: 0 6px 16px -4px rgba(59, 130, 246, 0.5);
+    box-shadow: 0 6px 16px -4px rgba(227, 40, 34, 0.5);
 }
 .login-brand-name {
     font-weight: 700;
@@ -729,7 +729,7 @@ a:hover {
 .orbit-ring {
     position: absolute;
     inset: 0;
-    border: 1px solid rgba(59, 130, 246, 0.25);
+    border: 1px solid rgba(227, 40, 34, 0.25);
     border-radius: 50%;
     animation: orbitSpin 30s linear infinite;
 }
@@ -757,8 +757,8 @@ a:hover {
 .orbit-dot-2 {
     width: 6px;
     height: 6px;
-    background: #60A5FA;
-    box-shadow: 0 0 10px #60A5FA;
+    background: #F87171;
+    box-shadow: 0 0 10px #F87171;
     top: 40px;
     left: 50%;
     animation: orbitSpin 20s linear infinite reverse;
@@ -869,8 +869,8 @@ a:hover {
 }
 .login-input:focus {
     border-color: var(--sc-blue-500);
-    background: rgba(59, 130, 246, 0.05);
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+    background: rgba(227, 40, 34, 0.05);
+    box-shadow: 0 0 0 4px rgba(227, 40, 34, 0.12);
 }
 .login-input-wrap:focus-within .login-input-icon {
     color: var(--sc-blue-400);
@@ -893,7 +893,7 @@ a:hover {
 }
 .login-toggle-pwd:hover {
     color: var(--sc-blue-400);
-    background: rgba(59, 130, 246, 0.1);
+    background: rgba(227, 40, 34, 0.1);
 }
 
 .login-submit {
@@ -1359,7 +1359,7 @@ a:hover {
     font-size: 1rem;
 }
 .cat-icon-energia   { background: rgba(245, 158, 11, 0.12); color: var(--sc-warning); }
-.cat-icon-internet  { background: rgba(59, 130, 246, 0.12); color: var(--sc-blue-600); }
+.cat-icon-internet  { background: rgba(227, 40, 34, 0.12); color: var(--sc-blue-600); }
 .cat-icon-sistemas  { background: rgba(99, 102, 241, 0.12); color: #6366F1; }
 
 .cat-stats {
@@ -1395,7 +1395,7 @@ a:hover {
     letter-spacing: 0.2px;
 }
 .cat-pill-energia  { background: rgba(245, 158, 11, 0.12); color: #92400E; }
-.cat-pill-internet { background: rgba(59, 130, 246, 0.12); color: var(--sc-blue-800); }
+.cat-pill-internet { background: rgba(227, 40, 34, 0.12); color: var(--sc-blue-800); }
 .cat-pill-sistemas { background: rgba(99, 102, 241, 0.12); color: #4338CA; }
 
 /* ============================================================
@@ -1695,7 +1695,7 @@ a:hover {
 }
 
 .cat-card-energia .cat-card-icon  { background: rgba(245, 158, 11, 0.12); color: var(--sc-warning); }
-.cat-card-internet .cat-card-icon { background: rgba(59, 130, 246, 0.12); color: var(--sc-blue-600); }
+.cat-card-internet .cat-card-icon { background: rgba(227, 40, 34, 0.12); color: var(--sc-blue-600); }
 .cat-card-sistemas .cat-card-icon { background: rgba(99, 102, 241, 0.12); color: #6366F1; }
 
 .cat-card-name {
@@ -2879,9 +2879,9 @@ a:hover {
     box-shadow: 0 2px 6px -1px rgba(245, 158, 11, 0.4);
 }
 .badge-role-operador {
-    background: linear-gradient(135deg, #60A5FA, #3B82F6);
+    background: linear-gradient(135deg, #F87171, #E32822);
     color: #fff;
-    box-shadow: 0 2px 6px -1px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 2px 6px -1px rgba(227, 40, 34, 0.4);
 }
 .badge-role i { font-size: 0.7rem; }
 
@@ -3009,7 +3009,7 @@ a:hover {
     color: #78350F;
 }
 .rol-card-operador .rol-card-icon {
-    background: linear-gradient(135deg, #DBEAFE, #60A5FA);
+    background: linear-gradient(135deg, #FEE2E2, #F87171);
     color: #1E3A8A;
 }
 .rol-card-name {
@@ -3209,7 +3209,7 @@ a:hover {
     position: relative;
 }
 .kpi-exec:hover { transform: translateY(-3px); box-shadow: var(--sc-shadow-lg); }
-.kpi-exec-blue { background: linear-gradient(135deg, #1E40AF, #3B82F6); }
+.kpi-exec-blue { background: linear-gradient(135deg, #A01818, #E32822); }
 .kpi-exec-green { background: linear-gradient(135deg, #047857, #10B981); }
 .kpi-exec-amber { background: linear-gradient(135deg, #B45309, #F59E0B); }
 .kpi-exec-purple { background: linear-gradient(135deg, #6D28D9, #8B5CF6); }
@@ -3317,13 +3317,13 @@ a:hover {
 .bar-30 { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; position: relative; height: 100%; }
 .bar-30-fill {
     width: 100%;
-    background: linear-gradient(180deg, #60A5FA, #3B82F6);
+    background: linear-gradient(180deg, #F87171, #E32822);
     border-radius: 3px 3px 0 0;
     min-height: 2px;
     transition: var(--sc-transition);
     margin-top: auto;
 }
-.bar-30:hover .bar-30-fill { background: linear-gradient(180deg, #3B82F6, #1E40AF); transform: scaleY(1.05); }
+.bar-30:hover .bar-30-fill { background: linear-gradient(180deg, #E32822, #A01818); transform: scaleY(1.05); }
 .bar-30-label {
     position: absolute;
     bottom: -1.2rem;
@@ -3593,7 +3593,7 @@ a:hover {
 .audit-LOGIN { background: #DCFCE7; color: #166534; }
 .audit-LOGOUT { background: #F1F5F9; color: #475569; }
 .audit-CREAR_NOVEDAD { background: #FEE2E2; color: #991B1B; }
-.audit-RESOLVER_NOVEDAD { background: #DBEAFE; color: #1E40AF; }
+.audit-RESOLVER_NOVEDAD { background: #FEE2E2; color: #A01818; }
 .audit-REABRIR_NOVEDAD { background: #FEF3C7; color: #92400E; }
 .audit-GUARDAR_ACCIONES { background: #E0E7FF; color: #3730A3; }
 .audit-CREAR_USUARIO { background: #DCFCE7; color: #166534; }
@@ -3762,6 +3762,6 @@ a:hover {
     letter-spacing: 0.3px;
 }
 .obs-historial-badge.obs-badge-add {
-    background: #DBEAFE;
-    color: #1E40AF;
+    background: #FEE2E2;
+    color: #A01818;
 }
