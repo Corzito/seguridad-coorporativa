@@ -17,18 +17,5 @@ else:
     print('Superusuario ya existe');
 "
 
-# Cargar camaras desde Excel si la BD esta vacia
-python manage.py shell -c "
-from Coorporativa.models import Camara;
-total = Camara.objects.count();
-print(f'Camaras actuales en BD: {total}');
-if total == 0:
-    from django.core.management import call_command;
-    print('BD vacia, cargando camaras desde Excel...');
-    call_command('cargar_camaras');
-else:
-    print('Camaras ya cargadas, no se hace nada');
-"
-
-# Limpiar camaras duplicadas (TEMPORAL - quitar despues de este deploy)
-python manage.py limpiar_duplicados
+# Borrar TODAS las camaras (TEMPORAL - quitar despues de este deploy)
+python manage.py borrar_camaras
