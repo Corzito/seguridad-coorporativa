@@ -1573,10 +1573,6 @@ def camara_crear(request):
         errores = []
         if not planta_id:
             errores.append("Debes seleccionar una planta.")
-        if not canal:
-            errores.append("El canal es obligatorio.")
-        if not nombre:
-            errores.append("El nombre es obligatorio.")
         if tipo not in dict(Camara.TIPO_CHOICES):
             tipo = 'FIJA'
 
@@ -1621,8 +1617,6 @@ def camara_editar(request, pk):
         errores = []
         if not planta_id:
             errores.append("Debes seleccionar una planta.")
-        if not canal:
-            errores.append("El canal es obligatorio.")
         if not nombre:
             errores.append("El nombre es obligatorio.")
         if tipo not in dict(Camara.TIPO_CHOICES):
@@ -1717,7 +1711,7 @@ def camara_carga_masiva(request):
                 nombre = str(fila[3]).strip() if len(fila) > 3 and fila[3] else ''
                 tipo = str(fila[4]).strip().upper() if len(fila) > 4 and fila[4] else 'FIJA'
 
-                if not (ubicacion_nom and planta_nom and canal and nombre):
+                if not (ubicacion_nom and planta_nom and nombre):
                     errores_filas.append(f"Fila {num_fila}: faltan datos obligatorios")
                     continue
 

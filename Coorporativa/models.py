@@ -104,6 +104,7 @@ class Camara(models.Model):
         help_text="Ej: CANAL 1, D1, D2, etc. (opcional)"
     )
     
+    
     nombre = models.TextField(
         verbose_name="Nombre / Ubicacion fisica",
         help_text="Ej: PTZ MILPA 4, INGRESO PRINCIPAL, etc."
