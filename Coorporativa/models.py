@@ -97,13 +97,11 @@ class Camara(models.Model):
         related_name='camaras',
         verbose_name="Planta"
     )
-    canal = models.CharField(
-        max_length=100,
+    canal = models.TextField(
         verbose_name="Canal",
         help_text="Ej: CANAL 1, D1, D2, etc."
     )
-    nombre = models.CharField(
-        max_length=300,
+    nombre = models.TextField(
         verbose_name="Nombre / Ubicacion fisica",
         help_text="Ej: PTZ MILPA 4, INGRESO PRINCIPAL, etc."
     )
