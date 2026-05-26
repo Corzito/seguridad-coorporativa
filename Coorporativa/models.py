@@ -123,7 +123,7 @@ class Camara(models.Model):
     class Meta:
         verbose_name = "Camara"
         verbose_name_plural = "Camaras"
-        ordering = ['planta__ubicacion__nombre', 'planta__nombre', 'canal']
+        ordering = ['planta__ubicacion__nombre', 'planta__nombre', 'id']
 
     def __str__(self):
         return f"{self.canal}: {self.nombre} - {self.planta.nombre}"

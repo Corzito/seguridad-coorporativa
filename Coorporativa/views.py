@@ -1500,10 +1500,9 @@ def bitacora(request):
 def camara_gestion(request):
     """Lista todas las camaras con filtros para gestionarlas."""
     from django.core.paginator import Paginator
-
-    qs = Camara.objects.select_related('planta__ubicacion').order_by(
-        'planta__ubicacion__nombre', 'planta__nombre', 'canal'
-    )
+    qs = Camara.objects.select_related('planta__ubicacion').order_by( 
+        'planta__ubicacion__nombre', 'planta__nombre', 'id'
+        )
 
     # Filtros
     filtro_ubicacion = request.GET.get('ubicacion', '')
