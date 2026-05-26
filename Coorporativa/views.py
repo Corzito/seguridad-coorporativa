@@ -1702,6 +1702,7 @@ def camara_carga_masiva(request):
             ws = wb.active
 
             creadas = 0
+            actualizadas = 0
             errores_filas = []
             tipos_validos = dict(Camara.TIPO_CHOICES)
 
@@ -1731,19 +1732,23 @@ def camara_carga_masiva(request):
                     nombre=planta_nom,
                 )
 
-                Camara.objects.create(
+                obj, fue_creada = Camara.objects.update_or_create(
                     planta=planta,
                     canal=canal,
-                    nombre=nombre,
-                    tipo=tipo,
-                    activo=True,
+                    defaults={
+                        'nombre': nombre,
+                        'tipo': tipo,
+                    }
                 )
-                creadas += 1
+                if fue_creada:
+                    creadas += 1
+                else:
+                    actualizadas += 1
 
             registrar_auditoria(request, 'OTRO', f'Carga masiva: {creadas} camaras creadas')
 
-            if creadas > 0:
-                messages.success(request, f"Se crearon {creadas} camaras correctamente.")
+            if creadas > 0 or actualizadas > 0:
+                messages.success(request, f"Listo: {creadas} camaras nuevas creadas, {actualizadas} actualizadas (sin duplicar).")
             if errores_filas:
                 msg = " | ".join(errores_filas[:5])
                 if len(errores_filas) > 5:
