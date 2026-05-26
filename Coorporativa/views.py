@@ -270,13 +270,16 @@ def novedad_nueva(request):
                 planta=novedad.planta,
                 activo=True
             )
-            # ===== Aprobacion segun rol =====
-            if request.user.perfil.es_admin:
-                novedad.estado_aprobacion = 'APROBADA'
-                novedad.creado_por_rol = 'ADMIN'
-            else:
-                novedad.estado_aprobacion = 'PENDIENTE'
-                novedad.creado_por_rol = 'OPERADOR'
+            # ===== Detectar si es SEGUNDA novedad (camara con fallo activo) =====
+            hay_fallo_activo = Novedad.objects.filter(
+                camaras__in=camaras_validas,
+                hora_restablecimiento__isnull=True,
+            ).exists()
+
+            # Todas se crean aprobadas (sin bloqueo). Marcamos si fue segundo fallo para avisar al admin.
+            novedad.estado_aprobacion = 'APROBADA'
+            novedad.es_segundo_fallo = hay_fallo_activo
+            novedad.creado_por_rol = 'ADMIN' if request.user.perfil.es_admin else 'OPERADOR'
             novedad.save()
 
             novedad.camaras.set(camaras_validas)
@@ -681,7 +684,14 @@ def novedad_detalle(request, pk):
                 registrar_auditoria(request, 'REABRIR_NOVEDAD', f'Reabrio novedad #{novedad.id}')
                 messages.info(request, f"Novedad #{novedad.id:04d} reabierta como ACTIVA.")
             return redirect('novedad_detalle', pk=novedad.pk)
-
+    # Si el admin abre un aviso de segundo fallo, lo marcamos como visto (quita el aviso de la campana)
+    if novedad.es_segundo_fallo and not novedad.aviso_visto:
+        try:
+            if request.user.perfil.es_admin:
+                novedad.aviso_visto = True
+                novedad.save(update_fields=['aviso_visto'])
+        except Exception:
+            pass
     # Calcular tiempo caida si esta activa
     tiempo_actual = None
     if novedad.esta_activa:
@@ -1253,16 +1263,14 @@ def _get_rango_fechas(request):
 
 
 def _novedades_del_rango(fecha_inicio, fecha_fin):
-    """Devuelve las novedades APROBADAS del rango ordenadas por fecha."""
+    """Devuelve las novedades del rango ordenadas por fecha."""
     return (
         Novedad.objects
         .filter(fecha__gte=fecha_inicio, fecha__lte=fecha_fin)
-        .filter(estado_aprobacion='APROBADA')
         .select_related('planta__ubicacion')
         .prefetch_related('camaras')
         .order_by('fecha', 'hora_falla')
     )
-
 
 @admin_o_consultor_required
 def reporte_excel(request):
@@ -1889,19 +1897,6 @@ def mantenimiento_eliminar(request, pk):
         messages.success(request, "Mantenimiento eliminado.")
     return redirect('mantenimiento_lista')
 
-# ============================================================
-# APROBACION DE NOVEDADES (solo ADMIN)
-# ============================================================
-@admin_required
-def novedad_aprobar(request, pk):
-    """El admin aprueba una novedad pendiente creada por un operador."""
-    novedad = get_object_or_404(Novedad, pk=pk)
-    if request.method == 'POST':
-        novedad.estado_aprobacion = 'APROBADA'
-        novedad.save()
-        registrar_auditoria(request, 'OTRO', f'Aprobo novedad #{novedad.id}')
-        messages.success(request, f"Novedad #{novedad.id:04d} aprobada correctamente.")
-    return redirect('novedad_detalle', pk=novedad.pk)
 
 
 @admin_required

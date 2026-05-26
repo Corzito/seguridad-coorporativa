@@ -235,6 +235,8 @@ class Novedad(models.Model):
         verbose_name="Estado de aprobacion"
     )
     creado_por_rol = models.CharField(max_length=20, blank=True, verbose_name="Rol de quien creo")
+    es_segundo_fallo = models.BooleanField(default=False, verbose_name="Es segundo fallo (aviso)")
+    aviso_visto = models.BooleanField(default=False, verbose_name="Admin ya vio el aviso")
     reportado_por = models.CharField(
         max_length=100,
         blank=True,
