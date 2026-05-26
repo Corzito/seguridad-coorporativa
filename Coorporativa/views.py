@@ -270,15 +270,6 @@ def novedad_nueva(request):
                 planta=novedad.planta,
                 activo=True
             )
-            # ===== Detectar si es SEGUNDA novedad (camara con fallo activo) =====
-            hay_fallo_activo = Novedad.objects.filter(
-                camaras__in=camaras_validas,
-                hora_restablecimiento__isnull=True,
-            ).exists()
-
-            # Todas se crean aprobadas (sin bloqueo). Marcamos si fue segundo fallo para avisar al admin.
-            novedad.estado_aprobacion = 'APROBADA'
-            novedad.es_segundo_fallo = hay_fallo_activo
             novedad.creado_por_rol = 'ADMIN' if request.user.perfil.es_admin else 'OPERADOR'
             novedad.save()
 
@@ -683,6 +674,27 @@ def novedad_detalle(request, pk):
                 novedad.save()
                 registrar_auditoria(request, 'REABRIR_NOVEDAD', f'Reabrio novedad #{novedad.id}')
                 messages.info(request, f"Novedad #{novedad.id:04d} reabierta como ACTIVA.")
+            return redirect('novedad_detalle', pk=novedad.pk)
+        elif accion == 'agregar_observacion':
+            texto = request.POST.get('nueva_observacion', '').strip()
+            if texto:
+                from Coorporativa.models import ObservacionNovedad
+                ObservacionNovedad.objects.create(
+                    novedad=novedad,
+                    texto=texto,
+                    autor=request.user.username,
+                )
+                registrar_auditoria(request, 'OTRO', f'Agrego observacion a novedad #{novedad.id}')
+
+                # Aviso al admin SOLO si quien comenta es operador (no admin)
+                if not request.user.perfil.es_admin:
+                    novedad.es_segundo_fallo = True
+                    novedad.aviso_visto = False
+                    novedad.save(update_fields=['es_segundo_fallo', 'aviso_visto'])
+
+                messages.success(request, "Observacion agregada al historial.")
+            else:
+                messages.error(request, "Escribe algo en la observacion.")
             return redirect('novedad_detalle', pk=novedad.pk)
     # Si el admin abre un aviso de segundo fallo, lo marcamos como visto (quita el aviso de la campana)
     if novedad.es_segundo_fallo and not novedad.aviso_visto:
