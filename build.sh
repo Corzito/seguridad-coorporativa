@@ -29,3 +29,6 @@ if total == 0:
 else:
     print('Camaras ya cargadas, no se hace nada');
 "
+
+# Limpiar camaras duplicadas (TEMPORAL - quitar despues de este deploy)
+python manage.py limpiar_duplicados
