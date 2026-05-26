@@ -8,11 +8,13 @@ SUBCATEGORIAS_POR_CATEGORIA = {
         ('ENERGIA_EBSA_ENEL', 'Falla por mantenimiento de empresa de energia (EBSA/ENEL)'),
         ('ENERGIA_COMPANIA', 'Falla por mantenimiento de personal de la compania'),
         ('ENERGIA_CLIMA', 'Factor climatico'),
+        ('ENERGIA_DESCONOCIDO', 'Factor desconocido'),
     ],
     'INTERNET': [
         ('INTERNET_CONTRATISTA', 'Falla por mantenimiento o novedad con el contratista'),
         ('INTERNET_TERCEROS', 'Falla por danos ocasionados por terceros'),
         ('INTERNET_CLIMA', 'Equipos que presentan dano por factor climatico'),
+        ('INTERNET_DESCONOCIDO', 'Factor desconocido'),
     ],
     'SISTEMAS': [
         ('SISTEMAS_MTTO_HW', 'Mantenimiento preventivo/correctivo de hardware - firmware'),
