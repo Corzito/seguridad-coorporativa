@@ -84,13 +84,12 @@ class Planta(models.Model):
 # ============================================================
 class Camara(models.Model):
     TIPO_CHOICES = [
-        ('PTZ', 'PTZ (Movil)'),
+        ('PTZ', 'PTZ'),
         ('FIJA', 'Fija'),
         ('DOMO', 'Domo'),
         ('IP', 'IP'),
         ('OTRO', 'Otro'),
     ]
-
     planta = models.ForeignKey(
         Planta,
         on_delete=models.CASCADE,
