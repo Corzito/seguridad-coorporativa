@@ -1253,10 +1253,11 @@ def _get_rango_fechas(request):
 
 
 def _novedades_del_rango(fecha_inicio, fecha_fin):
-    """Devuelve las novedades del rango ordenadas por fecha."""
+    """Devuelve las novedades APROBADAS del rango ordenadas por fecha."""
     return (
         Novedad.objects
         .filter(fecha__gte=fecha_inicio, fecha__lte=fecha_fin)
+        .filter(estado_aprobacion='APROBADA')
         .select_related('planta__ubicacion')
         .prefetch_related('camaras')
         .order_by('fecha', 'hora_falla')
