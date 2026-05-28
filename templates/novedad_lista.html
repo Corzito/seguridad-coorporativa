@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Novedades - Seguridad Corporativa{% endblock %}
+{% block title %}Novedades - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -97,10 +97,10 @@
                     </select>
                 </div>
 
-                <!-- Categoria -->
+                <!-- Categoría -->
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label-sm">
-                        <i class="bi bi-tag me-1"></i>Categoria
+                        <i class="bi bi-tag me-1"></i>Categoría
                     </label>
                     <select name="categoria" class="form-select">
                         <option value="">Todas</option>
@@ -110,12 +110,12 @@
                     </select>
                 </div>
 
-                <!-- Ubicacion -->
+                <!-- Ubicación -->
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label-sm">
-                        <i class="bi bi-geo-alt me-1"></i>Ubicacion
+                        <i class="bi bi-geo-alt me-1"></i>Ubicación
                     </label>
-                    <select name="ubicacion" class="form-select" id="filterUbicacion">
+                    <select name="ubicación" class="form-select" id="filterUbicación">
                         <option value="">Todas</option>
                         {% for u in ubicaciones %}
                             <option value="{{ u.id }}" {% if filtros.ubicacion == u.id|stringformat:"s" %}selected{% endif %}>{{ u.nombre }}</option>
@@ -182,9 +182,9 @@
                     <tr>
                         <th>#</th>
                         <th>Fecha</th>
-                        <th>Camaras</th>
-                        <th class="d-none d-md-table-cell">Ubicacion / Planta</th>
-                        <th>Categoria</th>
+                        <th>Cámaras</th>
+                        <th class="d-none d-md-table-cell">Ubicación / Planta</th>
+                        <th>Categoría</th>
                         <th>Duracion</th>
                         <th>Estado</th>
                         <th class="text-end">PDF</th>
@@ -307,13 +307,13 @@
 
 {% block extra_js %}
 <script>
-// Cascada ubicacion -> planta en filtros
-document.getElementById('filterUbicacion').addEventListener('change', function() {
+// Cascada ubicación -> planta en filtros
+document.getElementById('filterUbicación').addEventListener('change', function() {
     const plantaSel = document.getElementById('filterPlanta');
-    const ubicacionId = this.value;
+    const ubicaciónId = this.value;
     plantaSel.value = '';
 
-    if (!ubicacionId) {
+    if (!ubicaciónId) {
         // mostrar todas
         Array.from(plantaSel.options).forEach(opt => opt.classList.remove('d-none'));
         return;

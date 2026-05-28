@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Reportar Novedad - Seguridad Corporativa{% endblock %}
+{% block title %}Reportar Novedad - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -29,12 +29,12 @@
              ============================================ -->
         <div class="form-col-main">
 
-            <!-- ===== BLOQUE 1: Dia + Planta ===== -->
+            <!-- ===== BLOQUE 1: Día + Planta ===== -->
             <div class="form-block">
                 <div class="form-block-header">
                     <span class="step-num">1</span>
                     <div>
-                        <h3 class="form-block-title">Dia y planta afectada</h3>
+                        <h3 class="form-block-title">Día y planta afectada</h3>
                         <small class="text-app-mute">Cuando y donde ocurrio</small>
                     </div>
                 </div>
@@ -42,13 +42,13 @@
                     <div class="row g-3">
                         <div class="col-12 col-md-4">
                             <label class="form-label-sm">
-                                <i class="bi bi-calendar-event me-1"></i>Dia
+                                <i class="bi bi-calendar-event me-1"></i>Día
                             </label>
                             {{ form.fecha }}
                         </div>
                         <div class="col-12 col-md-4">
                             <label class="form-label-sm">
-                                <i class="bi bi-geo-alt-fill me-1"></i>Ubicacion
+                                <i class="bi bi-geo-alt-fill me-1"></i>Ubicación
                             </label>
                             {{ form.ubicacion }}
                         </div>
@@ -65,12 +65,12 @@
                 </div>
             </div>
 
-            <!-- ===== BLOQUE 2: Camaras afectadas ===== -->
+            <!-- ===== BLOQUE 2: Cámaras afectadas ===== -->
             <div class="form-block">
                 <div class="form-block-header">
                     <span class="step-num">2</span>
                     <div class="flex-grow-1">
-                        <h3 class="form-block-title">Camaras que fallaron</h3>
+                        <h3 class="form-block-title">Cámaras que fallaron</h3>
                         <small class="text-app-mute">Marca todas las afectadas (puedes elegir varias)</small>
                     </div>
                     <span class="cam-counter" id="camCounter">
@@ -84,7 +84,7 @@
                             <i class="bi bi-check-all me-1"></i>Todas
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDeselectAll">
-                            <i class="bi bi-x-lg me-1"></i>Ninguna
+                            <i class="bi bi-x-lg me-1"></i>Ningúna
                         </button>
                         <div class="cam-search-wrap">
                             <i class="bi bi-search"></i>
@@ -105,21 +105,21 @@
                 </div>
             </div>
 
-            <!-- ===== BLOQUE 3: Categoria + Subcategoria ===== -->
+            <!-- ===== BLOQUE 3: Categoría + Subcategoría ===== -->
             <div class="form-block">
                 <div class="form-block-header">
                     <span class="step-num">3</span>
                     <div>
                         <h3 class="form-block-title">Tipo de falla</h3>
-                        <small class="text-app-mute">Categoria y subcategoria</small>
+                        <small class="text-app-mute">Categoría y subcategoria</small>
                     </div>
                 </div>
                 <div class="form-block-body">
                     <div class="cat-cards mb-3">
-                        <div class="cat-card cat-card-energia" data-cat="ENERGIA">
+                        <div class="cat-card cat-card-energia" data-cat="ENERGÍA">
                             <div class="cat-card-icon"><i class="bi bi-lightning-charge-fill"></i></div>
                             <div class="cat-card-content">
-                                <div class="cat-card-name">Energia</div>
+                                <div class="cat-card-name">Energía</div>
                                 <div class="cat-card-desc">Apagon, EBSA/ENEL, clima</div>
                             </div>
                             <i class="bi bi-check-circle-fill cat-card-check"></i>
@@ -146,7 +146,7 @@
 
                     <div id="subcategoria-wrap" class="d-none">
                         <label class="form-label-sm">
-                            <i class="bi bi-list-check me-1"></i>Subcategoria especifica
+                            <i class="bi bi-list-check me-1"></i>Subcategoría especifica
                         </label>
                         {{ form.subcategoria }}
                     </div>
@@ -223,30 +223,30 @@
                 </div>
                 <div class="summary-body">
                     <div class="summary-row">
-                        <div class="summary-label"><i class="bi bi-calendar-event"></i> Dia</div>
+                        <div class="summary-label"><i class="bi bi-calendar-event"></i> Día</div>
                         <div class="summary-value" id="sum-fecha"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row">
-                        <div class="summary-label"><i class="bi bi-geo-alt"></i> Ubicacion</div>
-                        <div class="summary-value" id="sum-ubicacion"><span class="summary-empty">—</span></div>
+                        <div class="summary-label"><i class="bi bi-geo-alt"></i> Ubicación</div>
+                        <div class="summary-value" id="sum-ubicación"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row">
                         <div class="summary-label"><i class="bi bi-building"></i> Planta</div>
                         <div class="summary-value" id="sum-planta"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row summary-row-cams">
-                        <div class="summary-label"><i class="bi bi-camera-video"></i> # Camaras</div>
+                        <div class="summary-label"><i class="bi bi-camera-video"></i> # Cámaras</div>
                         <div class="summary-value summary-cams" id="sum-cams">0</div>
                     </div>
 
                     <div class="summary-divider"></div>
 
                     <div class="summary-row">
-                        <div class="summary-label"><i class="bi bi-tag"></i> Categoria</div>
+                        <div class="summary-label"><i class="bi bi-tag"></i> Categoría</div>
                         <div class="summary-value" id="sum-categoria"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row">
-                        <div class="summary-label"><i class="bi bi-list-check"></i> Subcategoria</div>
+                        <div class="summary-label"><i class="bi bi-list-check"></i> Subcategoría</div>
                         <div class="summary-value summary-value-wrap" id="sum-subcategoria"><span class="summary-empty">—</span></div>
                     </div>
 
@@ -280,7 +280,7 @@
 
 {% block extra_js %}
 <script>
-const SUBCATEGORIAS = {
+const SUBCATEGORÍAS = {
     {% for cat, subs in subcategorias_por_categoria.items %}
         "{{ cat }}": [
             {% for cod, nombre in subs %}
@@ -290,7 +290,7 @@ const SUBCATEGORIAS = {
     {% endfor %}
 };
 
-const ubicacionSel = document.getElementById('id_ubicacion');
+const ubicaciónSel = document.getElementById('id_ubicación');
 const plantaSel = document.getElementById('id_planta');
 const plantaLoading = document.getElementById('planta-loading');
 const camList = document.getElementById('camList');
@@ -303,22 +303,22 @@ const btnDeselectAll = document.getElementById('btnDeselectAll');
 
 let camarasActuales = [];
 
-// =============== CASCADA UBICACION -> PLANTA ===============
-ubicacionSel.addEventListener('change', async function() {
-    const ubicacionId = this.value;
+// =============== CASCADA UBICACIÓN -> PLANTA ===============
+ubicaciónSel.addEventListener('change', async function() {
+    const ubicaciónId = this.value;
     plantaSel.innerHTML = '<option value="">Cargando...</option>';
     plantaSel.disabled = true;
-    resetCamaras();
+    resetCámaras();
     actualizarResumen();
 
-    if (!ubicacionId) {
-        plantaSel.innerHTML = '<option value="">Primero selecciona ubicacion</option>';
+    if (!ubicaciónId) {
+        plantaSel.innerHTML = '<option value="">Primero selecciona ubicación</option>';
         return;
     }
 
     plantaLoading.classList.remove('d-none');
     try {
-        const resp = await fetch(`/api/plantas/${ubicacionId}/`);
+        const resp = await fetch(`/api/plantas/${ubicaciónId}/`);
         const data = await resp.json();
         plantaSel.innerHTML = '<option value="">Selecciona una planta...</option>';
         data.forEach(p => {
@@ -335,10 +335,10 @@ ubicacionSel.addEventListener('change', async function() {
     }
 });
 
-// =============== CASCADA PLANTA -> CAMARAS ===============
+// =============== CASCADA PLANTA -> CÁMARAS ===============
 plantaSel.addEventListener('change', async function() {
     const plantaId = this.value;
-    resetCamaras();
+    resetCámaras();
     actualizarResumen();
 
     if (!plantaId) {
@@ -372,7 +372,7 @@ plantaSel.addEventListener('change', async function() {
         }
 
         camarasActuales = data;
-        renderCamaras(data);
+        renderCámaras(data);
         camToolbar.classList.remove('d-none');
     } catch (err) {
         camList.innerHTML = `
@@ -383,7 +383,7 @@ plantaSel.addEventListener('change', async function() {
     }
 });
 
-function renderCamaras(camaras) {
+function renderCámaras(camaras) {
     camList.innerHTML = '';
     camaras.forEach(c => {
         const item = document.createElement('label');
@@ -401,18 +401,18 @@ function renderCamaras(camaras) {
     });
 
     document.querySelectorAll('.cam-item-check').forEach(chk => {
-        chk.addEventListener('change', actualizarConteoCamaras);
+        chk.addEventListener('change', actualizarConteoCámaras);
     });
 }
 
-function resetCamaras() {
+function resetCámaras() {
     camarasActuales = [];
     camList.innerHTML = '';
     camToolbar.classList.add('d-none');
-    actualizarConteoCamaras();
+    actualizarConteoCámaras();
 }
 
-function actualizarConteoCamaras() {
+function actualizarConteoCámaras() {
     const checked = document.querySelectorAll('.cam-item-check:checked').length;
     camCounterValue.textContent = checked;
     document.getElementById('sum-cams').textContent = checked;
@@ -421,11 +421,11 @@ function actualizarConteoCamaras() {
 
 btnSelectAll.addEventListener('click', () => {
     document.querySelectorAll('.cam-item:not(.d-none) .cam-item-check').forEach(c => c.checked = true);
-    actualizarConteoCamaras();
+    actualizarConteoCámaras();
 });
 btnDeselectAll.addEventListener('click', () => {
     document.querySelectorAll('.cam-item-check').forEach(c => c.checked = false);
-    actualizarConteoCamaras();
+    actualizarConteoCámaras();
 });
 
 camSearch.addEventListener('input', function() {
@@ -436,7 +436,7 @@ camSearch.addEventListener('input', function() {
     });
 });
 
-// =============== CATEGORIAS (cards) ===============
+// =============== CATEGORÍAS (cards) ===============
 const catCards = document.querySelectorAll('.cat-card');
 const categoriaInput = document.getElementById('id_categoria');
 const subcategoriaWrap = document.getElementById('subcategoria-wrap');
@@ -449,7 +449,7 @@ catCards.forEach(card => {
         this.classList.add('selected');
         categoriaInput.value = cat;
 
-        const subs = SUBCATEGORIAS[cat] || [];
+        const subs = SUBCATEGORÍAS[cat] || [];
         subcategoriaSel.innerHTML = '<option value="">Selecciona una subcategoria...</option>';
         subs.forEach(s => {
             const opt = document.createElement('option');
@@ -493,10 +493,10 @@ function actualizarResumen() {
     } else {
         setSummary('sum-fecha', '—', true);
     }
-    if (ubicacionSel.value) {
-        setSummary('sum-ubicacion', ubicacionSel.options[ubicacionSel.selectedIndex].text);
+    if (ubicaciónSel.value) {
+        setSummary('sum-ubicación', ubicaciónSel.options[ubicaciónSel.selectedIndex].text);
     } else {
-        setSummary('sum-ubicacion', '—', true);
+        setSummary('sum-ubicación', '—', true);
     }
     if (plantaSel.value) {
         setSummary('sum-planta', plantaSel.options[plantaSel.selectedIndex].text);

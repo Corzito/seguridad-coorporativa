@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Dashboard Admin - Seguridad Corporativa{% endblock %}
+{% block title %}Dashboard Admin - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -103,7 +103,7 @@
         <div class="kpi-exec kpi-exec-purple">
             <div class="kpi-exec-icon"><i class="bi bi-camera-video-off-fill"></i></div>
             <div class="kpi-exec-body">
-                <div class="kpi-exec-label">Camaras afectadas</div>
+                <div class="kpi-exec-label">Cámaras afectadas</div>
                 <div class="kpi-exec-value">{{ total_camaras_afectadas_mes }}<small>/{{ total_camaras }}</small></div>
                 <div class="kpi-exec-foot">
                     <span>{{ cobertura_afectada }}% del parque</span>
@@ -231,7 +231,7 @@
     </div>
 </div>
 
-<!-- ============ TOP PLANTAS + DURACION POR CATEGORIA ============ -->
+<!-- ============ TOP PLANTAS + DURACION POR CATEGORÍA ============ -->
 <div class="row g-3 mb-4">
     <div class="col-12 col-xl-7">
         <div class="card-app h-100">
@@ -291,7 +291,7 @@
         <div class="card-app h-100">
             <div class="card-app-header">
                 <h2 class="card-app-title"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Mapa de calor: cuando ocurren las fallas</h2>
-                <small class="text-app-mute">Dia de la semana vs hora del dia</small>
+                <small class="text-app-mute">Día de la semana vs hora del dia</small>
             </div>
             <div class="card-app-body">
                 <div class="heatmap-wrap">
@@ -369,7 +369,7 @@
             <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-camera-fill"></i></div>
             <div class="kpi-mini-body">
                 <div class="kpi-mini-value">{{ total_camaras }}</div>
-                <div class="kpi-mini-label">Camaras totales</div>
+                <div class="kpi-mini-label">Cámaras totales</div>
             </div>
         </div>
     </div>
@@ -387,7 +387,7 @@
             <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-geo-alt-fill"></i></div>
             <div class="kpi-mini-body">
                 <div class="kpi-mini-value">{{ total_ubicaciones }}</div>
-                <div class="kpi-mini-label">Ubicaciones</div>
+                <div class="kpi-mini-label">Ubicaciónes</div>
             </div>
         </div>
     </div>
@@ -414,9 +414,9 @@
 
     // Fechas por defecto: primer dia del mes hasta hoy
     const hoy = new Date();
-    const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const primerDía = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
     ff.value = hoy.toISOString().split('T')[0];
-    fi.value = primerDia.toISOString().split('T')[0];
+    fi.value = primerDía.toISOString().split('T')[0];
 
     function descargar(formato) {
         if (!fi.value || !ff.value) {

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Dashboard - Seguridad Corporativa{% endblock %}
+{% block title %}Dashboard - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -26,16 +26,16 @@
 <!-- ============ KPIs PRINCIPALES ============ -->
 <div class="row g-3 g-md-4 mb-4">
 
-    <!-- KPI 1: Camaras totales -->
+    <!-- KPI 1: Cámaras totales -->
     <div class="col-12 col-sm-6 col-xl-3 stagger-item">
         <div class="kpi-card">
             <div class="kpi-top">
                 <div class="kpi-icon">
                     <i class="bi bi-camera-video-fill"></i>
                 </div>
-                <span class="badge-soft-primary badge">{{ total_ubicaciones }} ubicaciones</span>
+                <span class="badge-soft-primary badge">{{ total_ubicaciones }} ubicaciónes</span>
             </div>
-            <div class="kpi-label">Camaras en sistema</div>
+            <div class="kpi-label">Cámaras en sistema</div>
             <div class="kpi-value">{{ total_camaras }}</div>
             <div class="kpi-footer">
                 <div class="kpi-progress">
@@ -123,7 +123,7 @@
     </div>
 </div>
 
-<!-- ============ FILA 2: Grafico + Categorias ============ -->
+<!-- ============ FILA 2: Grafico + Categorías ============ -->
 <div class="row g-3 g-md-4 mb-4">
 
     <!-- Grafico 14 dias -->
@@ -200,7 +200,7 @@
                     <h3 class="dash-card-title">
                         <i class="bi bi-bell-fill me-2"></i>Alertas activas
                     </h3>
-                    <small class="text-app-mute">Camaras sin restablecer</small>
+                    <small class="text-app-mute">Cámaras sin restablecer</small>
                 </div>
                 <span class="kpi-pulse {% if not alertas_activas %}d-none{% endif %}">
                     <span class="pulse-dot"></span>{{ alertas_activas|length }} activa{{ alertas_activas|length|pluralize:'s' }}
@@ -303,9 +303,9 @@
                             <thead>
                                 <tr>
                                     <th>Fecha</th>
-                                    <th>Camaras</th>
-                                    <th class="d-none d-md-table-cell">Ubicacion</th>
-                                    <th>Categoria</th>
+                                    <th>Cámaras</th>
+                                    <th class="d-none d-md-table-cell">Ubicación</th>
+                                    <th>Categoría</th>
                                     <th>Duracion</th>
                                     <th>Estado</th>
                                     <th class="text-end">PDF</th>

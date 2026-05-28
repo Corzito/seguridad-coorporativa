@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Programar Mantenimiento - Seguridad Corporativa{% endblock %}
+{% block title %}Programar Mantenimiento - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -26,10 +26,10 @@
                     </select>
                 </div>
 
-                <!-- Selector de ubicacion (para UBICACION y para cascada) -->
-                <div class="col-12 col-md-6 campo-ubicacion">
-                    <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicacion</label>
-                    <select name="ubicacion" id="ubicacionSelect" class="form-select">
+                <!-- Selector de ubicación (para UBICACIÓN y para cascada) -->
+                <div class="col-12 col-md-6 campo-ubicación">
+                    <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicación</label>
+                    <select name="ubicación" id="ubicaciónSelect" class="form-select">
                         <option value="">Selecciona...</option>
                         {% for u in ubicaciones %}
                             <option value="{{ u.id }}">{{ u.nombre }}</option>
@@ -41,13 +41,13 @@
                 <div class="col-12 col-md-6 campo-planta">
                     <label class="form-label-sm"><i class="bi bi-building me-1"></i>Planta</label>
                     <select name="planta" id="plantaSelect" class="form-select">
-                        <option value="">Primero elige ubicacion...</option>
+                        <option value="">Primero elige ubicación...</option>
                     </select>
                 </div>
 
                 <!-- Selector de camara -->
                 <div class="col-12 campo-camara" style="display:none;">
-                    <label class="form-label-sm"><i class="bi bi-camera-video me-1"></i>Camara</label>
+                    <label class="form-label-sm"><i class="bi bi-camera-video me-1"></i>Cámara</label>
                     <select name="camara" id="camaraSelect" class="form-select">
                         <option value="">Primero elige planta...</option>
                     </select>
@@ -62,7 +62,7 @@
                     <input type="number" name="dias_aviso" class="form-control" value="7" min="1" max="90">
                 </div>
                 <div class="col-12">
-                    <label class="form-label-sm"><i class="bi bi-card-text me-1"></i>Descripcion / Notas</label>
+                    <label class="form-label-sm"><i class="bi bi-card-text me-1"></i>Descripción / Notas</label>
                     <textarea name="descripcion" class="form-control" rows="2" placeholder="Opcional"></textarea>
                 </div>
             </div>
@@ -77,26 +77,26 @@
 {% block extra_js %}
 <script>
 const alcanceSelect = document.getElementById('alcanceSelect');
-const campoUbicacion = document.querySelector('.campo-ubicacion');
+const campoUbicación = document.querySelector('.campo-ubicación');
 const campoPlanta = document.querySelector('.campo-planta');
-const campoCamara = document.querySelector('.campo-camara');
-const ubicacionSelect = document.getElementById('ubicacionSelect');
+const campoCámara = document.querySelector('.campo-camara');
+const ubicaciónSelect = document.getElementById('ubicaciónSelect');
 const plantaSelect = document.getElementById('plantaSelect');
 const camaraSelect = document.getElementById('camaraSelect');
 
 function actualizarCampos() {
     const v = alcanceSelect.value;
-    campoUbicacion.style.display = (v === 'UBICACION' || v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
+    campoUbicación.style.display = (v === 'UBICACIÓN' || v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
     campoPlanta.style.display = (v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
-    campoCamara.style.display = (v === 'CAMARA') ? 'block' : 'none';
+    campoCámara.style.display = (v === 'CAMARA') ? 'block' : 'none';
 }
 alcanceSelect.addEventListener('change', actualizarCampos);
 actualizarCampos();
 
-ubicacionSelect.addEventListener('change', async function() {
+ubicaciónSelect.addEventListener('change', async function() {
     const id = this.value;
     plantaSelect.innerHTML = '<option value="">Cargando...</option>';
-    if (!id) { plantaSelect.innerHTML = '<option value="">Primero elige ubicacion...</option>'; return; }
+    if (!id) { plantaSelect.innerHTML = '<option value="">Primero elige ubicación...</option>'; return; }
     try {
         const resp = await fetch(`/api/plantas/${id}/`);
         const plantas = await resp.json();

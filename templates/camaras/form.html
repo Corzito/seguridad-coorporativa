@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if es_nuevo %}Nueva Camara{% else %}Editar Camara{% endif %} - Seguridad Corporativa{% endblock %}
+{% block title %}{% if es_nuevo %}Nueva Cámara{% else %}Editar Cámara{% endif %} - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -11,7 +11,7 @@
             <i class="bi bi-camera-video-fill me-1"></i>
             <span>{% if es_nuevo %}Crear camara{% else %}Editar camara{% endif %}</span>
         </div>
-        <h1 class="page-title">{% if es_nuevo %}Nueva <span>Camara</span>{% else %}Editar <span>Camara</span>{% endif %}</h1>
+        <h1 class="page-title">{% if es_nuevo %}Nueva <span>Cámara</span>{% else %}Editar <span>Cámara</span>{% endif %}</h1>
     </div>
     <a href="{% url 'camara_gestion' %}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i>Volver
@@ -27,9 +27,9 @@
         <div class="card-app-body">
             <div class="row g-3">
                 <div class="col-12 col-md-6">
-                    <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicacion *</label>
-                    <select name="ubicacion_select" id="ubicacionSelect" class="form-select" required>
-                        <option value="">Selecciona ubicacion...</option>
+                    <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicación *</label>
+                    <select name="ubicación_select" id="ubicaciónSelect" class="form-select" required>
+                        <option value="">Selecciona ubicación...</option>
                         {% for u in ubicaciones %}
                             <option value="{{ u.id }}" {% if not es_nuevo and camara.planta.ubicacion.id == u.id %}selected{% endif %}>{{ u.nombre }}</option>
                         {% endfor %}
@@ -39,10 +39,10 @@
                     <label class="form-label-sm"><i class="bi bi-building me-1"></i>Planta *</label>
                     <select name="planta" id="plantaSelect" class="form-select" required>
                         {% if es_nuevo %}
-                            <option value="">Primero elige ubicacion...</option>
+                            <option value="">Primero elige ubicación...</option>
                         {% else %}
                             {% for p in plantas %}
-                                <option value="{{ p.id }}" {% if camara.planta.id == p.id %}selected{% endif %} data-ubicacion="{{ p.ubicacion.id }}">{{ p.nombre }}</option>
+                                <option value="{{ p.id }}" {% if camara.planta.id == p.id %}selected{% endif %} data-ubicación="{{ p.ubicacion.id }}">{{ p.nombre }}</option>
                             {% endfor %}
                         {% endif %}
                     </select>
@@ -61,7 +61,7 @@
                     </select>
                 </div>
                 <div class="col-12">
-                    <label class="form-label-sm"><i class="bi bi-card-text me-1"></i>Nombre / Ubicacion fisica *</label>
+                    <label class="form-label-sm"><i class="bi bi-card-text me-1"></i>Nombre / Ubicación fisica *</label>
                     <input type="text" name="nombre" class="form-control" placeholder="Ej: PTZ MILPA 4, INGRESO PRINCIPAL"
                         value="{% if not es_nuevo %}{{ camara.nombre }}{% endif %}" required>
                 </div>
@@ -81,19 +81,19 @@
 
 {% block extra_js %}
 <script>
-const ubicacionSelect = document.getElementById('ubicacionSelect');
+const ubicaciónSelect = document.getElementById('ubicaciónSelect');
 const plantaSelect = document.getElementById('plantaSelect');
 
-if (ubicacionSelect) {
-    ubicacionSelect.addEventListener('change', async function() {
-        const ubicacionId = this.value;
+if (ubicaciónSelect) {
+    ubicaciónSelect.addEventListener('change', async function() {
+        const ubicaciónId = this.value;
         plantaSelect.innerHTML = '<option value="">Cargando...</option>';
-        if (!ubicacionId) {
-            plantaSelect.innerHTML = '<option value="">Primero elige ubicacion...</option>';
+        if (!ubicaciónId) {
+            plantaSelect.innerHTML = '<option value="">Primero elige ubicación...</option>';
             return;
         }
         try {
-            const resp = await fetch(`/api/plantas/${ubicacionId}/`);
+            const resp = await fetch(`/api/plantas/${ubicaciónId}/`);
             const plantas = await resp.json();
             plantaSelect.innerHTML = '<option value="">Selecciona planta...</option>';
             plantas.forEach(p => {

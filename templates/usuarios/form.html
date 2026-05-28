@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{% if es_nuevo %}Nuevo Usuario{% else %}Editar Usuario{% endif %} - Seguridad Corporativa{% endblock %}
+{% block title %}{% if es_nuevo %}Nuevo Usuario{% else %}Editar Usuario{% endif %} - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -60,7 +60,7 @@
                                 value="{% if es_nuevo %}{{ datos.cargo|default:'' }}{% else %}{{ usuario_editar.perfil.cargo }}{% endif %}">
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label-sm"><i class="bi bi-telephone me-1"></i>Telefono</label>
+                            <label class="form-label-sm"><i class="bi bi-telephone me-1"></i>Teléfono</label>
                             <input type="text" name="telefono" class="form-control"
                                 value="{% if es_nuevo %}{{ datos.telefono|default:'' }}{% else %}{{ usuario_editar.perfil.telefono }}{% endif %}">
                         </div>

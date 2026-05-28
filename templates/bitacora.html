@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Bitacora - Seguridad Corporativa{% endblock %}
+{% block title %}Bitácora - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 
@@ -11,7 +11,7 @@
             <i class="bi bi-clock-history me-1"></i>
             <span>Registro de actividad</span>
         </div>
-        <h1 class="page-title">Bitacora de <span>Movimientos</span></h1>
+        <h1 class="page-title">Bitácora de <span>Movimientos</span></h1>
         <small class="text-app-mute">Historial completo de acciones en el sistema</small>
     </div>
     <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">
@@ -26,7 +26,7 @@
             <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-activity"></i></div>
             <div class="kpi-mini-body">
                 <div class="kpi-mini-value">{{ total_hoy }}</div>
-                <div class="kpi-mini-label">Acciones hoy</div>
+                <div class="kpi-mini-label">Acciónes hoy</div>
             </div>
         </div>
     </div>
@@ -101,7 +101,7 @@
                 <thead>
                     <tr>
                         <th>Usuario</th>
-                        <th>Accion</th>
+                        <th>Acción</th>
                         <th class="d-none d-md-table-cell">Detalle</th>
                         <th>Fecha y hora</th>
                         <th class="d-none d-lg-table-cell">IP</th>
@@ -148,13 +148,13 @@
     </div>
 </div>
 
-<!-- Paginacion -->
+<!-- Páginacion -->
 {% if registros.has_other_pages %}
 <div class="d-flex justify-content-center gap-2 mt-3">
     {% if registros.has_previous %}
         <a href="?page={{ registros.previous_page_number }}{% if accion_sel %}&accion={{ accion_sel }}{% endif %}{% if usuario_q %}&usuario={{ usuario_q }}{% endif %}{% if fecha_sel %}&fecha={{ fecha_sel }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
     {% endif %}
-    <span class="btn btn-sm btn-light disabled">Pagina {{ registros.number }} de {{ registros.paginator.num_pages }}</span>
+    <span class="btn btn-sm btn-light disabled">Página {{ registros.number }} de {{ registros.paginator.num_pages }}</span>
     {% if registros.has_next %}
         <a href="?page={{ registros.next_page_number }}{% if accion_sel %}&accion={{ accion_sel }}{% endif %}{% if usuario_q %}&usuario={{ usuario_q }}{% endif %}{% if fecha_sel %}&fecha={{ fecha_sel }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
     {% endif %}

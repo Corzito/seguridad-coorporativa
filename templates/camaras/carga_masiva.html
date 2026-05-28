@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Carga Masiva de Camaras - Seguridad Corporativa{% endblock %}
+{% block title %}Carga Masiva de Cámaras - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -22,7 +22,7 @@
             <i class="bi bi-info-circle me-1"></i>
             <strong>Formato del Excel:</strong> La primera fila son los titulos (se ignora). Las columnas deben ser, en este orden:
             <ol class="mb-0 mt-2">
-                <li><strong>Ubicacion</strong> (ej: Sogamoso)</li>
+                <li><strong>Ubicación</strong> (ej: Sogamoso)</li>
                 <li><strong>Planta</strong> (ej: Planta Principal)</li>
                 <li><strong>Canal</strong> (ej: CANAL 1)</li>
                 <li><strong>Nombre</strong> (ej: INGRESO PRINCIPAL)</li>
@@ -31,7 +31,7 @@
         </div>
         <div class="alert alert-warning">
             <i class="bi bi-lightbulb me-1"></i>
-            Si la ubicacion o planta no existen, se crean automaticamente.
+            Si la ubicación o planta no existen, se crean automáticamente.
         </div>
 
         <form method="post" enctype="multipart/form-data">

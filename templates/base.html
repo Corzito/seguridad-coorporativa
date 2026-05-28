@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#A01818">
-    <meta name="description" content="Sistema de Gestion de Camaras - Seguridad Corporativa">
+    <meta name="description" content="Sistema de Gestion de Cámaras - Seguridad Corporativa y Riesgos">
 
-    <title>{% block title %}Seguridad Corporativa{% endblock %}</title>
+    <title>{% block title %}Seguridad Corporativa y Riesgos{% endblock %}</title>
 
     <!-- Favicon vectorial (escudo azul) -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23A01818'/%3E%3Cpath fill='white' d='M3.5 4.5h6l1.5 1.5v5l-1.5 1.5h-6l-1.5-1.5v-5zM12 6l1.5-1v6L12 10z'/%3E%3C/svg%3E">
@@ -48,7 +48,7 @@
         <div class="container-fluid container-xxl">
             <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'home' %}">
                 <i class="bi bi-shield-lock-fill me-2"></i>
-                <span class="d-none d-sm-inline">Seguridad Corporativa</span>
+                <span class="d-none d-sm-inline">Seguridad Corporativa y Riesgos</span>
                 <span class="d-inline d-sm-none">SC</span>
             </a>
 
@@ -81,12 +81,12 @@
                     {% if user.perfil.es_admin %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
-                            <i class="bi bi-clock-history me-1"></i>Bitacora
+                            <i class="bi bi-clock-history me-1"></i>Bitácora
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'camara_gestion' %}active{% endif %}" href="{% url 'camara_gestion' %}">
-                            <i class="bi bi-camera-video-fill me-1"></i>Camaras
+                            <i class="bi bi-camera-video-fill me-1"></i>Cámaras
                         </a>
                     </li>
                     <li class="nav-item">
@@ -201,7 +201,7 @@
                                 <form method="post" action="{% url 'logout' %}" class="m-0">
                                     {% csrf_token %}
                                     <button type="submit" class="dropdown-item text-danger logout-btn">
-                                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesion
+                                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
                                     </button>
                                 </form>
                             </li>
@@ -270,7 +270,7 @@
         <footer class="app-footer text-center py-3 mt-4">
             <small class="text-app-mute">
                 <i class="bi bi-shield-check me-1"></i>
-                Seguridad Corporativa &middot; Gestion de Camaras
+                Seguridad Corporativa y Riesgos &middot; Gestion de Cámaras
             </small>
         </footer>
         {% endif %}
