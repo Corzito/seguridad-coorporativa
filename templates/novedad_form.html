@@ -303,15 +303,15 @@ const btnDeselectAll = document.getElementById('btnDeselectAll');
 
 let camarasActuales = [];
 
-// =============== CASCADA UBICACIÓN -> PLANTA ===============
-ubicaciónSel.addEventListener('change', async function() {
-    const ubicaciónId = this.value;
+// =============== CASCADA UBICACION -> PLANTA ===============
+ubicacionSel.addEventListener('change', async function() {
+    const ubicacionId = this.value;
     plantaSel.innerHTML = '<option value="">Cargando...</option>';
     plantaSel.disabled = true;
-    resetCámaras();
+    resetCamaras();
     actualizarResumen();
 
-    if (!ubicaciónId) {
+    if (!ubicacionId) {
         plantaSel.innerHTML = '<option value="">Primero selecciona ubicación</option>';
         return;
     }
