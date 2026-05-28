@@ -318,7 +318,7 @@ ubicaciónSel.addEventListener('change', async function() {
 
     plantaLoading.classList.remove('d-none');
     try {
-        const resp = await fetch(`/api/plantas/${ubicaciónId}/`);
+        const resp = await fetch(`/api/plantas/${ubicacionId}/`);
         const data = await resp.json();
         plantaSel.innerHTML = '<option value="">Selecciona una planta...</option>';
         data.forEach(p => {
