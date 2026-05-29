@@ -25,8 +25,7 @@ urlpatterns = [
     path('camaras/<int:pk>/toggle/', views.camara_toggle, name='camara_toggle'),
     path('camaras/<int:pk>/eliminar/', views.camara_eliminar, name='camara_eliminar'),
     path('camaras/carga-masiva/', views.camara_carga_masiva, name='camara_carga_masiva'),
-    path('camaras/<int:pk>/toggle/', views.camara_toggle, name='camara_toggle'),
-    path('camaras/<int:pk>/eliminar/', views.camara_eliminar, name='camara_eliminar'),
+   
     
 
     # Mantenimientos programados (solo ADMIN)
