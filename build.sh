@@ -13,4 +13,4 @@ if not User.objects.filter(username='corzo').exists():
 else:
     print('Superusuario ya existe');
 "
-python manage.py resetear_datos
+python manage.py arreglar_render
