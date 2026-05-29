@@ -84,7 +84,7 @@
                             <i class="bi bi-check-all me-1"></i>Todas
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDeselectAll">
-                            <i class="bi bi-x-lg me-1"></i>Ningúna
+                            <i class="bi bi-x-lg me-1"></i>Ninguna
                         </button>
                         <div class="cam-search-wrap">
                             <i class="bi bi-search"></i>
@@ -95,7 +95,7 @@
                     <div id="camList" class="cam-list">
                         <div class="cam-list-empty">
                             <i class="bi bi-camera-video-off"></i>
-                            <p>Selecciona una planta para ver sus camaras</p>
+                            <p>Selecciona una planta para ver sus cámaras</p>
                         </div>
                     </div>
 
@@ -111,16 +111,16 @@
                     <span class="step-num">3</span>
                     <div>
                         <h3 class="form-block-title">Tipo de falla</h3>
-                        <small class="text-app-mute">Categoría y subcategoria</small>
+                        <small class="text-app-mute">Categoría y subcategoría</small>
                     </div>
                 </div>
                 <div class="form-block-body">
                     <div class="cat-cards mb-3">
-                        <div class="cat-card cat-card-energia" data-cat="ENERGÍA">
+                        <div class="cat-card cat-card-energia" data-cat="ENERGIA">
                             <div class="cat-card-icon"><i class="bi bi-lightning-charge-fill"></i></div>
                             <div class="cat-card-content">
                                 <div class="cat-card-name">Energía</div>
-                                <div class="cat-card-desc">Apagon, EBSA/ENEL, clima</div>
+                                <div class="cat-card-desc">Apagón, EBSA/ENEL, clima</div>
                             </div>
                             <i class="bi bi-check-circle-fill cat-card-check"></i>
                         </div>
@@ -146,7 +146,7 @@
 
                     <div id="subcategoria-wrap" class="d-none">
                         <label class="form-label-sm">
-                            <i class="bi bi-list-check me-1"></i>Subcategoría especifica
+                            <i class="bi bi-list-check me-1"></i>Subcategoría específica
                         </label>
                         {{ form.subcategoria }}
                     </div>
@@ -159,7 +159,7 @@
                     <span class="step-num">4</span>
                     <div>
                         <h3 class="form-block-title">Tiempos de la falla</h3>
-                        <small class="text-app-mute">La duracion se calcula sola</small>
+                        <small class="text-app-mute">La duración se calcula sola</small>
                     </div>
                 </div>
                 <div class="form-block-body">
@@ -175,7 +175,7 @@
                                 <i class="bi bi-check-circle me-1"></i>Hora restablecimiento
                             </label>
                             {{ form.hora_restablecimiento }}
-                            <small class="form-text">Vacio si sigue activa</small>
+                            <small class="form-text">Vacío si sigue activa</small>
                         </div>
                     </div>
                 </div>
@@ -228,7 +228,7 @@
                     </div>
                     <div class="summary-row">
                         <div class="summary-label"><i class="bi bi-geo-alt"></i> Ubicación</div>
-                        <div class="summary-value" id="sum-ubicación"><span class="summary-empty">—</span></div>
+                        <div class="summary-value" id="sum-ubicacion"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row">
                         <div class="summary-label"><i class="bi bi-building"></i> Planta</div>
@@ -262,7 +262,7 @@
                     </div>
 
                     <div class="summary-row-duration">
-                        <div class="summary-label"><i class="bi bi-stopwatch"></i> Duracion total</div>
+                        <div class="summary-label"><i class="bi bi-stopwatch"></i> Duración total</div>
                         <div class="summary-duration" id="sum-duracion">En curso</div>
                     </div>
 
@@ -280,7 +280,7 @@
 
 {% block extra_js %}
 <script>
-const SUBCATEGORÍAS = {
+const SUBCATEGORIAS = {
     {% for cat, subs in subcategorias_por_categoria.items %}
         "{{ cat }}": [
             {% for cod, nombre in subs %}
@@ -335,17 +335,17 @@ ubicacionSel.addEventListener('change', async function() {
     }
 });
 
-// =============== CASCADA PLANTA -> CÁMARAS ===============
+// =============== CASCADA PLANTA -> CAMARAS ===============
 plantaSel.addEventListener('change', async function() {
     const plantaId = this.value;
-    resetCámaras();
+    resetCamaras();
     actualizarResumen();
 
     if (!plantaId) {
         camList.innerHTML = `
             <div class="cam-list-empty">
                 <i class="bi bi-camera-video-off"></i>
-                <p>Selecciona una planta para ver sus camaras</p>
+                <p>Selecciona una planta para ver sus cámaras</p>
             </div>`;
         camToolbar.classList.add('d-none');
         return;
@@ -354,7 +354,7 @@ plantaSel.addEventListener('change', async function() {
     camList.innerHTML = `
         <div class="cam-list-empty">
             <span class="spinner-mini"></span>
-            <p>Cargando camaras...</p>
+            <p>Cargando cámaras...</p>
         </div>`;
 
     try {
@@ -365,25 +365,25 @@ plantaSel.addEventListener('change', async function() {
             camList.innerHTML = `
                 <div class="cam-list-empty">
                     <i class="bi bi-exclamation-triangle"></i>
-                    <p>Esta planta no tiene camaras registradas</p>
+                    <p>Esta planta no tiene cámaras registradas</p>
                 </div>`;
             camToolbar.classList.add('d-none');
             return;
         }
 
         camarasActuales = data;
-        renderCámaras(data);
+        renderCamaras(data);
         camToolbar.classList.remove('d-none');
     } catch (err) {
         camList.innerHTML = `
             <div class="cam-list-empty">
                 <i class="bi bi-exclamation-triangle"></i>
-                <p>Error al cargar camaras</p>
+                <p>Error al cargar cámaras</p>
             </div>`;
     }
 });
 
-function renderCámaras(camaras) {
+function renderCamaras(camaras) {
     camList.innerHTML = '';
     camaras.forEach(c => {
         const item = document.createElement('label');
@@ -401,18 +401,18 @@ function renderCámaras(camaras) {
     });
 
     document.querySelectorAll('.cam-item-check').forEach(chk => {
-        chk.addEventListener('change', actualizarConteoCámaras);
+        chk.addEventListener('change', actualizarConteoCamaras);
     });
 }
 
-function resetCámaras() {
+function resetCamaras() {
     camarasActuales = [];
     camList.innerHTML = '';
     camToolbar.classList.add('d-none');
-    actualizarConteoCámaras();
+    actualizarConteoCamaras();
 }
 
-function actualizarConteoCámaras() {
+function actualizarConteoCamaras() {
     const checked = document.querySelectorAll('.cam-item-check:checked').length;
     camCounterValue.textContent = checked;
     document.getElementById('sum-cams').textContent = checked;
@@ -421,11 +421,11 @@ function actualizarConteoCámaras() {
 
 btnSelectAll.addEventListener('click', () => {
     document.querySelectorAll('.cam-item:not(.d-none) .cam-item-check').forEach(c => c.checked = true);
-    actualizarConteoCámaras();
+    actualizarConteoCamaras();
 });
 btnDeselectAll.addEventListener('click', () => {
     document.querySelectorAll('.cam-item-check').forEach(c => c.checked = false);
-    actualizarConteoCámaras();
+    actualizarConteoCamaras();
 });
 
 camSearch.addEventListener('input', function() {
@@ -436,7 +436,7 @@ camSearch.addEventListener('input', function() {
     });
 });
 
-// =============== CATEGORÍAS (cards) ===============
+// =============== CATEGORIAS (cards) ===============
 const catCards = document.querySelectorAll('.cat-card');
 const categoriaInput = document.getElementById('id_categoria');
 const subcategoriaWrap = document.getElementById('subcategoria-wrap');
@@ -449,8 +449,8 @@ catCards.forEach(card => {
         this.classList.add('selected');
         categoriaInput.value = cat;
 
-        const subs = SUBCATEGORÍAS[cat] || [];
-        subcategoriaSel.innerHTML = '<option value="">Selecciona una subcategoria...</option>';
+        const subs = SUBCATEGORIAS[cat] || [];
+        subcategoriaSel.innerHTML = '<option value="">Selecciona una subcategoría...</option>';
         subs.forEach(s => {
             const opt = document.createElement('option');
             opt.value = s.value;
@@ -493,10 +493,10 @@ function actualizarResumen() {
     } else {
         setSummary('sum-fecha', '—', true);
     }
-    if (ubicaciónSel.value) {
-        setSummary('sum-ubicación', ubicaciónSel.options[ubicaciónSel.selectedIndex].text);
+    if (ubicacionSel.value) {
+        setSummary('sum-ubicacion', ubicacionSel.options[ubicacionSel.selectedIndex].text);
     } else {
-        setSummary('sum-ubicación', '—', true);
+        setSummary('sum-ubicacion', '—', true);
     }
     if (plantaSel.value) {
         setSummary('sum-planta', plantaSel.options[plantaSel.selectedIndex].text);
