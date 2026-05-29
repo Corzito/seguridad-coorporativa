@@ -13,4 +13,3 @@ if not User.objects.filter(username='corzo').exists():
 else:
     print('Superusuario ya existe');
 "
-python manage.py borrar_plantas_vacias
