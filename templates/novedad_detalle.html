@@ -173,7 +173,21 @@
     </div>
     <div class="card-app-body p-0">
         {% if camaras_con_estado %}
-        <div class="table-responsive">
+       {% for grupo in camaras_por_planta %}
+        <div class="px-3 pt-3">
+            <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-2" style="background:#f1f5f9;border-radius:6px;">
+                <strong style="color:#A01818;">
+                    <i class="bi bi-geo-alt-fill me-1"></i>{{ grupo.nombre }}
+                </strong>
+                <small class="text-app-mute">
+                    {{ grupo.camaras|length }} cámaras
+                    {% if grupo.pendientes > 0 %}
+                        · <span class="text-danger fw-bold">{{ grupo.pendientes }} pendientes</span>
+                    {% endif %}
+                </small>
+            </div>
+        </div>
+        <div class="table-responsive mb-2">
             <table class="table table-novedades mb-0">
                 <thead>
                     <tr>
@@ -185,7 +199,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for nc in camaras_con_estado %}
+                    {% for nc in grupo.camaras %}
                     <tr>
                         <td><small class="text-app-mute">{{ forloop.counter }}</small></td>
                         <td><span class="badge-canal">{{ nc.camara.canal|default:"—" }}</span></td>
@@ -209,6 +223,7 @@
                 </tbody>
             </table>
         </div>
+        {% endfor %}
 
         {% if camaras_pendientes > 0 and not request.user.perfil.solo_lectura %}
         <div class="p-3 border-top">
@@ -262,22 +277,50 @@
                                 <i class="bi bi-x-lg me-1"></i>Ninguna
                             </button>
                         </div>
-                        <div class="cam-list">
-                            {% for nc in camaras_con_estado %}
-                                {% if not nc.hora_restablecimiento %}
-                                <label class="cam-item">
-                                    <input type="checkbox" name="camaras_restablecidas" value="{{ nc.camara.id }}" class="cam-item-check cam-rest-check">
-                                    <div class="cam-item-body">
-                                        <div class="cam-item-canal">{{ nc.camara.canal|default:"—" }}</div>
-                                        <div class="cam-item-nombre">{{ nc.camara.nombre }}</div>
+                      {% for grupo in camaras_por_planta %}
+                            {% if grupo.pendientes > 0 %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-1" style="background:#f1f5f9;border-radius:6px;">
+                                    <strong style="color:#A01818;">
+                                        <i class="bi bi-geo-alt-fill me-1"></i>{{ grupo.nombre }}
+                                    </strong>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-grupo-todas" data-grupo="{{ forloop.counter }}">
+                                            <i class="bi bi-check-all"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-grupo-ninguna" data-grupo="{{ forloop.counter }}">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
                                     </div>
-                                    <i class="bi bi-check-circle-fill cam-item-icon"></i>
-                                </label>
-                                {% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
+                                </div>
+                                <div class="cam-list" data-grupo-list="{{ forloop.counter }}">
+                                    {% for nc in grupo.camaras %}
+                                        {% if not nc.hora_restablecimiento %}
+                                        <label class="cam-item">
+                                            <input type="checkbox" name="camaras_restablecidas" value="{{ nc.camara.id }}" class="cam-item-check cam-rest-check">
+                                            <div class="cam-item-body">
+                                                <div class="cam-item-canal">{{ nc.camara.canal|default:"—" }}</div>
+                                                <div class="cam-item-nombre">{{ nc.camara.nombre }}</div>
+                                            </div>
+                                            <i class="bi bi-check-circle-fill cam-item-icon"></i>
+                                        </label>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        <script>
+                        document.querySelectorAll('.btn-grupo-todas').forEach(b => b.addEventListener('click', function(){
+                            const g = this.dataset.grupo;
+                            document.querySelectorAll(`[data-grupo-list="${g}"] .cam-item-check`).forEach(c => c.checked = true);
+                        }));
+                        document.querySelectorAll('.btn-grupo-ninguna').forEach(b => b.addEventListener('click', function(){
+                            const g = this.dataset.grupo;
+                            document.querySelectorAll(`[data-grupo-list="${g}"] .cam-item-check`).forEach(c => c.checked = false);
+                        }));
+                        </script>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-success">

@@ -210,8 +210,24 @@
                         <td class="d-none d-md-table-cell">
                             <small>
                                 {% if n.planta %}
-                                    <strong>{{ n.planta.ubicacion.nombre }}</strong><br>
-                                    <span class="text-app-mute">{{ n.planta.nombre|truncatechars:30 }}</span>
+                                   {% with plantas_set=n.camaras_estado.all|dictsort:"camara.planta.id" %}
+                                        {% regroup plantas_set by camara.planta as plantas_grupos %}
+                                        {% if plantas_grupos %}
+                                            <strong>{{ plantas_grupos.0.grouper.ubicacion.nombre }}</strong>
+                                            {% if plantas_grupos|length > 1 %}
+                                                <span class="badge-soft-info badge ms-1">+{{ plantas_grupos|length|add:"-1" }} ubi</span>
+                                            {% endif %}
+                                            <br>
+                                            <span class="text-app-mute">
+                                                {% for grp in plantas_grupos %}
+                                                    {{ grp.grouper.nombre|truncatechars:20 }}{% if not forloop.last %}, {% endif %}
+                                                {% endfor %}
+                                            </span>
+                                        {% else %}
+                                            <strong>{{ n.planta.ubicacion.nombre|default:"—" }}</strong><br>
+                                            <span class="text-app-mute">{{ n.planta.nombre|default:"Sin planta"|truncatechars:30 }}</span>
+                                        {% endif %}
+                                    {% endwith %}
                                 {% else %}
                                     <span class="text-app-mute">—</span>
                                 {% endif %}

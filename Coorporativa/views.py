@@ -618,8 +618,16 @@ def novedad_pdf(request, pk):
             p.drawString(3*cm, y, canal_text)
             p.setFont("Helvetica", 9)
             p.setFillColor(gris_texto)
-            nombre = cam.nombre[:50] if len(cam.nombre) > 50 else cam.nombre
+            nombre = cam.nombre[:45] if len(cam.nombre) > 45 else cam.nombre
             p.drawString(6.5*cm, y, nombre)
+            # Planta + ubicacion en linea de abajo (mas pequeno)
+            if cam.planta:
+                p.setFont("Helvetica-Oblique", 7)
+                p.setFillColor(gris_label)
+                planta_txt = f"{cam.planta.ubicacion.nombre if cam.planta.ubicacion else ''} > {cam.planta.nombre}"[:55]
+                p.drawString(6.5*cm, y - 0.32*cm, planta_txt)
+                p.setFont("Helvetica", 9)
+                p.setFillColor(gris_texto)
             # ESTADO con color
             p.setFont("Helvetica-Bold", 8)
             if nc.hora_restablecimiento:
@@ -635,7 +643,7 @@ def novedad_pdf(request, pk):
                 p.drawString(17*cm, y, nc.hora_restablecimiento.strftime("%H:%M"))
             else:
                 p.drawString(17*cm, y, "—")
-            y -= 0.5*cm
+            y -= 0.75*cm
 
     obs_historial = list(novedad.observaciones_historial.all())
     if (novedad.observaciones or obs_historial) and y > 4*cm:
@@ -822,16 +830,39 @@ def novedad_detalle(request, pk):
 
     # Cargar cada camara con su estado individual (restablecida o caida)
     from Coorporativa.models import NovedadCamara
+    from collections import OrderedDict
     camaras_con_estado = NovedadCamara.objects.filter(
         novedad=novedad
-    ).select_related('camara__planta__ubicacion').order_by('camara__planta__nombre', 'camara__id')
+    ).select_related('camara__planta__ubicacion').order_by('camara__planta__ubicacion__nombre', 'camara__planta__nombre', 'camara__id')
     total_camaras = camaras_con_estado.count()
     camaras_restablecidas = camaras_con_estado.exclude(hora_restablecimiento__isnull=True).count()
     camaras_pendientes = total_camaras - camaras_restablecidas
+
+    # Agrupar por planta para mostrar en bloques
+    camaras_por_planta = OrderedDict()
+    for nc in camaras_con_estado:
+        planta = nc.camara.planta
+        if planta is None:
+            key = ('sin-ubicacion', 'sin-planta', 0)
+            nombre = '— Sin planta —'
+        else:
+            key = (planta.ubicacion.nombre if planta.ubicacion else 'Sin ubicacion', planta.nombre, planta.id)
+            nombre = f"{planta.ubicacion.nombre if planta.ubicacion else 'Sin ubi'} → {planta.nombre}"
+        if key not in camaras_por_planta:
+            camaras_por_planta[key] = {'nombre': nombre, 'camaras': [], 'pendientes': 0}
+        camaras_por_planta[key]['camaras'].append(nc)
+        if not nc.hora_restablecimiento:
+            camaras_por_planta[key]['pendientes'] += 1
+
+    # Plantas afectadas (texto resumen)
+    plantas_afectadas_nombres = [grp['nombre'] for grp in camaras_por_planta.values()]
+
     contexto = {
         'novedad': novedad,
         'tiempo_actual': tiempo_actual,
         'camaras_con_estado': camaras_con_estado,
+        'camaras_por_planta': camaras_por_planta.values(),
+        'plantas_afectadas_nombres': plantas_afectadas_nombres,
         'total_camaras': total_camaras,
         'camaras_restablecidas': camaras_restablecidas,
         'camaras_pendientes': camaras_pendientes,
