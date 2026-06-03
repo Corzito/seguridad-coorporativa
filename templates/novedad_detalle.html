@@ -309,18 +309,7 @@
                                 </div>
                             </div>
                             {% endif %}
-                        {% endfor %}
-
-                        <script>
-                        document.querySelectorAll('.btn-grupo-todas').forEach(b => b.addEventListener('click', function(){
-                            const g = this.dataset.grupo;
-                            document.querySelectorAll(`[data-grupo-list="${g}"] .cam-item-check`).forEach(c => c.checked = true);
-                        }));
-                        document.querySelectorAll('.btn-grupo-ninguna').forEach(b => b.addEventListener('click', function(){
-                            const g = this.dataset.grupo;
-                            document.querySelectorAll(`[data-grupo-list="${g}"] .cam-item-check`).forEach(c => c.checked = false);
-                        }));
-                        </script>
+                       
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-success">
@@ -381,5 +370,24 @@
 
     </div>
  </div>
-
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.btn-grupo-todas').forEach(function(b) {
+        b.addEventListener('click', function() {
+            const g = this.dataset.grupo;
+            document.querySelectorAll('[data-grupo-list="' + g + '"] .cam-item-check').forEach(function(c) {
+                c.checked = true;
+            });
+        });
+    });
+    document.querySelectorAll('.btn-grupo-ninguna').forEach(function(b) {
+        b.addEventListener('click', function() {
+            const g = this.dataset.grupo;
+            document.querySelectorAll('[data-grupo-list="' + g + '"] .cam-item-check').forEach(function(c) {
+                c.checked = false;
+            });
+        });
+    });
+});
+</script>
 {% endblock %}
