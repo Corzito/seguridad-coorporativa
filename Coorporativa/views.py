@@ -529,7 +529,8 @@ def novedad_pdf(request, pk):
     p.line(2*cm, y, width - 2*cm, y)
     y -= 0.6*cm
 
-    camaras = list(novedad.camaras.all().order_by('canal'))
+    camaras_estado = list(novedad.camaras_estado.select_related('camara').all().order_by('camara__canal'))
+    camaras = camaras_estado  # mantener compatibilidad
 
     if not camaras:
         p.setFillColor(colors.HexColor('#FEF2F2'))
@@ -549,39 +550,47 @@ def novedad_pdf(request, pk):
         p.drawString(2.2*cm, y - 0.32*cm, "#")
         p.drawString(3*cm, y - 0.32*cm, "CANAL")
         p.drawString(6.5*cm, y - 0.32*cm, "NOMBRE / UBICACION FISICA")
-        p.drawString(16*cm, y - 0.32*cm, "TIPO")
+        p.drawString(14*cm, y - 0.32*cm, "ESTADO")
+        p.drawString(17*cm, y - 0.32*cm, "HORA REST.")
 
         y -= 0.85*cm
 
-        for idx, cam in enumerate(camaras, start=1):
+        for idx, nc in enumerate(camaras_estado, start=1):
+            cam = nc.camara
             if y < 4*cm:
                 p.setFont("Helvetica-Oblique", 8)
                 p.setFillColor(gris_label)
-                p.drawString(2*cm, y, f"... y {len(camaras) - idx + 1} camaras mas (continuar en sistema)")
+                p.drawString(2*cm, y, f"... y {len(camaras_estado) - idx + 1} camaras mas (continuar en sistema)")
                 break
-
             if idx % 2 == 0:
                 p.setFillColor(colors.HexColor('#FAFBFC'))
                 p.rect(2*cm, y - 0.18*cm, width - 4*cm, 0.55*cm, fill=1, stroke=0)
-
             p.setFont("Helvetica", 8)
             p.setFillColor(gris_label)
             p.drawString(2.2*cm, y, f"{idx:02d}")
-
             p.setFont("Helvetica-Bold", 9)
             p.setFillColor(azul_corp)
-            canal_text = cam.canal[:22] if len(cam.canal) > 22 else cam.canal
+            canal_text = (cam.canal or "-")[:18]
             p.drawString(3*cm, y, canal_text)
-
             p.setFont("Helvetica", 9)
             p.setFillColor(gris_texto)
-            nombre = cam.nombre[:60] if len(cam.nombre) > 60 else cam.nombre
+            nombre = cam.nombre[:50] if len(cam.nombre) > 50 else cam.nombre
             p.drawString(6.5*cm, y, nombre)
-
+            # ESTADO con color
+            p.setFont("Helvetica-Bold", 8)
+            if nc.hora_restablecimiento:
+                p.setFillColor(colors.HexColor('#059669'))  # verde
+                p.drawString(14*cm, y, "OK")
+            else:
+                p.setFillColor(colors.HexColor('#DC2626'))  # rojo
+                p.drawString(14*cm, y, "CAIDA")
+            # HORA REST.
             p.setFont("Helvetica", 8)
             p.setFillColor(gris_label)
-            p.drawString(16*cm, y, cam.get_tipo_display())
-
+            if nc.hora_restablecimiento:
+                p.drawString(17*cm, y, nc.hora_restablecimiento.strftime("%H:%M"))
+            else:
+                p.drawString(17*cm, y, "—")
             y -= 0.5*cm
 
     obs_historial = list(novedad.observaciones_historial.all())
@@ -1381,8 +1390,8 @@ def reporte_excel(request):
     ws['A2'].font = sub_font
     ws['A2'].alignment = center
 
-    headers = ['#', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Subcategoria',
-               'Camaras', 'Hora Falla', 'Hora Rest.', 'Estado']
+    headers = ['# Nov', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Subcategoria',
+               'Canal', 'Nombre Camara', 'Hora Falla', 'Hora Rest.', 'Estado']
     fila_header = 4
     for col, h in enumerate(headers, start=1):
         celda = ws.cell(row=fila_header, column=col, value=h)
@@ -1390,36 +1399,53 @@ def reporte_excel(request):
         celda.font = header_font
         celda.alignment = center
         celda.border = border
-
     cat_dict = dict(Novedad.CATEGORIA_CHOICES)
     fila = fila_header + 1
     for i, n in enumerate(novedades, start=1):
-        cams = ", ".join([c.nombre for c in n.camaras.all()][:5])
-        if n.camaras.count() > 5:
-            cams += f" (+{n.camaras.count() - 5} mas)"
-        estado = "Resuelta" if n.hora_restablecimiento else "Activa"
-
-        valores = [
-            i,
-            n.fecha.strftime('%d/%m/%Y'),
-            n.planta.ubicacion.nombre if n.planta else '-',
-            n.planta.nombre if n.planta else '-',
-            cat_dict.get(n.categoria, n.categoria),
-            n.get_subcategoria_display() if hasattr(n, 'get_subcategoria_display') else (n.subcategoria or '-'),
-            cams or '-',
-            n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
-            n.hora_restablecimiento.strftime('%H:%M') if n.hora_restablecimiento else '-',
-            estado,
-        ]
-        for col, val in enumerate(valores, start=1):
-            celda = ws.cell(row=fila, column=col, value=val)
-            celda.border = border
-            celda.alignment = center if col in (1, 2, 8, 9, 10) else left
-        fila += 1
-
-    anchos = [5, 12, 16, 22, 14, 22, 35, 11, 11, 12]
-    for col, ancho in enumerate(anchos, start=1):
-        ws.column_dimensions[get_column_letter(col)].width = ancho
+        cam_estados = list(n.camaras_estado.select_related('camara').all().order_by('camara__canal'))
+        if not cam_estados:
+            # Novedad sin camaras (raro pero por si acaso)
+            valores = [
+                i,
+                n.fecha.strftime('%d/%m/%Y'),
+                n.planta.ubicacion.nombre if n.planta else '-',
+                n.planta.nombre if n.planta else '-',
+                cat_dict.get(n.categoria, n.categoria),
+                n.get_subcategoria_display() if hasattr(n, 'get_subcategoria_display') else (n.subcategoria or '-'),
+                '-', '-',
+                n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
+                n.hora_restablecimiento.strftime('%H:%M') if n.hora_restablecimiento else '-',
+                "Resuelta" if n.hora_restablecimiento else "Activa",
+            ]
+            for col, val in enumerate(valores, start=1):
+                celda = ws.cell(row=fila, column=col, value=val)
+                celda.border = border
+                celda.alignment = center if col in (1, 2, 7, 9, 10, 11) else left
+            fila += 1
+        else:
+            for nc in cam_estados:
+                cam = nc.camara
+                estado_cam = "Restablecida" if nc.hora_restablecimiento else "Caida"
+                hora_rest_cam = nc.hora_restablecimiento.strftime('%H:%M') if nc.hora_restablecimiento else '-'
+                valores = [
+                    i,
+                    n.fecha.strftime('%d/%m/%Y'),
+                    n.planta.ubicacion.nombre if n.planta else '-',
+                    n.planta.nombre if n.planta else '-',
+                    cat_dict.get(n.categoria, n.categoria),
+                    n.get_subcategoria_display() if hasattr(n, 'get_subcategoria_display') else (n.subcategoria or '-'),
+                    cam.canal or '-',
+                    cam.nombre,
+                    n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
+                    hora_rest_cam,
+                    estado_cam,
+                ]
+                for col, val in enumerate(valores, start=1):
+                    celda = ws.cell(row=fila, column=col, value=val)
+                    celda.border = border
+                    celda.alignment = center if col in (1, 2, 7, 9, 10, 11) else left
+                fila += 1
+    anchos = [7, 12, 16, 22, 14, 22, 12, 35, 11, 11, 14]
 
     response = HttpResponse(
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -1467,29 +1493,43 @@ def reporte_pdf(request):
     elementos.append(Spacer(1, 0.5*cm))
 
     cat_dict = dict(Novedad.CATEGORIA_CHOICES)
-    data = [['#', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Camaras', 'Falla', 'Rest.', 'Estado']]
-
+    data = [['# Nov', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Canal', 'Camara', 'Falla', 'Rest.', 'Estado']]
     for i, n in enumerate(novedades, start=1):
-        cams = ", ".join([c.nombre for c in n.camaras.all()][:4])
-        if n.camaras.count() > 4:
-            cams += f" (+{n.camaras.count() - 4})"
-        estado = "Resuelta" if n.hora_restablecimiento else "Activa"
-        data.append([
-            str(i),
-            n.fecha.strftime('%d/%m/%y'),
-            Paragraph(n.planta.ubicacion.nombre if n.planta else '-', cell_style),
-            Paragraph(n.planta.nombre if n.planta else '-', cell_style),
-            cat_dict.get(n.categoria, n.categoria),
-            Paragraph(cams or '-', cell_style),
-            n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
-            n.hora_restablecimiento.strftime('%H:%M') if n.hora_restablecimiento else '-',
-            estado,
-        ])
-
+        cam_estados = list(n.camaras_estado.select_related('camara').all().order_by('camara__canal'))
+        if not cam_estados:
+            data.append([
+                str(i),
+                n.fecha.strftime('%d/%m/%y'),
+                Paragraph(n.planta.ubicacion.nombre if n.planta else '-', cell_style),
+                Paragraph(n.planta.nombre if n.planta else '-', cell_style),
+                cat_dict.get(n.categoria, n.categoria),
+                '-',
+                Paragraph('-', cell_style),
+                n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
+                n.hora_restablecimiento.strftime('%H:%M') if n.hora_restablecimiento else '-',
+                "Resuelta" if n.hora_restablecimiento else "Activa",
+            ])
+        else:
+            for nc in cam_estados:
+                cam = nc.camara
+                estado_cam = "OK" if nc.hora_restablecimiento else "CAIDA"
+                hora_rest_cam = nc.hora_restablecimiento.strftime('%H:%M') if nc.hora_restablecimiento else '-'
+                data.append([
+                    str(i),
+                    n.fecha.strftime('%d/%m/%y'),
+                    Paragraph(n.planta.ubicacion.nombre if n.planta else '-', cell_style),
+                    Paragraph(n.planta.nombre if n.planta else '-', cell_style),
+                    cat_dict.get(n.categoria, n.categoria),
+                    cam.canal or '-',
+                    Paragraph(cam.nombre, cell_style),
+                    n.hora_falla.strftime('%H:%M') if n.hora_falla else '-',
+                    hora_rest_cam,
+                    estado_cam,
+                ])
+  
     if novedades.count() == 0:
-        data.append(['', '', '', 'Sin novedades en este periodo', '', '', '', '', ''])
-
-    tabla = Table(data, colWidths=[1*cm, 1.8*cm, 3*cm, 4*cm, 2.5*cm, 7*cm, 1.5*cm, 1.5*cm, 2*cm], repeatRows=1)
+        data.append(['', '', '', 'Sin novedades en este periodo', '', '', '', '', '', ''])
+    tabla = Table(data, colWidths=[1*cm, 1.5*cm, 2.5*cm, 3*cm, 2*cm, 1.5*cm, 5*cm, 1.3*cm, 1.3*cm, 1.5*cm], repeatRows=1)
     tabla.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#A01818')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
