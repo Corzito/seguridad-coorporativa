@@ -24,54 +24,36 @@
 
     <div class="form-grid">
 
-        <!-- ============================================
-             COLUMNA PRINCIPAL (izquierda)
-             ============================================ -->
         <div class="form-col-main">
 
-            <!-- ===== BLOQUE 1: Día + Planta ===== -->
+            <!-- ===== BLOQUE 1: Día ===== -->
             <div class="form-block">
                 <div class="form-block-header">
                     <span class="step-num">1</span>
                     <div>
-                        <h3 class="form-block-title">Día y planta afectada</h3>
-                        <small class="text-app-mute">Cuando y donde ocurrio</small>
+                        <h3 class="form-block-title">Día de la novedad</h3>
+                        <small class="text-app-mute">Cuándo ocurrió</small>
                     </div>
                 </div>
                 <div class="form-block-body">
                     <div class="row g-3">
-                        <div class="col-12 col-md-4">
+                        <div class="col-12 col-md-6">
                             <label class="form-label-sm">
                                 <i class="bi bi-calendar-event me-1"></i>Día
                             </label>
                             {{ form.fecha }}
                         </div>
-                        <div class="col-12 col-md-4">
-                            <label class="form-label-sm">
-                                <i class="bi bi-geo-alt-fill me-1"></i>Ubicación
-                            </label>
-                            {{ form.ubicacion }}
-                        </div>
-                        <div class="col-12 col-md-4">
-                            <label class="form-label-sm">
-                                <i class="bi bi-building-fill me-1"></i>Planta / Mina / Maquila
-                            </label>
-                            {{ form.planta }}
-                            <div id="planta-loading" class="form-text-loading d-none">
-                                <span class="spinner-mini"></span>Cargando...
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ===== BLOQUE 2: Cámaras afectadas ===== -->
+            <!-- ===== BLOQUE 2: Plantas afectadas (multi-planta) ===== -->
             <div class="form-block">
                 <div class="form-block-header">
                     <span class="step-num">2</span>
                     <div class="flex-grow-1">
-                        <h3 class="form-block-title">Cámaras que fallaron</h3>
-                        <small class="text-app-mute">Marca todas las afectadas (puedes elegir varias)</small>
+                        <h3 class="form-block-title">Plantas afectadas y cámaras</h3>
+                        <small class="text-app-mute">Selecciona ubicación, planta y marca las cámaras. Puedes agregar más de una planta.</small>
                     </div>
                     <span class="cam-counter" id="camCounter">
                         <i class="bi bi-camera-video-fill"></i>
@@ -79,25 +61,16 @@
                     </span>
                 </div>
                 <div class="form-block-body">
-                    <div class="cam-toolbar d-none" id="camToolbar">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSelectAll">
-                            <i class="bi bi-check-all me-1"></i>Todas
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDeselectAll">
-                            <i class="bi bi-x-lg me-1"></i>Ninguna
-                        </button>
-                        <div class="cam-search-wrap">
-                            <i class="bi bi-search"></i>
-                            <input type="text" id="camSearch" class="form-control form-control-sm" placeholder="Buscar canal o nombre...">
-                        </div>
+                    <div style="display:none;">
+                        {{ form.planta }}
+                        {{ form.ubicacion }}
                     </div>
 
-                    <div id="camList" class="cam-list">
-                        <div class="cam-list-empty">
-                            <i class="bi bi-camera-video-off"></i>
-                            <p>Selecciona una planta para ver sus cámaras</p>
-                        </div>
-                    </div>
+                    <div id="plantasContainer"></div>
+
+                    <button type="button" id="btnAgregarPlanta" class="btn btn-outline-primary w-100 mt-2">
+                        <i class="bi bi-plus-circle me-1"></i>Agregar otra planta
+                    </button>
 
                     {% if form.camaras.errors %}
                         <div class="text-danger small mt-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ form.camaras.errors|first }}</div>
@@ -210,9 +183,6 @@
             </div>
         </div>
 
-        <!-- ============================================
-             SIDEBAR (derecha) - Resumen sticky
-             ============================================ -->
         <aside class="form-col-side">
             <div class="form-summary form-summary-compact">
                 <div class="summary-head">
@@ -227,12 +197,8 @@
                         <div class="summary-value" id="sum-fecha"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row">
-                        <div class="summary-label"><i class="bi bi-geo-alt"></i> Ubicación</div>
-                        <div class="summary-value" id="sum-ubicacion"><span class="summary-empty">—</span></div>
-                    </div>
-                    <div class="summary-row">
-                        <div class="summary-label"><i class="bi bi-building"></i> Planta</div>
-                        <div class="summary-value" id="sum-planta"><span class="summary-empty">—</span></div>
+                        <div class="summary-label"><i class="bi bi-building"></i> Plantas</div>
+                        <div class="summary-value" id="sum-plantas"><span class="summary-empty">—</span></div>
                     </div>
                     <div class="summary-row summary-row-cams">
                         <div class="summary-label"><i class="bi bi-camera-video"></i> # Cámaras</div>
@@ -276,6 +242,65 @@
     </div>
 </form>
 
+<template id="tplPlantaBloque">
+    <div class="planta-bloque card-app mb-3" data-bloque-id="">
+        <div class="card-app-header d-flex justify-content-between align-items-center">
+            <h4 class="card-app-title mb-0">
+                <i class="bi bi-building me-2"></i>Planta <span class="planta-bloque-num">1</span>
+            </h4>
+            <button type="button" class="btn btn-sm btn-outline-danger btn-quitar-planta d-none">
+                <i class="bi bi-x-lg"></i> Quitar
+            </button>
+        </div>
+        <div class="card-app-body">
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm">
+                        <i class="bi bi-geo-alt-fill me-1"></i>Ubicación
+                    </label>
+                    <select class="form-select sel-ubicacion" required>
+                        <option value="">Selecciona una ubicación...</option>
+                        {% for ubi in form.ubicacion.field.queryset %}
+                            <option value="{{ ubi.id }}">{{ ubi.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label-sm">
+                        <i class="bi bi-building-fill me-1"></i>Planta / Mina / Maquila
+                    </label>
+                    <select class="form-select sel-planta" disabled required>
+                        <option value="">Primero selecciona una ubicación</option>
+                    </select>
+                    <div class="planta-loading form-text-loading d-none">
+                        <span class="spinner-mini"></span>Cargando...
+                    </div>
+                </div>
+            </div>
+
+            <div class="cam-toolbar d-none">
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-todas-grupo">
+                    <i class="bi bi-check-all me-1"></i>Todas
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-ninguna-grupo">
+                    <i class="bi bi-x-lg me-1"></i>Ninguna
+                </button>
+                <div class="cam-search-wrap">
+                    <i class="bi bi-search"></i>
+                    <input type="text" class="form-control form-control-sm cam-search" placeholder="Buscar canal o nombre...">
+                </div>
+            </div>
+
+            <div class="cam-list mt-2">
+                <div class="cam-list-empty">
+                    <i class="bi bi-camera-video-off"></i>
+                    <p>Selecciona una planta para ver sus cámaras</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
 {% endblock %}
 
 {% block extra_js %}
@@ -290,109 +315,160 @@ const SUBCATEGORIAS = {
     {% endfor %}
 };
 
-const ubicacionSel = document.getElementById('id_ubicacion');
-const plantaSel = document.getElementById('id_planta');
-const plantaLoading = document.getElementById('planta-loading');
-const camList = document.getElementById('camList');
-const camToolbar = document.getElementById('camToolbar');
-const camCounter = document.getElementById('camCounter');
+const ubicacionInputOriginal = document.getElementById('id_ubicacion');
+const plantaInputOriginal = document.getElementById('id_planta');
+
+const plantasContainer = document.getElementById('plantasContainer');
+const btnAgregarPlanta = document.getElementById('btnAgregarPlanta');
+const tplPlantaBloque = document.getElementById('tplPlantaBloque');
 const camCounterValue = document.getElementById('camCounterValue');
-const camSearch = document.getElementById('camSearch');
-const btnSelectAll = document.getElementById('btnSelectAll');
-const btnDeselectAll = document.getElementById('btnDeselectAll');
+const camCounter = document.getElementById('camCounter');
 
-let camarasActuales = [];
+let bloqueIdCounter = 0;
 
-// =============== CASCADA UBICACION -> PLANTA ===============
-ubicacionSel.addEventListener('change', async function() {
-    const ubicacionId = this.value;
-    plantaSel.innerHTML = '<option value="">Cargando...</option>';
-    plantaSel.disabled = true;
-    resetCamaras();
-    actualizarResumen();
+function crearBloquePlanta() {
+    bloqueIdCounter++;
+    const clone = tplPlantaBloque.content.cloneNode(true);
+    const bloque = clone.querySelector('.planta-bloque');
+    bloque.dataset.bloqueId = bloqueIdCounter;
 
-    if (!ubicacionId) {
-        plantaSel.innerHTML = '<option value="">Primero selecciona ubicación</option>';
-        return;
+    const numSpan = bloque.querySelector('.planta-bloque-num');
+    numSpan.textContent = bloqueIdCounter;
+
+    const btnQuitar = bloque.querySelector('.btn-quitar-planta');
+    if (bloqueIdCounter > 1) {
+        btnQuitar.classList.remove('d-none');
     }
+    btnQuitar.addEventListener('click', function() {
+        bloque.remove();
+        renumerarBloques();
+        actualizarConteoCamaras();
+        actualizarPlantaPrincipal();
+        actualizarResumen();
+    });
 
-    plantaLoading.classList.remove('d-none');
-    try {
-        const resp = await fetch(`/api/plantas/${ubicacionId}/`);
-        const data = await resp.json();
-        plantaSel.innerHTML = '<option value="">Selecciona una planta...</option>';
-        data.forEach(p => {
-            const opt = document.createElement('option');
-            opt.value = p.id;
-            opt.textContent = p.nombre;
-            plantaSel.appendChild(opt);
-        });
-        plantaSel.disabled = false;
-    } catch (err) {
-        plantaSel.innerHTML = '<option value="">Error al cargar</option>';
-    } finally {
-        plantaLoading.classList.add('d-none');
-    }
-});
+    const selUbi = bloque.querySelector('.sel-ubicacion');
+    const selPlanta = bloque.querySelector('.sel-planta');
+    const plantaLoading = bloque.querySelector('.planta-loading');
+    const camList = bloque.querySelector('.cam-list');
+    const camToolbar = bloque.querySelector('.cam-toolbar');
+    const camSearch = bloque.querySelector('.cam-search');
+    const btnTodasGrupo = bloque.querySelector('.btn-todas-grupo');
+    const btnNingunaGrupo = bloque.querySelector('.btn-ninguna-grupo');
 
-// =============== CASCADA PLANTA -> CAMARAS ===============
-plantaSel.addEventListener('change', async function() {
-    const plantaId = this.value;
-    resetCamaras();
-    actualizarResumen();
+    selUbi.addEventListener('change', async function() {
+        const ubicacionId = this.value;
+        selPlanta.innerHTML = '<option value="">Cargando...</option>';
+        selPlanta.disabled = true;
+        resetCamarasBloque(bloque);
 
-    if (!plantaId) {
-        camList.innerHTML = `
-            <div class="cam-list-empty">
-                <i class="bi bi-camera-video-off"></i>
-                <p>Selecciona una planta para ver sus cámaras</p>
-            </div>`;
-        camToolbar.classList.add('d-none');
-        return;
-    }
-
-    camList.innerHTML = `
-        <div class="cam-list-empty">
-            <span class="spinner-mini"></span>
-            <p>Cargando cámaras...</p>
-        </div>`;
-
-    try {
-        const resp = await fetch(`/api/camaras/${plantaId}/`);
-        const data = await resp.json();
-
-        if (data.length === 0) {
-            camList.innerHTML = `
-                <div class="cam-list-empty">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    <p>Esta planta no tiene cámaras registradas</p>
-                </div>`;
-            camToolbar.classList.add('d-none');
+        if (!ubicacionId) {
+            selPlanta.innerHTML = '<option value="">Primero selecciona una ubicación</option>';
             return;
         }
 
-        camarasActuales = data;
-        renderCamaras(data);
-        camToolbar.classList.remove('d-none');
-    } catch (err) {
+        plantaLoading.classList.remove('d-none');
+        try {
+            const resp = await fetch(`/api/plantas/${ubicacionId}/`);
+            const data = await resp.json();
+            selPlanta.innerHTML = '<option value="">Selecciona una planta...</option>';
+            data.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.nombre;
+                selPlanta.appendChild(opt);
+            });
+            selPlanta.disabled = false;
+        } catch (err) {
+            selPlanta.innerHTML = '<option value="">Error al cargar</option>';
+        } finally {
+            plantaLoading.classList.add('d-none');
+        }
+    });
+
+    selPlanta.addEventListener('change', async function() {
+        const plantaId = this.value;
+        resetCamarasBloque(bloque);
+
+        if (plantaId) {
+            const otrasPlantas = Array.from(document.querySelectorAll('.sel-planta'))
+                .filter(s => s !== this)
+                .map(s => s.value);
+            if (otrasPlantas.includes(plantaId)) {
+                alert('Esa planta ya está seleccionada en otro bloque.');
+                this.value = '';
+                return;
+            }
+        }
+
+        if (!plantaId) {
+            actualizarPlantaPrincipal();
+            return;
+        }
+
         camList.innerHTML = `
             <div class="cam-list-empty">
-                <i class="bi bi-exclamation-triangle"></i>
-                <p>Error al cargar cámaras</p>
+                <span class="spinner-mini"></span>
+                <p>Cargando cámaras...</p>
             </div>`;
-    }
-});
 
-function renderCamaras(camaras) {
+        try {
+            const resp = await fetch(`/api/camaras/${plantaId}/`);
+            const data = await resp.json();
+
+            if (data.length === 0) {
+                camList.innerHTML = `
+                    <div class="cam-list-empty">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <p>Esta planta no tiene cámaras registradas</p>
+                    </div>`;
+                camToolbar.classList.add('d-none');
+                return;
+            }
+
+            renderCamarasBloque(bloque, data);
+            camToolbar.classList.remove('d-none');
+            actualizarPlantaPrincipal();
+        } catch (err) {
+            camList.innerHTML = `
+                <div class="cam-list-empty">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <p>Error al cargar cámaras</p>
+                </div>`;
+        }
+    });
+
+    btnTodasGrupo.addEventListener('click', () => {
+        bloque.querySelectorAll('.cam-item:not(.d-none) .cam-item-check').forEach(c => c.checked = true);
+        actualizarConteoCamaras();
+    });
+    btnNingunaGrupo.addEventListener('click', () => {
+        bloque.querySelectorAll('.cam-item-check').forEach(c => c.checked = false);
+        actualizarConteoCamaras();
+    });
+
+    camSearch.addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        bloque.querySelectorAll('.cam-item').forEach(item => {
+            const match = item.dataset.search.includes(q);
+            item.classList.toggle('d-none', !match);
+        });
+    });
+
+    plantasContainer.appendChild(clone);
+}
+
+function renderCamarasBloque(bloque, camaras) {
+    const camList = bloque.querySelector('.cam-list');
     camList.innerHTML = '';
     camaras.forEach(c => {
         const item = document.createElement('label');
         item.className = 'cam-item';
-        item.dataset.search = (c.canal + ' ' + c.nombre).toLowerCase();
+        item.dataset.search = ((c.canal || '') + ' ' + c.nombre).toLowerCase();
         item.innerHTML = `
             <input type="checkbox" name="camaras" value="${c.id}" class="cam-item-check">
             <div class="cam-item-body">
-                <div class="cam-item-canal">${c.canal}</div>
+                <div class="cam-item-canal">${c.canal || '-'}</div>
                 <div class="cam-item-nombre">${c.nombre}</div>
             </div>
             <i class="bi bi-check-circle-fill cam-item-icon"></i>
@@ -400,16 +476,30 @@ function renderCamaras(camaras) {
         camList.appendChild(item);
     });
 
-    document.querySelectorAll('.cam-item-check').forEach(chk => {
+    camList.querySelectorAll('.cam-item-check').forEach(chk => {
         chk.addEventListener('change', actualizarConteoCamaras);
     });
 }
 
-function resetCamaras() {
-    camarasActuales = [];
-    camList.innerHTML = '';
+function resetCamarasBloque(bloque) {
+    const camList = bloque.querySelector('.cam-list');
+    const camToolbar = bloque.querySelector('.cam-toolbar');
+    camList.innerHTML = `
+        <div class="cam-list-empty">
+            <i class="bi bi-camera-video-off"></i>
+            <p>Selecciona una planta para ver sus cámaras</p>
+        </div>`;
     camToolbar.classList.add('d-none');
     actualizarConteoCamaras();
+}
+
+function renumerarBloques() {
+    document.querySelectorAll('.planta-bloque').forEach((b, idx) => {
+        b.querySelector('.planta-bloque-num').textContent = idx + 1;
+        const btnQ = b.querySelector('.btn-quitar-planta');
+        if (idx === 0) btnQ.classList.add('d-none');
+        else btnQ.classList.remove('d-none');
+    });
 }
 
 function actualizarConteoCamaras() {
@@ -417,26 +507,22 @@ function actualizarConteoCamaras() {
     camCounterValue.textContent = checked;
     document.getElementById('sum-cams').textContent = checked;
     camCounter.classList.toggle('cam-counter-active', checked > 0);
+    actualizarResumen();
 }
 
-btnSelectAll.addEventListener('click', () => {
-    document.querySelectorAll('.cam-item:not(.d-none) .cam-item-check').forEach(c => c.checked = true);
-    actualizarConteoCamaras();
-});
-btnDeselectAll.addEventListener('click', () => {
-    document.querySelectorAll('.cam-item-check').forEach(c => c.checked = false);
-    actualizarConteoCamaras();
-});
+function actualizarPlantaPrincipal() {
+    const primerSelect = document.querySelector('.sel-planta');
+    if (primerSelect && primerSelect.value) {
+        plantaInputOriginal.value = primerSelect.value;
+        const primerUbi = document.querySelector('.sel-ubicacion');
+        if (primerUbi) ubicacionInputOriginal.value = primerUbi.value;
+    }
+}
 
-camSearch.addEventListener('input', function() {
-    const q = this.value.toLowerCase();
-    document.querySelectorAll('.cam-item').forEach(item => {
-        const match = item.dataset.search.includes(q);
-        item.classList.toggle('d-none', !match);
-    });
-});
+btnAgregarPlanta.addEventListener('click', crearBloquePlanta);
 
-// =============== CATEGORIAS (cards) ===============
+crearBloquePlanta();
+
 const catCards = document.querySelectorAll('.cat-card');
 const categoriaInput = document.getElementById('id_categoria');
 const subcategoriaWrap = document.getElementById('subcategoria-wrap');
@@ -464,7 +550,6 @@ catCards.forEach(card => {
 
 subcategoriaSel.addEventListener('change', actualizarResumen);
 
-// =============== RESUMEN EN VIVO ===============
 const fechaInput = document.querySelector('input[name="fecha"]');
 const horaFallaInput = document.querySelector('input[name="hora_falla"]');
 const horaRestInput = document.querySelector('input[name="hora_restablecimiento"]');
@@ -493,16 +578,18 @@ function actualizarResumen() {
     } else {
         setSummary('sum-fecha', '—', true);
     }
-    if (ubicacionSel.value) {
-        setSummary('sum-ubicacion', ubicacionSel.options[ubicacionSel.selectedIndex].text);
+
+    const plantasSel = Array.from(document.querySelectorAll('.sel-planta'))
+        .filter(s => s.value)
+        .map(s => s.options[s.selectedIndex].text);
+    if (plantasSel.length === 0) {
+        setSummary('sum-plantas', '—', true);
+    } else if (plantasSel.length === 1) {
+        setSummary('sum-plantas', plantasSel[0]);
     } else {
-        setSummary('sum-ubicacion', '—', true);
+        setSummary('sum-plantas', plantasSel.length + ' plantas: ' + plantasSel.join(', '));
     }
-    if (plantaSel.value) {
-        setSummary('sum-planta', plantaSel.options[plantaSel.selectedIndex].text);
-    } else {
-        setSummary('sum-planta', '—', true);
-    }
+
     if (categoriaInput.value) {
         const card = document.querySelector(`.cat-card[data-cat="${categoriaInput.value}"]`);
         const nombre = card ? card.querySelector('.cat-card-name').textContent : categoriaInput.value;
@@ -545,5 +632,14 @@ function actualizarResumen() {
 }
 
 document.addEventListener('DOMContentLoaded', actualizarResumen);
+
+document.getElementById('novedadForm').addEventListener('submit', function(e) {
+    actualizarPlantaPrincipal();
+    const totalCams = document.querySelectorAll('.cam-item-check:checked').length;
+    if (totalCams === 0) {
+        e.preventDefault();
+        alert('Debes seleccionar al menos una cámara antes de registrar la novedad.');
+    }
+});
 </script>
 {% endblock %}
