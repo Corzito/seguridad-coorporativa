@@ -666,6 +666,58 @@ def novedad_detalle(request, pk):
             else:
                 messages.warning(request, "Esta novedad ya estaba resuelta.")
             return redirect('novedad_detalle', pk=novedad.pk)
+        elif accion == 'restablecer_parcial':
+            from Coorporativa.models import NovedadCamara
+            from datetime import datetime
+            hora_str = request.POST.get('hora_restablecimiento', '').strip()
+            camaras_ids = request.POST.getlist('camaras_restablecidas')
+            if not hora_str:
+                messages.error(request, "Debes especificar la hora de restablecimiento.")
+                return redirect('novedad_detalle', pk=novedad.pk)
+            if not camaras_ids:
+                messages.error(request, "Debes seleccionar al menos una camara.")
+                return redirect('novedad_detalle', pk=novedad.pk)
+            try:
+                hora_obj = datetime.strptime(hora_str, '%H:%M').time()
+            except ValueError:
+                messages.error(request, "Formato de hora invalido.")
+                return redirect('novedad_detalle', pk=novedad.pk)
+            ahora = timezone.localtime()
+            actualizadas = 0
+            for cam_id in camaras_ids:
+                nc = NovedadCamara.objects.filter(
+                    novedad=novedad,
+                    camara_id=cam_id,
+                    hora_restablecimiento__isnull=True
+                ).first()
+                if nc:
+                    nc.hora_restablecimiento = hora_obj
+                    nc.restablecida_por = request.user.username
+                    nc.fecha_restablecimiento = ahora
+                    nc.save()
+                    actualizadas += 1
+            # Si TODAS las camaras de la novedad ya estan restablecidas, cerrar la novedad
+            pendientes = NovedadCamara.objects.filter(
+                novedad=novedad,
+                hora_restablecimiento__isnull=True
+            ).count()
+            if pendientes == 0 and actualizadas > 0:
+                novedad.hora_restablecimiento = hora_obj
+                novedad.save()
+                registrar_auditoria(request, 'RESOLVER_NOVEDAD', f'Resolvio novedad #{novedad.id} (todas las camaras restablecidas)')
+                messages.success(
+                    request,
+                    f"Se restablecieron las ultimas {actualizadas} camaras. Novedad #{novedad.id:04d} CERRADA."
+                )
+            elif actualizadas > 0:
+                registrar_auditoria(request, 'OTRO', f'Restablecio {actualizadas} camaras de novedad #{novedad.id}')
+                messages.success(
+                    request,
+                    f"Se restablecieron {actualizadas} camaras. Quedan {pendientes} pendientes."
+                )
+            else:
+                messages.warning(request, "No se pudo restablecer ninguna camara (quizas ya estaban marcadas).")
+            return redirect('novedad_detalle', pk=novedad.pk)
 
         elif accion == 'reabrir':
             if not novedad.esta_activa:
@@ -709,9 +761,21 @@ def novedad_detalle(request, pk):
     if novedad.esta_activa:
         tiempo_actual = _calcular_tiempo_caida(novedad)
 
+    # Cargar cada camara con su estado individual (restablecida o caida)
+    from Coorporativa.models import NovedadCamara
+    camaras_con_estado = NovedadCamara.objects.filter(
+        novedad=novedad
+    ).select_related('camara__planta__ubicacion').order_by('camara__planta__nombre', 'camara__id')
+    total_camaras = camaras_con_estado.count()
+    camaras_restablecidas = camaras_con_estado.exclude(hora_restablecimiento__isnull=True).count()
+    camaras_pendientes = total_camaras - camaras_restablecidas
     contexto = {
         'novedad': novedad,
         'tiempo_actual': tiempo_actual,
+        'camaras_con_estado': camaras_con_estado,
+        'total_camaras': total_camaras,
+        'camaras_restablecidas': camaras_restablecidas,
+        'camaras_pendientes': camaras_pendientes,
     }
     return render(request, 'novedad_detalle.html', contexto)
 

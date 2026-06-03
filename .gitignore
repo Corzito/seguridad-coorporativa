@@ -7,3 +7,4 @@ staticfiles/
 venv/ 
 .vscode/
 respaldo_render.json 
+respaldo_neon_antes_cambio.json 

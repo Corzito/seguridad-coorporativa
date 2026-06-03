@@ -183,6 +183,7 @@ class Novedad(models.Model):
         related_name='novedades',
         verbose_name="Camaras afectadas",
         blank=True,
+        through='NovedadCamara',
         help_text="Una o varias camaras afectadas por esta novedad"
     )
 
@@ -518,3 +519,43 @@ class ObservacionNovedad(models.Model):
 
     def __str__(self):
         return f"Obs #{self.id} - Novedad #{self.novedad_id}"
+    
+    # ============================================================
+# RELACION NOVEDAD <-> CAMARA con estado individual
+# ============================================================
+class NovedadCamara(models.Model):
+    novedad = models.ForeignKey(
+        'Novedad',
+        on_delete=models.CASCADE,
+        related_name='camaras_estado'
+    )
+    camara = models.ForeignKey(
+        'Camara',
+        on_delete=models.CASCADE,
+        related_name='novedades_estado'
+    )
+    hora_restablecimiento = models.TimeField(
+        blank=True,
+        null=True,
+        verbose_name="Hora de restablecimiento de esta camara",
+        help_text="Vacio = aun caida"
+    )
+    restablecida_por = models.CharField(
+        max_length=150,
+        blank=True,
+        verbose_name="Restablecida por"
+    )
+    fecha_restablecimiento = models.DateTimeField(
+        blank=True,
+        null=True,
+        verbose_name="Fecha y hora de marcado como restablecida"
+    )
+
+    class Meta:
+        verbose_name = "Camara en novedad"
+        verbose_name_plural = "Camaras en novedades"
+        unique_together = ['novedad', 'camara']
+
+    def __str__(self):
+        estado = "Restablecida" if self.hora_restablecimiento else "Caida"
+        return f"Novedad #{self.novedad_id} - Camara #{self.camara_id} ({estado})"

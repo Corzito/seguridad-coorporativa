@@ -73,7 +73,7 @@ class NovedadAdmin(admin.ModelAdmin):
     search_fields = ('camaras__nombre', 'camaras__canal', 'planta__nombre', 'reportado_por', 'observaciones')
     ordering = ('-fecha', '-hora_falla')
     date_hierarchy = 'fecha'
-    filter_horizontal = ['camaras']
+    # filter_horizontal = ['camaras']
     autocomplete_fields = ['planta']
     readonly_fields = ('duracion', 'fecha_creacion', 'fecha_actualizacion')
 
