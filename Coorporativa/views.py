@@ -264,24 +264,32 @@ def novedad_nueva(request):
                 novedad.reportado_por = request.user.username
             novedad.save()
 
-            # Guardamos las camaras M2M manualmente (validando que pertenezcan a la planta)
+            # Guardamos las camaras (acepta multi-planta)
             camaras_validas = Camara.objects.filter(
                 id__in=camaras_ids,
-                planta=novedad.planta,
                 activo=True
             )
             novedad.creado_por_rol = 'ADMIN' if request.user.perfil.es_admin else 'OPERADOR'
             novedad.save()
 
-            novedad.camaras.set(camaras_validas)
-            registrar_auditoria(request, 'CREAR_NOVEDAD', f'Novedad #{novedad.id} en {novedad.planta.nombre if novedad.planta else "?"} ({novedad.camaras.count()} camaras)')
+            # Crear los NovedadCamara para cada camara (estado inicial: caida)
+            from Coorporativa.models import NovedadCamara
+            NovedadCamara.objects.filter(novedad=novedad).delete()
+            for cam in camaras_validas:
+                NovedadCamara.objects.create(novedad=novedad, camara=cam)
 
-            num_cam = novedad.camaras.count()
-            planta_nombre = novedad.planta.nombre if novedad.planta else "—"
-            messages.success(
-                request,
-                f"Novedad registrada correctamente. Afecto {num_cam} camara{'s' if num_cam != 1 else ''} en {planta_nombre}."
-            )
+            # Plantas afectadas (unicas)
+            plantas_afectadas = set(cam.planta.nombre for cam in camaras_validas if cam.planta)
+            num_plantas = len(plantas_afectadas)
+            num_cam = camaras_validas.count()
+
+            registrar_auditoria(request, 'CREAR_NOVEDAD', f'Novedad #{novedad.id} ({num_cam} camaras en {num_plantas} planta(s))')
+
+            if num_plantas <= 1:
+                planta_txt = novedad.planta.nombre if novedad.planta else "—"
+                messages.success(request, f"Novedad registrada. Afecto {num_cam} camara{'s' if num_cam != 1 else ''} en {planta_txt}.")
+            else:
+                messages.success(request, f"Novedad registrada. Afecto {num_cam} camaras en {num_plantas} plantas: {', '.join(plantas_afectadas)}.")
             return redirect('home')
         else:
             if not camaras_ids:
@@ -844,9 +852,13 @@ def camaras_fuera_servicio(request):
     filtro_categoria = request.GET.get('categoria', '')
     filtro_busqueda = request.GET.get('q', '').strip()
 
-    # Camaras activas que estan en alguna novedad sin restablecer
-    novedades_activas = Novedad.objects.filter(hora_restablecimiento__isnull=True)
-    camaras_caidas_ids = set(novedades_activas.values_list('camaras__id', flat=True).distinct())
+    # Camaras que estan REALMENTE caidas (NovedadCamara con hora_restablecimiento vacio)
+    from Coorporativa.models import NovedadCamara
+    camaras_caidas_ids = set(
+        NovedadCamara.objects.filter(
+            hora_restablecimiento__isnull=True
+        ).values_list('camara_id', flat=True).distinct()
+    )
     camaras_caidas_ids.discard(None)
 
     qs = Camara.objects.filter(
@@ -871,13 +883,17 @@ def camaras_fuera_servicio(request):
     # Enriquecer cada camara con info de su novedad activa
     camaras_lista = []
     for cam in qs:
-        # Buscar la novedad activa mas antigua de esta camara
-        nov = (
-            cam.novedades
-            .filter(hora_restablecimiento__isnull=True)
-            .order_by('fecha', 'hora_falla')
+       # Buscar la novedad activa donde ESTA camara sigue caida
+        nc = (
+            NovedadCamara.objects.filter(
+                camara=cam,
+                hora_restablecimiento__isnull=True
+            )
+            .select_related('novedad')
+            .order_by('novedad__fecha', 'novedad__hora_falla')
             .first()
         )
+        nov = nc.novedad if nc else None
         if nov and filtro_categoria and nov.categoria != filtro_categoria:
             continue
         if nov:
