@@ -408,6 +408,33 @@ def novedad_pdf(request, pk):
     gris_label = colors.HexColor('#64748B')
     gris_borde = colors.HexColor('#E2E8F0')
     blanco = colors.white
+    def pintar_header_empresa():
+        """Dibuja el header de empresa en la pagina actual. Devuelve la y donde puede empezar el contenido."""
+        p.setFillColor(azul_oscuro)
+        p.rect(0, height - 3.2*cm, width, 3.2*cm, fill=1, stroke=0)
+        p.setFillColor(azul_corp)
+        p.roundRect(2*cm, height - 2.6*cm, 1.4*cm, 1.4*cm, 4, fill=1, stroke=0)
+        p.setFillColor(blanco)
+        p.setFont("Helvetica-Bold", 14)
+        p.drawCentredString(2.7*cm, height - 1.95*cm, "SC")
+        p.setFillColor(blanco)
+        p.setFont("Helvetica-Bold", 16)
+        p.drawString(4*cm, height - 1.7*cm, "SEGURIDAD CORPORATIVA")
+        p.setFont("Helvetica", 10)
+        p.setFillColor(colors.HexColor('#94A3B8'))
+        p.drawString(4*cm, height - 2.2*cm, "Reporte de Novedad - Sistema de Camaras")
+        p.setFont("Helvetica-Bold", 9)
+        p.setFillColor(colors.HexColor('#94A3B8'))
+        p.drawRightString(width - 2*cm, height - 1.7*cm, "REPORTE N")
+        p.setFont("Helvetica-Bold", 14)
+        p.setFillColor(blanco)
+        p.drawRightString(width - 2*cm, height - 2.2*cm, f"#{novedad.id:06d}")
+        return height - 4.2*cm
+
+    def nueva_pagina():
+        """Crea una pagina nueva con el header de empresa. Devuelve la nueva y."""
+        p.showPage()
+        return pintar_header_empresa()
 
     p.setFillColor(azul_oscuro)
     p.rect(0, height - 3.2*cm, width, 3.2*cm, fill=1, stroke=0)
@@ -557,11 +584,20 @@ def novedad_pdf(request, pk):
 
         for idx, nc in enumerate(camaras_estado, start=1):
             cam = nc.camara
+         # SALTO DE PAGINA AUTOMATICO si no queda espacio
             if y < 4*cm:
-                p.setFont("Helvetica-Oblique", 8)
+                y = nueva_pagina()
+                # Reimprimir header de tabla en pagina nueva
+                p.setFillColor(colors.HexColor('#F1F5F9'))
+                p.rect(2*cm, y - 0.5*cm, width - 4*cm, 0.55*cm, fill=1, stroke=0)
+                p.setFont("Helvetica-Bold", 8)
                 p.setFillColor(gris_label)
-                p.drawString(2*cm, y, f"... y {len(camaras_estado) - idx + 1} camaras mas (continuar en sistema)")
-                break
+                p.drawString(2.2*cm, y - 0.32*cm, "#")
+                p.drawString(3*cm, y - 0.32*cm, "CANAL")
+                p.drawString(6.5*cm, y - 0.32*cm, "NOMBRE / UBICACION FISICA")
+                p.drawString(14*cm, y - 0.32*cm, "ESTADO")
+                p.drawString(17*cm, y - 0.32*cm, "HORA REST.")
+                y -= 0.85*cm
             if idx % 2 == 0:
                 p.setFillColor(colors.HexColor('#FAFBFC'))
                 p.rect(2*cm, y - 0.18*cm, width - 4*cm, 0.55*cm, fill=1, stroke=0)
@@ -615,7 +651,13 @@ def novedad_pdf(request, pk):
             y -= 0.2*cm
         for obs in obs_historial:
             if y < 3*cm:
-                break
+                y = nueva_pagina()
+                p.setFillColor(azul_corp)
+                p.setFont("Helvetica-Bold", 11)
+                p.drawString(2*cm, y, "HISTORIAL DE OBSERVACIONES (continuacion)")
+                y -= 0.15*cm
+                p.line(2*cm, y, width - 2*cm, y)
+                y -= 0.6*cm
             p.setFont("Helvetica-Bold", 8)
             p.setFillColor(colors.HexColor("#1E40AF"))
             p.drawString(2*cm, y, "OBS AGREGADA: " + str(obs.autor or "-") + " - " + obs.fecha_hora.strftime("%d/%m/%Y %H:%M"))
