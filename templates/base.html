@@ -78,6 +78,13 @@
                             <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera de Servicio
                         </a>
                     </li>
+                    {% if user.perfil.puede_ver_admin %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard_admin' %}active{% endif %}" href="{% url 'dashboard_admin' %}">
+                            <i class="bi bi-graph-up-arrow me-1"></i>Panel Admin
+                        </a>
+                    </li>
+                    {% endif %}
                     {% if user.perfil.es_admin %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
@@ -104,7 +111,7 @@
                     <li class="nav-item dropdown d-flex align-items-center" style="position: relative;">
                         <button class="noti-bell" type="button" id="notiBell" onclick="toggleNotiPanel(event)">
                             <i class="bi bi-bell-fill"></i>
-                           {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
+                            {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
                                 <span class="noti-bell-count">{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
                             {% endif %}
                         </button>
@@ -152,7 +159,8 @@
                                     </div>
                                 </a>
                                 {% endfor %}
-                            {% else %}
+                            {% endif %}
+                            {% if not novedades_pendientes and not mant_proximos %}
                                 <div class="noti-empty">
                                     <i class="bi bi-check2-circle"></i>
                                     Sin notificaciones pendientes
@@ -165,38 +173,33 @@
                     </li>
                     {% endif %}
                     <li class="nav-item dropdown">
-                       <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                        <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1"></i>
                             <span>{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}</span>
                             {% if user.perfil.es_admin %}
-    <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
-{% elif user.perfil.es_consultor %}
-    <span class="badge-role badge-role-consultor"><i class="bi bi-eye-fill me-1"></i>Consultor</span>
-{% else %}
-    <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
-{% endif %}
+                                <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
+                            {% elif user.perfil.es_consultor %}
+                                <span class="badge-role badge-role-consultor"><i class="bi bi-eye-fill me-1"></i>Consultor</span>
+                            {% else %}
+                                <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
+                            {% endif %}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-lg">
+                            {% if user.is_staff %}
                             <li>
-                                {% if user.perfil.puede_ver_admin %}
-                            <li class="nav-item">
-                                <a class="nav-link nav-link-admin" href="{% url 'dashboard_admin' %}">
-                                    <i class="bi bi-graph-up-arrow me-1"></i>Panel Admin
+                                <a class="dropdown-item" href="/admin/">
+                                    <i class="bi bi-sliders me-2"></i>Panel Django Admin
                                 </a>
                             </li>
                             {% endif %}
-                                <a class="dropdown-item" href="/admin/">
-                                    <i class="bi bi-sliders me-2"></i>Panel Admin
-                                </a>
-                            </li>
                             {% if user.perfil.es_admin %}
                             <li>
                                 <a class="dropdown-item" href="{% url 'usuarios_lista' %}">
                                     <i class="bi bi-people-fill me-2"></i>Gestionar usuarios
                                 </a>
                             </li>
-                            {% endif %}
                             <li><hr class="dropdown-divider"></li>
+                            {% endif %}
                             <li>
                                 <form method="post" action="{% url 'logout' %}" class="m-0">
                                     {% csrf_token %}
@@ -243,25 +246,27 @@
                 {% endfor %}
                 </div>
             {% endif %}
-{% if mant_proximos_count > 0 %}
-    <div class="container py-2">
-        {% for m in mant_proximos %}
-        <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-            <div>
-                <i class="bi bi-tools me-2"></i>
-                {% if m.esta_vencido %}
-                    <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} dias)
-                {% else %}
-                    <strong>Mantenimiento proximo</strong> en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
-                {% endif %}
-                — {{ m.objetivo_texto }}
-                <small class="text-app-mute">({{ m.fecha_mantenimiento|date:"d/m/Y" }})</small>
+
+            {% if mant_proximos_count > 0 %}
+            <div class="container py-2">
+                {% for m in mant_proximos %}
+                <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    <div>
+                        <i class="bi bi-tools me-2"></i>
+                        {% if m.esta_vencido %}
+                            <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} dias)
+                        {% else %}
+                            <strong>Mantenimiento proximo</strong> en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                        {% endif %}
+                        — {{ m.objetivo_texto }}
+                        <small class="text-app-mute">({{ m.fecha_mantenimiento|date:"d/m/Y" }})</small>
+                    </div>
+                    <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
+                </div>
+                {% endfor %}
             </div>
-            <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
+            {% endif %}
+
             {% block content %}{% endblock %}
         </div>
 
@@ -290,23 +295,22 @@
                 }, 4000);
             });
         });
+
+        function toggleNotiPanel(e) {
+            e.stopPropagation();
+            const panel = document.getElementById('notiPanel');
+            if (panel) panel.classList.toggle('show');
+        }
+        // Cerrar al hacer clic afuera
+        document.addEventListener('click', function(e) {
+            const panel = document.getElementById('notiPanel');
+            const bell = document.getElementById('notiBell');
+            if (panel && bell && !panel.contains(e.target) && !bell.contains(e.target)) {
+                panel.classList.remove('show');
+            }
+        });
     </script>
 
     {% block extra_js %}{% endblock %}
-    <script>
-function toggleNotiPanel(e) {
-    e.stopPropagation();
-    const panel = document.getElementById('notiPanel');
-    if (panel) panel.classList.toggle('show');
-}
-// Cerrar al hacer clic afuera
-document.addEventListener('click', function(e) {
-    const panel = document.getElementById('notiPanel');
-    const bell = document.getElementById('notiBell');
-    if (panel && bell && !panel.contains(e.target) && !bell.contains(e.target)) {
-        panel.classList.remove('show');
-    }
-});
-</script>
 </body>
 </html>
