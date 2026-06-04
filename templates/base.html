@@ -78,13 +78,7 @@
                             <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera de Servicio
                         </a>
                     </li>
-                    {% if user.perfil.puede_ver_admin %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard_admin' %}active{% endif %}" href="{% url 'dashboard_admin' %}">
-                            <i class="bi bi-graph-up-arrow me-1"></i>Panel Admin
-                        </a>
-                    </li>
-                    {% endif %}
+                    
                     {% if user.perfil.es_admin %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
