@@ -754,11 +754,11 @@ def novedad_detalle(request, pk):
             except ValueError:
                 messages.error(request, "Formato de hora invalido.")
                 return redirect('novedad_detalle', pk=novedad.pk)
-                # Guardar categoria y subcategoria en la novedad
-                novedad.categoria = categoria_modal
-                novedad.subcategoria = subcategoria_modal
-                novedad.save(update_fields=['categoria', 'subcategoria'])
-                ahora = timezone.localtime()
+            # Guardar categoria y subcategoria en la novedad
+            novedad.categoria = categoria_modal
+            novedad.subcategoria = subcategoria_modal
+            novedad.save(update_fields=['categoria', 'subcategoria'])
+            ahora = timezone.localtime()
             actualizadas = 0
             for cam_id in camaras_ids:
                 nc = NovedadCamara.objects.filter(
