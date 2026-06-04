@@ -283,9 +283,9 @@
                         </label>
                         <select name="categoria" id="modal_categoria" class="form-select" required>
                             <option value="">Selecciona la categoría...</option>
-                            <option value="ENERGIA">⚡ Energía</option>
-                            <option value="INTERNET">📶 Internet</option>
-                            <option value="SISTEMAS">💻 Sistemas</option>
+                            <option value="ENERGIA">Energía</option>
+                            <option value="INTERNET">Internet</option>
+                            <option value="SISTEMAS">Sistemas</option>
                         </select>
                     </div>
                     <div class="mb-3">
@@ -404,25 +404,25 @@
 </div>
 
 <script>
-    // Subcategorias dinamicas en modal restablecer
-    const SUBS_MODAL = {
+  const SUBS_MODAL = {
         'ENERGIA': [
-            ['EBSA_ENEL_RAYOS', 'EBSA/ENEL/Clima (apagón externo)'],
-            ['CORTO_PLANTA', 'Corto en la planta'],
-            ['UPS_BATERIA', 'Falla UPS/batería'],
-            ['OTRO_ENERGIA', 'Otro - Energía']
+            ['ENERGIA_APAGON', 'Apagón / Corte de energía'],
+            ['ENERGIA_EBSA_ENEL', 'Falla por mantenimiento de empresa de energía (EBSA/ENEL)'],
+            ['ENERGIA_COMPANIA', 'Falla por mantenimiento de personal de la compañía'],
+            ['ENERGIA_CLIMA', 'Factor climático'],
+            ['ENERGIA_DESCONOCIDO', 'Factor desconocido']
         ],
         'INTERNET': [
-            ['CONTRATISTA_INTERNET', 'Contratista de internet'],
-            ['ROUTER_SWITCH', 'Router/switch'],
-            ['FIBRA_CABLE', 'Fibra/cable cortado'],
-            ['OTRO_INTERNET', 'Otro - Internet']
+            ['INTERNET_CONTRATISTA', 'Falla por mantenimiento o novedad con el contratista'],
+            ['INTERNET_TERCEROS', 'Falla por daños ocasionados por terceros'],
+            ['INTERNET_CLIMA', 'Equipos que presentan daño por factor climático'],
+            ['INTERNET_DESCONOCIDO', 'Factor desconocido']
         ],
         'SISTEMAS': [
-            ['HARDWARE_CAMARA', 'Hardware de cámara'],
-            ['FIRMWARE', 'Firmware/software'],
-            ['DVR_NVR', 'DVR/NVR'],
-            ['OTRO_SISTEMAS', 'Otro - Sistemas']
+            ['SISTEMAS_MTTO_HW', 'Mantenimiento preventivo/correctivo de hardware - firmware'],
+            ['SISTEMAS_SOBRETENSION', 'Bloqueo de equipos por sobre tensión'],
+            ['SISTEMAS_TERCEROS', 'Falla por daños ocasionados por terceros'],
+            ['SISTEMAS_TIEMPO_USO', 'Equipos que presentan daño por tiempo de uso o requieren mantenimiento']
         ]
     };
     const selCatModal = document.getElementById('modal_categoria');
