@@ -277,6 +277,25 @@
                         </label>
                         <input type="time" name="hora_restablecimiento" class="form-control" required>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">
+                            <i class="bi bi-tag-fill me-1"></i>Categoría de la falla <span class="text-danger">*</span>
+                        </label>
+                        <select name="categoria" id="modal_categoria" class="form-select" required>
+                            <option value="">Selecciona la categoría...</option>
+                            <option value="ENERGIA">⚡ Energía</option>
+                            <option value="INTERNET">📶 Internet</option>
+                            <option value="SISTEMAS">💻 Sistemas</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">
+                            <i class="bi bi-list-check me-1"></i>Subcategoría específica <span class="text-danger">*</span>
+                        </label>
+                        <select name="subcategoria" id="modal_subcategoria" class="form-select" required disabled>
+                            <option value="">Primero selecciona una categoría</option>
+                        </select>
+                    </div>
                     <div class="mb-2">
                         <label class="form-label-sm mb-2">
                             <i class="bi bi-camera-video me-1"></i>Selecciona las cámaras que se restablecieron:
@@ -385,6 +404,49 @@
 </div>
 
 <script>
+    // Subcategorias dinamicas en modal restablecer
+    const SUBS_MODAL = {
+        'ENERGIA': [
+            ['EBSA_ENEL_RAYOS', 'EBSA/ENEL/Clima (apagón externo)'],
+            ['CORTO_PLANTA', 'Corto en la planta'],
+            ['UPS_BATERIA', 'Falla UPS/batería'],
+            ['OTRO_ENERGIA', 'Otro - Energía']
+        ],
+        'INTERNET': [
+            ['CONTRATISTA_INTERNET', 'Contratista de internet'],
+            ['ROUTER_SWITCH', 'Router/switch'],
+            ['FIBRA_CABLE', 'Fibra/cable cortado'],
+            ['OTRO_INTERNET', 'Otro - Internet']
+        ],
+        'SISTEMAS': [
+            ['HARDWARE_CAMARA', 'Hardware de cámara'],
+            ['FIRMWARE', 'Firmware/software'],
+            ['DVR_NVR', 'DVR/NVR'],
+            ['OTRO_SISTEMAS', 'Otro - Sistemas']
+        ]
+    };
+    const selCatModal = document.getElementById('modal_categoria');
+    const selSubModal = document.getElementById('modal_subcategoria');
+    if (selCatModal && selSubModal) {
+        selCatModal.addEventListener('change', function() {
+            const cat = this.value;
+            selSubModal.innerHTML = '';
+            if (!cat) {
+                selSubModal.innerHTML = '<option value="">Primero selecciona una categoría</option>';
+                selSubModal.disabled = true;
+                return;
+            }
+            const subs = SUBS_MODAL[cat] || [];
+            selSubModal.innerHTML = '<option value="">Selecciona subcategoría...</option>';
+            subs.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s[0];
+                opt.textContent = s[1];
+                selSubModal.appendChild(opt);
+            });
+            selSubModal.disabled = false;
+        });
+    }
 document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.btn-grupo-todas').forEach(function(b) {
         b.addEventListener('click', function() {

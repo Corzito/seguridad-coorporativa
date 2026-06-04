@@ -738,18 +738,27 @@ def novedad_detalle(request, pk):
             from datetime import datetime
             hora_str = request.POST.get('hora_restablecimiento', '').strip()
             camaras_ids = request.POST.getlist('camaras_restablecidas')
+            categoria_modal = request.POST.get('categoria', '').strip()
+            subcategoria_modal = request.POST.get('subcategoria', '').strip()
             if not hora_str:
                 messages.error(request, "Debes especificar la hora de restablecimiento.")
                 return redirect('novedad_detalle', pk=novedad.pk)
             if not camaras_ids:
                 messages.error(request, "Debes seleccionar al menos una camara.")
                 return redirect('novedad_detalle', pk=novedad.pk)
+            if not categoria_modal or not subcategoria_modal:
+                messages.error(request, "Debes seleccionar la categoría y subcategoría de la falla.")
+                return redirect('novedad_detalle', pk=novedad.pk)
             try:
                 hora_obj = datetime.strptime(hora_str, '%H:%M').time()
             except ValueError:
                 messages.error(request, "Formato de hora invalido.")
                 return redirect('novedad_detalle', pk=novedad.pk)
-            ahora = timezone.localtime()
+                # Guardar categoria y subcategoria en la novedad
+                novedad.categoria = categoria_modal
+                novedad.subcategoria = subcategoria_modal
+                novedad.save(update_fields=['categoria', 'subcategoria'])
+                ahora = timezone.localtime()
             actualizadas = 0
             for cam_id in camaras_ids:
                 nc = NovedadCamara.objects.filter(
