@@ -187,18 +187,21 @@ class Novedad(models.Model):
         help_text="Una o varias camaras afectadas por esta novedad"
     )
 
-    # ===== Clasificacion =====
+   # ===== Clasificacion =====
     categoria = models.CharField(
         max_length=20,
         choices=CATEGORIA_CHOICES,
+        blank=True,
+        default='',
         verbose_name="Categoria de falla"
     )
     subcategoria = models.CharField(
         max_length=30,
         choices=SUBCATEGORIA_CHOICES,
+        blank=True,
+        default='',
         verbose_name="Subcategoria"
     )
-
     # ===== Tiempos =====
     fecha = models.DateField(
         default=timezone.now,
