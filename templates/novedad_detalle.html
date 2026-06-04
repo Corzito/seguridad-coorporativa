@@ -24,6 +24,7 @@
         </a>
     </div>
 </div>
+
 <!-- ============ AVISO SEGUNDO FALLO ============ -->
 {% if novedad.es_segundo_fallo %}
 <div class="alert alert-info d-flex align-items-center gap-2">
@@ -32,8 +33,9 @@
         <strong>Segundo fallo:</strong> esta novedad se reporto cuando la camara ya tenia otro fallo activo.
         Reportada por {{ novedad.reportado_por|default:"—" }}.
     </div>
- </div>
+</div>
 {% endif %}
+
 <!-- ============ BANNER DE ESTADO ============ -->
 {% if novedad.esta_activa %}
 <div class="status-banner status-banner-active">
@@ -91,11 +93,19 @@
                 </div>
                 <div class="detail-row">
                     <div class="detail-label"><i class="bi bi-geo-alt"></i> Ubicación</div>
-                    <div class="detail-value">{{ novedad.planta.ubicacion.nombre }}</div>
+                    <div class="detail-value">{{ novedad.planta.ubicacion.nombre|default:"—" }}</div>
                 </div>
                 <div class="detail-row">
-                    <div class="detail-label"><i class="bi bi-building"></i> Planta</div>
-                    <div class="detail-value">{{ novedad.planta.nombre }}</div>
+                    <div class="detail-label"><i class="bi bi-building"></i> Planta(s)</div>
+                    <div class="detail-value">
+                        {% if plantas_afectadas_nombres %}
+                            {% for nombre in plantas_afectadas_nombres %}
+                                <div>{{ nombre }}</div>
+                            {% endfor %}
+                        {% else %}
+                            {{ novedad.planta.nombre|default:"—" }}
+                        {% endif %}
+                    </div>
                 </div>
                 <div class="detail-row">
                     <div class="detail-label"><i class="bi bi-person-fill"></i> Reportado por</div>
@@ -160,7 +170,9 @@
     </div>
 </div>
 
-<div class="card-app-header">
+<!-- ============ CAMARAS AFECTADAS (AGRUPADAS POR PLANTA) ============ -->
+<div class="card-app mb-4">
+    <div class="card-app-header">
         <h2 class="card-app-title">
             <i class="bi bi-camera-video-fill me-2"></i>Cámaras afectadas
         </h2>
@@ -173,66 +185,66 @@
     </div>
     <div class="card-app-body p-0">
         {% if camaras_con_estado %}
-       {% for grupo in camaras_por_planta %}
-        <div class="px-3 pt-3">
-            <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-2" style="background:#f1f5f9;border-radius:6px;">
-                <strong style="color:#A01818;">
-                    <i class="bi bi-geo-alt-fill me-1"></i>{{ grupo.nombre }}
-                </strong>
-                <small class="text-app-mute">
-                    {{ grupo.camaras|length }} cámaras
-                    {% if grupo.pendientes > 0 %}
-                        · <span class="text-danger fw-bold">{{ grupo.pendientes }} pendientes</span>
-                    {% endif %}
-                </small>
+            {% for grupo in camaras_por_planta %}
+            <div class="px-3 pt-3">
+                <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-2" style="background:#f1f5f9;border-radius:6px;">
+                    <strong style="color:#A01818;">
+                        <i class="bi bi-geo-alt-fill me-1"></i>{{ grupo.nombre }}
+                    </strong>
+                    <small class="text-app-mute">
+                        {{ grupo.camaras|length }} cámaras
+                        {% if grupo.pendientes > 0 %}
+                            · <span class="text-danger fw-bold">{{ grupo.pendientes }} pendientes</span>
+                        {% endif %}
+                    </small>
+                </div>
             </div>
-        </div>
-        <div class="table-responsive mb-2">
-            <table class="table table-novedades mb-0">
-                <thead>
-                    <tr>
-                        <th style="width: 50px;">#</th>
-                        <th style="width: 120px;">Canal</th>
-                        <th>Nombre / Ubicación física</th>
-                        <th class="d-none d-md-table-cell" style="width: 140px;">Estado</th>
-                        <th class="d-none d-md-table-cell" style="width: 120px;">Hora rest.</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for nc in grupo.camaras %}
-                    <tr>
-                        <td><small class="text-app-mute">{{ forloop.counter }}</small></td>
-                        <td><span class="badge-canal">{{ nc.camara.canal|default:"—" }}</span></td>
-                        <td><strong>{{ nc.camara.nombre }}</strong></td>
-                        <td class="d-none d-md-table-cell">
-                            {% if nc.hora_restablecimiento %}
-                                <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Restablecida</span>
-                            {% else %}
-                                <span class="badge-soft-danger badge"><i class="bi bi-x-circle-fill me-1"></i>Caída</span>
-                            {% endif %}
-                        </td>
-                        <td class="d-none d-md-table-cell">
-                            {% if nc.hora_restablecimiento %}
-                                <small>{{ nc.hora_restablecimiento|time:"H:i" }}</small>
-                            {% else %}
-                                <small class="text-app-mute">—</small>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endfor %}
+            <div class="table-responsive mb-2">
+                <table class="table table-novedades mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th style="width: 120px;">Canal</th>
+                            <th>Nombre / Ubicación física</th>
+                            <th class="d-none d-md-table-cell" style="width: 140px;">Estado</th>
+                            <th class="d-none d-md-table-cell" style="width: 120px;">Hora rest.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for nc in grupo.camaras %}
+                        <tr>
+                            <td><small class="text-app-mute">{{ forloop.counter }}</small></td>
+                            <td><span class="badge-canal">{{ nc.camara.canal|default:"—" }}</span></td>
+                            <td><strong>{{ nc.camara.nombre }}</strong></td>
+                            <td class="d-none d-md-table-cell">
+                                {% if nc.hora_restablecimiento %}
+                                    <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Restablecida</span>
+                                {% else %}
+                                    <span class="badge-soft-danger badge"><i class="bi bi-x-circle-fill me-1"></i>Caída</span>
+                                {% endif %}
+                            </td>
+                            <td class="d-none d-md-table-cell">
+                                {% if nc.hora_restablecimiento %}
+                                    <small>{{ nc.hora_restablecimiento|time:"H:i" }}</small>
+                                {% else %}
+                                    <small class="text-app-mute">—</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
 
-        {% if camaras_pendientes > 0 and not request.user.perfil.solo_lectura %}
-        <div class="p-3 border-top">
-            <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalRestablecerParcial">
-                <i class="bi bi-check2-circle me-1"></i>
-                Restablecer cámaras pendientes ({{ camaras_pendientes }})
-            </button>
-        </div>
-        {% endif %}
+            {% if camaras_pendientes > 0 and not request.user.perfil.solo_lectura %}
+            <div class="p-3 border-top">
+                <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#modalRestablecerParcial">
+                    <i class="bi bi-check2-circle me-1"></i>
+                    Restablecer cámaras pendientes ({{ camaras_pendientes }})
+                </button>
+            </div>
+            {% endif %}
 
         {% else %}
         <div class="empty-state">
@@ -277,7 +289,8 @@
                                 <i class="bi bi-x-lg me-1"></i>Ninguna
                             </button>
                         </div>
-                      {% for grupo in camaras_por_planta %}
+
+                        {% for grupo in camaras_por_planta %}
                             {% if grupo.pendientes > 0 %}
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-1" style="background:#f1f5f9;border-radius:6px;">
@@ -309,7 +322,10 @@
                                 </div>
                             </div>
                             {% endif %}
-                       
+                        {% endfor %}
+
+                    </div>
+                </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-success">
@@ -329,7 +345,6 @@
     </div>
     <div class="card-app-body">
 
-        <!-- Observacion inicial (la del reporte, NO se edita) -->
         {% if novedad.observaciones %}
         <div class="obs-historial-item obs-inicial">
             <div class="obs-historial-head">
@@ -340,7 +355,6 @@
         </div>
         {% endif %}
 
-        <!-- Observaciones agregadas despues (historial) -->
         {% for obs in novedad.observaciones_historial.all %}
         <div class="obs-historial-item">
             <div class="obs-historial-head">
@@ -355,7 +369,6 @@
         <p class="text-app-mute mb-0"><i class="bi bi-info-circle me-1"></i>Esta novedad no tiene observaciones.</p>
         {% endif %}
 
-        <!-- Formulario para agregar (solo operador/admin, NO consultor) -->
         {% if not user.perfil.solo_lectura %}
         <form method="post" class="mt-3 pt-3 border-top">
             {% csrf_token %}
@@ -369,7 +382,8 @@
         {% endif %}
 
     </div>
- </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.btn-grupo-todas').forEach(function(b) {
@@ -390,4 +404,5 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+
 {% endblock %}
