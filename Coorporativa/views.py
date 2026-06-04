@@ -836,32 +836,36 @@ def novedad_detalle(request, pk):
     ).select_related('camara__planta__ubicacion').order_by('camara__planta__ubicacion__nombre', 'camara__planta__nombre', 'camara__id')
     total_camaras = camaras_con_estado.count()
     camaras_restablecidas = camaras_con_estado.exclude(hora_restablecimiento__isnull=True).count()
-    camaras_pendientes = total_camaras - camaras_restablecidas
-
-    # Agrupar por planta para mostrar en bloques
-    camaras_por_planta = OrderedDict()
+ # Agrupar por planta para mostrar en bloques
+    camaras_por_planta_dict = OrderedDict()
     for nc in camaras_con_estado:
-        planta = nc.camara.planta
+        try:
+            planta = nc.camara.planta if nc.camara else None
+        except Exception:
+            planta = None
         if planta is None:
-            key = ('sin-ubicacion', 'sin-planta', 0)
-            nombre = '— Sin planta —'
+            key = 'sin-planta'
+            nombre = 'Sin planta'
         else:
-            key = (planta.ubicacion.nombre if planta.ubicacion else 'Sin ubicacion', planta.nombre, planta.id)
-            nombre = f"{planta.ubicacion.nombre if planta.ubicacion else 'Sin ubi'} → {planta.nombre}"
-        if key not in camaras_por_planta:
-            camaras_por_planta[key] = {'nombre': nombre, 'camaras': [], 'pendientes': 0}
-        camaras_por_planta[key]['camaras'].append(nc)
+            try:
+                ubi_nombre = planta.ubicacion.nombre if planta.ubicacion else 'Sin ubicacion'
+            except Exception:
+                ubi_nombre = 'Sin ubicacion'
+            key = '%s-%s' % (ubi_nombre, planta.nombre)
+            nombre = '%s > %s' % (ubi_nombre, planta.nombre)
+        if key not in camaras_por_planta_dict:
+            camaras_por_planta_dict[key] = {'nombre': nombre, 'camaras': [], 'pendientes': 0}
+        camaras_por_planta_dict[key]['camaras'].append(nc)
         if not nc.hora_restablecimiento:
-            camaras_por_planta[key]['pendientes'] += 1
-
-    # Plantas afectadas (texto resumen)
-    plantas_afectadas_nombres = [grp['nombre'] for grp in camaras_por_planta.values()]
+            camaras_por_planta_dict[key]['pendientes'] += 1
+    camaras_por_planta = list(camaras_por_planta_dict.values())
+    plantas_afectadas_nombres = [grp['nombre'] for grp in camaras_por_planta]
 
     contexto = {
         'novedad': novedad,
         'tiempo_actual': tiempo_actual,
         'camaras_con_estado': camaras_con_estado,
-        'camaras_por_planta': camaras_por_planta.values(),
+        'camaras_por_planta': camaras_por_planta,
         'plantas_afectadas_nombres': plantas_afectadas_nombres,
         'total_camaras': total_camaras,
         'camaras_restablecidas': camaras_restablecidas,
