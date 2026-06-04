@@ -836,7 +836,9 @@ def novedad_detalle(request, pk):
     ).select_related('camara__planta__ubicacion').order_by('camara__planta__ubicacion__nombre', 'camara__planta__nombre', 'camara__id')
     total_camaras = camaras_con_estado.count()
     camaras_restablecidas = camaras_con_estado.exclude(hora_restablecimiento__isnull=True).count()
- # Agrupar por planta para mostrar en bloques
+    camaras_pendientes = total_camaras - camaras_restablecidas
+
+    # Agrupar por planta para mostrar en bloques
     camaras_por_planta_dict = OrderedDict()
     for nc in camaras_con_estado:
         try:
