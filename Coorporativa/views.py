@@ -926,27 +926,60 @@ def camaras_fuera_servicio(request):
 
     qs = qs.order_by('planta__ubicacion__nombre', 'planta__nombre', 'canal')
 
-    # Enriquecer cada camara con info de su novedad activa
-    camaras_lista = []
+ # Agrupar las camaras caidas POR NOVEDAD (una fila por novedad)
+    from collections import OrderedDict
+    novedades_dict = OrderedDict()
     for cam in qs:
-       # Buscar la novedad activa donde ESTA camara sigue caida
         nc = (
             NovedadCamara.objects.filter(
                 camara=cam,
                 hora_restablecimiento__isnull=True
             )
-            .select_related('novedad')
+            .select_related('novedad__planta__ubicacion')
             .order_by('novedad__fecha', 'novedad__hora_falla')
             .first()
         )
         nov = nc.novedad if nc else None
-        if nov and filtro_categoria and nov.categoria != filtro_categoria:
+        if not nov:
             continue
-        if nov:
+        if filtro_categoria and nov.categoria != filtro_categoria:
+            continue
+        if nov.id not in novedades_dict:
+            novedades_dict[nov.id] = {
+                'novedad': nov,
+                'camaras': [],
+                'plantas_set': set(),
+                'ubicaciones_set': set(),
+                'tiempo_caida': _calcular_tiempo_caida(nov),
+            }
+        novedades_dict[nov.id]['camaras'].append(cam)
+        if cam.planta:
+            if cam.planta.ubicacion:
+                novedades_dict[nov.id]['ubicaciones_set'].add(cam.planta.ubicacion.nombre)
+            novedades_dict[nov.id]['plantas_set'].add(
+                f"{cam.planta.ubicacion.nombre if cam.planta.ubicacion else 'Sin ubi'} > {cam.planta.nombre}"
+            )
+
+    # Convertir a lista para el template
+    novedades_lista = []
+    for nov_id, data in novedades_dict.items():
+        novedades_lista.append({
+            'novedad': data['novedad'],
+            'camaras': data['camaras'],
+            'total_camaras': len(data['camaras']),
+            'plantas_lista': sorted(data['plantas_set']),
+            'ubicaciones_lista': sorted(data['ubicaciones_set']),
+            'tiempo_caida': data['tiempo_caida'],
+        })
+
+    # Para compatibilidad con resto del template (estadisticas)
+    camaras_lista = []
+    for data in novedades_dict.values():
+        for cam in data['camaras']:
             camaras_lista.append({
                 'camara': cam,
-                'novedad': nov,
-                'tiempo_caida': _calcular_tiempo_caida(nov),
+                'novedad': data['novedad'],
+                'tiempo_caida': data['tiempo_caida'],
             })
 
     # Estadisticas
@@ -958,8 +991,9 @@ def camaras_fuera_servicio(request):
     # Por ubicacion
     por_ubicacion = {}
     for item in camaras_lista:
-        ubi = item['camara'].planta.ubicacion.nombre
-        por_ubicacion[ubi] = por_ubicacion.get(ubi, 0) + 1
+        if item['camara'].planta and item['camara'].planta.ubicacion:
+            ubi = item['camara'].planta.ubicacion.nombre
+            por_ubicacion[ubi] = por_ubicacion.get(ubi, 0) + 1
     top_ubicaciones = sorted(por_ubicacion.items(), key=lambda x: -x[1])[:5]
 
     # Para los selects
@@ -970,6 +1004,7 @@ def camaras_fuera_servicio(request):
 
     contexto = {
         'camaras_lista': camaras_lista,
+        'novedades_lista': novedades_lista,
         'total_caidas': total_caidas,
         'total_camaras': total_camaras,
         'total_operativas': total_operativas,

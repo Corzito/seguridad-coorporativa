@@ -150,14 +150,14 @@
         <small class="text-app-mute">{{ total_caidas }} resultado{{ total_caidas|pluralize:"s" }}</small>
     </div>
     <div class="card-app-body p-0">
-        {% if camaras_lista %}
+      {% if novedades_lista %}
         <div class="table-responsive">
             <table class="table table-novedades mb-0">
                 <thead>
                     <tr>
-                        <th>Canal</th>
-                        <th>Cámara / Ubicación fisica</th>
-                        <th class="d-none d-md-table-cell">Planta</th>
+                        <th>Novedad</th>
+                        <th>Cámaras afectadas</th>
+                        <th class="d-none d-md-table-cell">Planta(s)</th>
                         <th>Tipo falla</th>
                         <th>Tiempo caida</th>
                         <th>Reportada</th>
@@ -165,27 +165,44 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for item in camaras_lista %}
+                    {% for item in novedades_lista %}
                     <tr>
                         <td>
-                            <span class="badge-canal">{{ item.camara.canal }}</span>
+                            <span class="badge-canal">#{{ item.novedad.id|stringformat:"04d" }}</span>
                         </td>
                         <td>
-                            <div class="fw-semibold">{{ item.camara.nombre|truncatechars:50 }}</div>
+                            <div class="fw-semibold">
+                                <i class="bi bi-camera-video-fill me-1"></i>{{ item.total_camaras }} cámara{{ item.total_camaras|pluralize }}
+                            </div>
                             <small class="text-app-mute">
-                                <i class="bi bi-camera-fill me-1"></i>{{ item.camara.get_tipo_display }}
+                                {% for cam in item.camaras|slice:":3" %}
+                                    {{ cam.canal|default:"-" }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+                                {% if item.total_camaras > 3 %}
+                                    ... +{{ item.total_camaras|add:"-3" }} más
+                                {% endif %}
                             </small>
                         </td>
                         <td class="d-none d-md-table-cell">
                             <small>
-                                <strong>{{ item.camara.planta.ubicacion.nombre }}</strong><br>
-                                <span class="text-app-mute">{{ item.camara.planta.nombre|truncatechars:25 }}</span>
+                                {% if item.plantas_lista|length == 1 %}
+                                    {{ item.plantas_lista.0 }}
+                                {% else %}
+                                    <strong>{{ item.plantas_lista|length }} plantas:</strong>
+                                    {% for p in item.plantas_lista %}
+                                        <br><span class="text-app-mute">• {{ p }}</span>
+                                    {% endfor %}
+                                {% endif %}
                             </small>
                         </td>
                         <td>
-                            <span class="cat-pill cat-pill-{{ item.novedad.categoria|lower }}">
-                                {{ item.novedad.get_categoria_display }}
-                            </span>
+                            {% if item.novedad.categoria %}
+                                <span class="cat-pill cat-pill-{{ item.novedad.categoria|lower }}">
+                                    {{ item.novedad.get_categoria_display }}
+                                </span>
+                            {% else %}
+                                <span class="text-app-mute"><small>Por determinar</small></span>
+                            {% endif %}
                         </td>
                         <td>
                             <strong class="text-danger-app">
