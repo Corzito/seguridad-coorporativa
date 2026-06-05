@@ -631,15 +631,24 @@ function actualizarResumen() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', actualizarResumen);
-
 document.getElementById('novedadForm').addEventListener('submit', function(e) {
     actualizarPlantaPrincipal();
     const totalCams = document.querySelectorAll('.cam-item-check:checked').length;
     if (totalCams === 0) {
         e.preventDefault();
         alert('Debes seleccionar al menos una cámara antes de registrar la novedad.');
+        return;
+    }
+    // Bloquear el boton para evitar doble click
+    const btn = document.getElementById('submitBtn');
+    if (btn) {
+        if (btn.dataset.enviando === 'true') {
+            // Ya se esta enviando, bloquear este submit
+            e.preventDefault();
+            return;
+        }
+        btn.dataset.enviando = 'true';
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Registrando novedad...';
     }
 });
-</script>
-{% endblock %}
