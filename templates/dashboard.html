@@ -329,11 +329,22 @@
                                     </td>
                                     <td class="d-none d-md-table-cell">
                                         <small>
-                                            {% if n.planta %}
-                                                <strong>{{ n.planta.ubicacion.nombre }}</strong><br>
-                                                <span class="text-app-mute">{{ n.planta.nombre|truncatechars:25 }}</span>
+                                           {% regroup n.camaras_estado.all|dictsort:"camara.planta.id" by camara.planta as plantas_grupos %}
+                                            {% if plantas_grupos %}
+                                                {% for grp in plantas_grupos %}
+                                                    {% if grp.grouper %}
+                                                        <strong>{{ grp.grouper.ubicacion.nombre|default:"—" }}</strong><br>
+                                                        <span class="text-app-mute">{{ grp.grouper.nombre|truncatechars:25 }}</span>
+                                                        {% if not forloop.last %}<br>{% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
                                             {% else %}
-                                                <span class="text-app-mute">—</span>
+                                                {% if n.planta %}
+                                                    <strong>{{ n.planta.ubicacion.nombre }}</strong><br>
+                                                    <span class="text-app-mute">{{ n.planta.nombre|truncatechars:25 }}</span>
+                                                {% else %}
+                                                    <span class="text-app-mute">—</span>
+                                                {% endif %}
                                             {% endif %}
                                         </small>
                                     </td>
