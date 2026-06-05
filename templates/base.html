@@ -166,7 +166,7 @@
                         </div>
                     </li>
                     {% endif %}
-                    <li class="nav-item dropdown">
+                   <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1"></i>
                             <span>{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}</span>
@@ -179,6 +179,13 @@
                             {% endif %}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-lg">
+                            {% if user.perfil.puede_ver_admin %}
+                            <li>
+                                <a class="dropdown-item" href="{% url 'dashboard_admin' %}">
+                                    <i class="bi bi-graph-up-arrow me-2"></i>Panel Admin
+                                </a>
+                            </li>
+                            {% endif %}
                             {% if user.is_staff %}
                             <li>
                                 <a class="dropdown-item" href="/admin/">
@@ -192,8 +199,8 @@
                                     <i class="bi bi-people-fill me-2"></i>Gestionar usuarios
                                 </a>
                             </li>
-                            <li><hr class="dropdown-divider"></li>
                             {% endif %}
+                            <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="post" action="{% url 'logout' %}" class="m-0">
                                     {% csrf_token %}
