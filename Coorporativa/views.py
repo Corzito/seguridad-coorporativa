@@ -103,13 +103,13 @@ def home(request):
     hace_7_dias = hoy - timedelta(days=7)
     hace_30_dias = hoy - timedelta(days=30)
     hace_14_dias = hoy - timedelta(days=13)
-
     total_camaras = Camara.objects.filter(activo=True).count()
-
+    # Usar NovedadCamara (modelo nuevo) para saber el estado REAL de cada camara
+    from Coorporativa.models import NovedadCamara
     camaras_caidas_ids = (
-        Novedad.objects
+        NovedadCamara.objects
         .filter(hora_restablecimiento__isnull=True)
-        .values_list('camaras__id', flat=True)
+        .values_list('camara_id', flat=True)
         .distinct()
     )
     total_caidas = Camara.objects.filter(id__in=camaras_caidas_ids).count()
