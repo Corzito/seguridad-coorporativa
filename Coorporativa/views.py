@@ -1541,7 +1541,7 @@ def reporte_excel(request):
     cat_dict = dict(Novedad.CATEGORIA_CHOICES)
     fila = fila_header + 1
     for i, n in enumerate(novedades, start=1):
-        cam_estados = list(n.camaras_estado.select_related('camara').all().order_by('camara__canal'))
+        cam_estados = list(n.camaras_estado.select_related('camara__planta__ubicacion').all().order_by('camara__canal'))
         if not cam_estados:
             # Novedad sin camaras (raro pero por si acaso)
             valores = [
@@ -1569,8 +1569,8 @@ def reporte_excel(request):
                 valores = [
                     i,
                     n.fecha.strftime('%d/%m/%Y'),
-                    n.planta.ubicacion.nombre if n.planta else '-',
-                    n.planta.nombre if n.planta else '-',
+                    cam.planta.ubicacion.nombre if cam.planta and cam.planta.ubicacion_id else (n.planta.ubicacion.nombre if n.planta else '-'),
+                    cam.planta.nombre if cam.planta else (n.planta.nombre if n.planta else '-'),
                     cat_dict.get(n.categoria, n.categoria),
                     n.get_subcategoria_display() if hasattr(n, 'get_subcategoria_display') else (n.subcategoria or '-'),
                     cam.canal or '-',
@@ -1634,7 +1634,7 @@ def reporte_pdf(request):
     cat_dict = dict(Novedad.CATEGORIA_CHOICES)
     data = [['# Nov', 'Fecha', 'Ubicacion', 'Planta', 'Categoria', 'Canal', 'Camara', 'Falla', 'Rest.', 'Estado']]
     for i, n in enumerate(novedades, start=1):
-        cam_estados = list(n.camaras_estado.select_related('camara').all().order_by('camara__canal'))
+        cam_estados = list(n.camaras_estado.select_related('camara__planta__ubicacion').all().order_by('camara__canal'))
         if not cam_estados:
             data.append([
                 str(i),
@@ -1656,8 +1656,8 @@ def reporte_pdf(request):
                 data.append([
                     str(i),
                     n.fecha.strftime('%d/%m/%y'),
-                    Paragraph(n.planta.ubicacion.nombre if n.planta else '-', cell_style),
-                    Paragraph(n.planta.nombre if n.planta else '-', cell_style),
+                    Paragraph(cam.planta.ubicacion.nombre if cam.planta and cam.planta.ubicacion_id else (n.planta.ubicacion.nombre if n.planta else '-'), cell_style),
+                    Paragraph(cam.planta.nombre if cam.planta else (n.planta.nombre if n.planta else '-'), cell_style),
                     cat_dict.get(n.categoria, n.categoria),
                     cam.canal or '-',
                     Paragraph(cam.nombre, cell_style),
