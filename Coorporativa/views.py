@@ -1569,8 +1569,8 @@ def reporte_excel(request):
                 valores = [
                     i,
                     n.fecha.strftime('%d/%m/%Y'),
-                    n.planta.ubicacion.nombre if n.planta else '-',
-                    n.planta.nombre if n.planta else '-',
+                   cam.planta.ubicacion.nombre if cam.planta and cam.planta.ubicacion else (n.planta.ubicacion.nombre if n.planta else '-'),
+                    cam.planta.nombre if cam.planta else (n.planta.nombre if n.planta else '-'),
                     cat_dict.get(n.categoria, n.categoria),
                     n.get_subcategoria_display() if hasattr(n, 'get_subcategoria_display') else (n.subcategoria or '-'),
                     cam.canal or '-',
@@ -1656,8 +1656,8 @@ def reporte_pdf(request):
                 data.append([
                     str(i),
                     n.fecha.strftime('%d/%m/%y'),
-                    Paragraph(n.planta.ubicacion.nombre if n.planta else '-', cell_style),
-                    Paragraph(n.planta.nombre if n.planta else '-', cell_style),
+                    Paragraph(cam.planta.ubicacion.nombre if cam.planta and cam.planta.ubicacion else (n.planta.ubicacion.nombre if n.planta else '-'), cell_style),
+                    Paragraph(cam.planta.nombre if cam.planta else (n.planta.nombre if n.planta else '-'), cell_style),
                     cat_dict.get(n.categoria, n.categoria),
                     cam.canal or '-',
                     Paragraph(cam.nombre, cell_style),
