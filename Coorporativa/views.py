@@ -216,7 +216,7 @@ def home(request):
         Novedad.objects
         .select_related('planta__ubicacion')
         .prefetch_related('camaras')
-        .order_by('-fecha_creacion')[:10]
+        .order_by('-fecha', '-hora_falla', '-id')[:10]
     )
 
     contexto = {
@@ -936,7 +936,7 @@ def camaras_fuera_servicio(request):
                 hora_restablecimiento__isnull=True
             )
             .select_related('novedad__planta__ubicacion')
-            .order_by('novedad__fecha', 'novedad__hora_falla')
+            .order_by('-novedad__fecha', '-novedad__hora_falla')
             .first()
         )
         nov = nc.novedad if nc else None
