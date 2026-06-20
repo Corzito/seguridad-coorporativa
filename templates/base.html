@@ -186,7 +186,7 @@
                                 </a>
                             </li>
                             {% endif %}
-                            {% if user.is_staff %}
+                            {% if user.perfil.es_admin %}
                             <li>
                                 <a class="dropdown-item" href="/admin/">
                                     <i class="bi bi-sliders me-2"></i>Panel Django Admin
