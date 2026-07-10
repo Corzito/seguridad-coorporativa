@@ -75,10 +75,16 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'camaras_fuera_servicio' %}active{% endif %}" href="{% url 'camaras_fuera_servicio' %}">
-                            <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera de Servicio
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera / Servicio
                         </a>
                     </li>
-                    
+                    {% if not user.perfil.solo_lectura %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'grabacion_lista' or request.resolver_match.url_name == 'grabacion_detalle' or request.resolver_match.url_name == 'grabacion_iniciar' %}active{% endif %}" href="{% url 'grabacion_lista' %}">
+                            <i class="bi bi-record-circle-fill me-1"></i>Grabación
+                        </a>
+                    </li>
+                    {% endif %}
                     {% if user.perfil.es_admin %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">

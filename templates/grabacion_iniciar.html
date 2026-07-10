@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Iniciar Grabacion - {{ camara.nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-plus-circle-fill me-2 text-danger-app"></i>
+            Iniciar Registro de Grabacion
+        </h1>
+        <p class="text-app-mute mb-0">Nuevo registro para: <strong>{{ camara.nombre }}</strong></p>
+    </div>
+    <div>
+        <a href="{% url 'grabacion_detalle' camara.id %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Cancelar
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-app">
+            <div class="card-app-header">
+                <h2 class="card-app-title">
+                    <i class="bi bi-camera-video-fill me-2"></i>Datos del Registro
+                </h2>
+            </div>
+            <div class="card-app-body">
+                <!-- Info de la camara -->
+                <div class="alert alert-info mb-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong><i class="bi bi-camera-video-fill me-1"></i>Camara:</strong> {{ camara.nombre }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong><i class="bi bi-hash me-1"></i>Canal:</strong> {{ camara.canal|default:"-" }}
+                        </div>
+                        <div class="col-md-6 mt-2">
+                            <strong><i class="bi bi-geo-alt me-1"></i>Ubicacion:</strong> {{ camara.planta.ubicacion.nombre|default:"-" }}
+                        </div>
+                        <div class="col-md-6 mt-2">
+                            <strong><i class="bi bi-building me-1"></i>Planta:</strong> {{ camara.planta.nombre|default:"-" }}
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'grabacion_iniciar' camara.id %}" id="formGrabacion">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label"><i class="bi bi-calendar-event me-1"></i>Fecha de inicio de grabacion <span class="text-danger">*</span></label>
+                        <input type="date" name="fecha_inicio" class="form-control" required value="{% now 'Y-m-d' %}">
+                        <small class="text-app-mute">Fecha desde la que empezo a grabar la camara.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><i class="bi bi-person-fill me-1"></i>Registrado por</label>
+                        <input type="text" class="form-control bg-light" readonly value="{% if user.first_name %}{{ user.first_name }} {{ user.last_name }}{% else %}{{ user.username }}{% endif %}">
+                        <small class="text-app-mute">Este campo se llena automaticamente y no se puede editar.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><i class="bi bi-chat-text me-1"></i>Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="4" placeholder="Ejemplo: Se instalo disco nuevo, configuracion revisada..."></textarea>
+                        <small class="text-app-mute">Notas adicionales sobre el inicio de este registro (opcional).</small>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        Una vez guardado, el nombre del usuario <strong>NO se puede editar</strong>. El registro quedara guardado permanentemente en el sistema.
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'grabacion_detalle' camara.id %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="btnGuardar">
+                            <i class="bi bi-check-circle-fill me-1"></i>Guardar Registro
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Evitar doble click
+document.getElementById('formGrabacion').addEventListener('submit', function(e) {
+    const btn = document.getElementById('btnGuardar');
+    if (btn.dataset.enviando === 'true') {
+        e.preventDefault();
+        return;
+    }
+    btn.dataset.enviando = 'true';
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
+});
+</script>
+{% endblock %}

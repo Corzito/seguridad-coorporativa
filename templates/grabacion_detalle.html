@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}Grabacion - {{ camara.nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-record-circle-fill me-2 text-danger-app"></i>
+            {{ camara.nombre }}
+        </h1>
+        <p class="text-app-mute mb-0">
+            <i class="bi bi-geo-alt me-1"></i>{{ camara.planta.ubicacion.nombre|default:"-" }} > {{ camara.planta.nombre|default:"-" }}
+            &nbsp;|&nbsp;
+            <span class="badge-canal">Canal: {{ camara.canal|default:"-" }}</span>
+        </p>
+    </div>
+    <div>
+        <a href="{% url 'grabacion_lista' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+    </div>
+</div>
+
+<!-- Registro Activo -->
+{% if registro_activo %}
+<div class="card-app mb-4">
+    <div class="card-app-header">
+        <h2 class="card-app-title">
+            <i class="bi bi-record-circle-fill me-2 text-success"></i>Registro Activo
+        </h2>
+        {% if registro_activo.estado_visual == 'ok' %}
+            <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Grabando OK</span>
+        {% elif registro_activo.estado_visual == 'por_vencer' %}
+            <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>Por Vencer</span>
+        {% elif registro_activo.estado_visual == 'vencido' %}
+            <span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>Vencido</span>
+        {% endif %}
+    </div>
+    <div class="card-app-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="stat-mini">
+                    <div class="stat-mini-label">DIAS GRABADOS</div>
+                    <div class="stat-mini-value text-success">{{ registro_activo.dias_grabados }}</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-mini">
+                    <div class="stat-mini-label">DIAS TOTALES</div>
+                    <div class="stat-mini-value">90</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-mini">
+                    <div class="stat-mini-label">DIAS RESTANTES</div>
+                    <div class="stat-mini-value {% if registro_activo.estado_visual == 'por_vencer' %}text-warning{% elif registro_activo.estado_visual == 'vencido' %}text-danger{% endif %}">
+                        {{ registro_activo.dias_restantes }}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-mini">
+                    <div class="stat-mini-label">AVANCE</div>
+                    <div class="stat-mini-value">{{ registro_activo.porcentaje_avance }}%</div>
+                </div>
+            </div>
+        </div>
+        <div class="progress mt-3" style="height: 20px;">
+            {% if registro_activo.estado_visual == 'ok' %}
+                <div class="progress-bar bg-success" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+            {% elif registro_activo.estado_visual == 'por_vencer' %}
+                <div class="progress-bar bg-warning" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+            {% else %}
+                <div class="progress-bar bg-danger" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+            {% endif %}
+        </div>
+        <hr>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label-sm text-app-mute"><i class="bi bi-calendar-event me-1"></i>Fecha de inicio</label>
+                <div class="fw-semibold">{{ registro_activo.fecha_inicio|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label-sm text-app-mute"><i class="bi bi-person-fill me-1"></i>Registrado por</label>
+                <div class="fw-semibold">
+                    {% if registro_activo.usuario_registro.first_name %}
+                        {{ registro_activo.usuario_registro.first_name }} {{ registro_activo.usuario_registro.last_name }}
+                    {% else %}
+                        {{ registro_activo.usuario_registro.username }}
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label-sm text-app-mute"><i class="bi bi-clock-history me-1"></i>Fecha de registro</label>
+                <div class="fw-semibold">{{ registro_activo.fecha_creacion|date:"d/m/Y H:i" }}</div>
+            </div>
+            {% if registro_activo.observaciones %}
+            <div class="col-12">
+                <label class="form-label-sm text-app-mute"><i class="bi bi-chat-text me-1"></i>Observaciones</label>
+                <div class="p-3 bg-light rounded">{{ registro_activo.observaciones|linebreaksbr }}</div>
+            </div>
+            {% endif %}
+        </div>
+        {% if not request.user.perfil.solo_lectura %}
+        <hr>
+        <form method="post" action="{% url 'grabacion_cerrar' registro_activo.id %}" onsubmit="return confirm('Cerrar este registro? No podras editarlo despues.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-x-circle-fill me-1"></i>Cerrar este registro
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<!-- Sin registro activo -->
+<div class="card-app mb-4">
+    <div class="card-app-body text-center py-5">
+        <i class="bi bi-record-circle" style="font-size: 4rem; color: #9E9E9E;"></i>
+        <h3 class="mt-3">Sin registro activo</h3>
+        <p class="text-app-mute">Esta camara no tiene un registro de grabacion activo actualmente.</p>
+        {% if not request.user.perfil.solo_lectura %}
+        <a href="{% url 'grabacion_iniciar' camara.id %}" class="btn btn-primary btn-lg mt-2">
+            <i class="bi bi-plus-circle-fill me-2"></i>Iniciar nuevo registro
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Historial -->
+<div class="card-app">
+    <div class="card-app-header">
+        <h2 class="card-app-title"><i class="bi bi-clock-history me-2"></i>Historial de Registros</h2>
+        <small class="text-app-mute">{{ historial.count }} registro{{ historial.count|pluralize }} cerrado{{ historial.count|pluralize }}</small>
+    </div>
+    <div class="card-app-body p-0">
+        {% if historial %}
+        <div class="table-responsive">
+            <table class="table table-novedades mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha inicio</th>
+                        <th>Fecha cierre</th>
+                        <th>Dias grabados</th>
+                        <th>Registrado por</th>
+                        <th>Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reg in historial %}
+                    <tr>
+                        <td><strong>{{ reg.fecha_inicio|date:"d/m/Y" }}</strong></td>
+                        <td>{{ reg.fecha_cierre|date:"d/m/Y"|default:"-" }}</td>
+                        <td>{{ reg.dias_grabados }} / 90</td>
+                        <td>
+                            <small>
+                                {% if reg.usuario_registro.first_name %}
+                                    {{ reg.usuario_registro.first_name }} {{ reg.usuario_registro.last_name }}
+                                {% else %}
+                                    {{ reg.usuario_registro.username }}
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td><small>{{ reg.observaciones|truncatechars:60|default:"-" }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h3>Sin historial</h3>
+            <p>No hay registros anteriores para esta camara.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

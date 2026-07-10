@@ -562,3 +562,86 @@ class NovedadCamara(models.Model):
     def __str__(self):
         estado = "Restablecida" if self.hora_restablecimiento else "Caida"
         return f"Novedad #{self.novedad_id} - Camara #{self.camara_id} ({estado})"
+    
+    # ============================================================
+# REGISTRO DE GRABACION DE CAMARAS
+# ============================================================
+
+class RegistroGrabacion(models.Model):
+    """Seguimiento del tiempo de grabacion de cada camara (90 dias)."""
+    DIAS_TOTALES = 90  # dias que debe grabar cada camara
+    
+    camara = models.ForeignKey(
+        'Camara',
+        on_delete=models.CASCADE,
+        related_name='registros_grabacion',
+        verbose_name='Camara'
+    )
+    fecha_inicio = models.DateField(
+        verbose_name='Fecha de inicio de grabacion'
+    )
+    fecha_cierre = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Fecha de cierre (opcional)'
+    )
+    observaciones = models.TextField(
+        blank=True,
+        default='',
+        verbose_name='Observaciones'
+    )
+    usuario_registro = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name='registros_grabacion_creados',
+        verbose_name='Usuario que registro'
+    )
+    fecha_creacion = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Fecha del registro'
+    )
+    activo = models.BooleanField(
+        default=True,
+        verbose_name='Registro activo'
+    )
+    
+    class Meta:
+        verbose_name = 'Registro de grabacion'
+        verbose_name_plural = 'Registros de grabacion'
+        ordering = ['-fecha_creacion']
+    
+    def __str__(self):
+        return f"{self.camara} - Inicio {self.fecha_inicio}"
+    
+    @property
+    def dias_grabados(self):
+        """Calcula cuantos dias lleva grabando desde fecha_inicio."""
+        from datetime import date
+        fecha_fin = self.fecha_cierre or date.today()
+        delta = (fecha_fin - self.fecha_inicio).days
+        return max(0, delta)
+    
+    @property
+    def dias_restantes(self):
+        """Dias que faltan para completar los 90 dias."""
+        return max(0, self.DIAS_TOTALES - self.dias_grabados)
+    
+    @property
+    def porcentaje_avance(self):
+        """Porcentaje de avance (0-100)."""
+        if self.DIAS_TOTALES == 0:
+            return 100
+        pct = (self.dias_grabados / self.DIAS_TOTALES) * 100
+        return min(100, round(pct, 1))
+    
+    @property
+    def estado_visual(self):
+        """Retorna el estado visual: 'ok', 'por_vencer', 'vencido', 'cerrado'."""
+        if not self.activo:
+            return 'cerrado'
+        restantes = self.dias_restantes
+        if restantes == 0:
+            return 'vencido'
+        if restantes <= 10:
+            return 'por_vencer'
+        return 'ok'

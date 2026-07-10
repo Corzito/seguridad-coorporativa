@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% block title %}Grabacion de Camaras{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-record-circle-fill me-2 text-danger-app"></i>
+            Grabacion de Camaras
+        </h1>
+        <p class="text-app-mute mb-0">Seguimiento de dias de grabacion (90 dias por camara)</p>
+    </div>
+</div>
+
+<!-- Estadisticas -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-card-body">
+                <div class="stat-card-icon" style="background: #E3F2FD; color: #1976D2;">
+                    <i class="bi bi-camera-video-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-card-label">TOTAL CAMARAS</div>
+                    <div class="stat-card-value">{{ total }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-card-body">
+                <div class="stat-card-icon" style="background: #E8F5E9; color: #2E7D32;">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-card-label">CON REGISTRO</div>
+                    <div class="stat-card-value">{{ con_registro }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-card-body">
+                <div class="stat-card-icon" style="background: #FFF8E1; color: #F57C00;">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-card-label">POR VENCER</div>
+                    <div class="stat-card-value">{{ por_vencer }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-card-body">
+                <div class="stat-card-icon" style="background: #FFEBEE; color: #C62828;">
+                    <i class="bi bi-x-octagon-fill"></i>
+                </div>
+                <div>
+                    <div class="stat-card-label">VENCIDOS</div>
+                    <div class="stat-card-value">{{ vencidos }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card-app mb-4">
+    <div class="card-app-body">
+        <h2 class="filtros-title mb-3"><i class="bi bi-funnel-fill me-2"></i>Filtros</h2>
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label-sm">Busqueda</label>
+                <input type="text" name="q" value="{{ filtros.q }}" class="form-control" placeholder="Canal, nombre, planta...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label-sm">Ubicacion</label>
+                <select name="ubicacion" class="form-select">
+                    <option value="">Todas</option>
+                    {% for u in ubicaciones %}
+                        <option value="{{ u.id }}" {% if filtros.ubicacion == u.id|stringformat:"s" %}selected{% endif %}>{{ u.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label-sm">Planta</label>
+                <select name="planta" class="form-select">
+                    <option value="">Todas</option>
+                    {% for p in plantas %}
+                        <option value="{{ p.id }}" {% if filtros.planta == p.id|stringformat:"s" %}selected{% endif %}>{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label-sm">Estado</label>
+                <select name="estado" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="ok" {% if filtros.estado == 'ok' %}selected{% endif %}>Grabando</option>
+                    <option value="por_vencer" {% if filtros.estado == 'por_vencer' %}selected{% endif %}>Por vencer</option>
+                    <option value="vencido" {% if filtros.estado == 'vencido' %}selected{% endif %}>Vencido</option>
+                    <option value="sin_registro" {% if filtros.estado == 'sin_registro' %}selected{% endif %}>Sin registro</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel-fill me-1"></i>Aplicar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista -->
+<div class="card-app">
+    <div class="card-app-header">
+        <h2 class="card-app-title"><i class="bi bi-list-ul me-2"></i>Listado de Camaras</h2>
+        <small class="text-app-mute">{{ total }} resultado{{ total|pluralize }}</small>
+    </div>
+    <div class="card-app-body p-0">
+        {% if camaras_con_estado %}
+        <div class="table-responsive">
+            <table class="table table-novedades mb-0">
+                <thead>
+                    <tr>
+                        <th>Canal</th>
+                        <th>Camara / Ubicacion</th>
+                        <th>Planta</th>
+                        <th>Estado</th>
+                        <th>Dias grabados</th>
+                        <th>Dias restantes</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in camaras_con_estado %}
+                    <tr>
+                        <td><span class="badge-canal">{{ item.camara.canal|default:"-" }}</span></td>
+                        <td>
+                            <div class="fw-semibold">{{ item.camara.nombre|truncatechars:40 }}</div>
+                            <small class="text-app-mute">
+                                <i class="bi bi-geo-alt me-1"></i>{{ item.camara.planta.ubicacion.nombre|default:"-" }}
+                            </small>
+                        </td>
+                        <td><small>{{ item.camara.planta.nombre|default:"-"|truncatechars:25 }}</small></td>
+                        <td>
+                            {% if item.estado == 'ok' %}
+                                <span class="badge bg-success"><i class="bi bi-record-circle-fill me-1"></i>Grabando</span>
+                            {% elif item.estado == 'por_vencer' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>Por vencer</span>
+                            {% elif item.estado == 'vencido' %}
+                                <span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>Vencido</span>
+                            {% else %}
+                                <span class="badge bg-secondary"><i class="bi bi-dash-circle me-1"></i>Sin registro</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.registro %}
+                                <strong>{{ item.registro.dias_grabados }}</strong> / 90
+                            {% else %}
+                                <span class="text-app-mute">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.registro %}
+                                {% if item.estado == 'por_vencer' %}
+                                    <strong class="text-warning">{{ item.registro.dias_restantes }} dias</strong>
+                                {% elif item.estado == 'vencido' %}
+                                    <strong class="text-danger">Vencido</strong>
+                                {% else %}
+                                    {{ item.registro.dias_restantes }} dias
+                                {% endif %}
+                            {% else %}
+                                <span class="text-app-mute">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'grabacion_detalle' item.camara.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye-fill"></i> Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-camera-video-off"></i>
+            <h3>Sin resultados</h3>
+            <p>No hay camaras que coincidan con los filtros.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

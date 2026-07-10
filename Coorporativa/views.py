@@ -216,7 +216,7 @@ def home(request):
         Novedad.objects
         .select_related('planta__ubicacion')
         .prefetch_related('camaras')
-        .order_by('-fecha', '-hora_falla', '-id')[:10]
+        .order_by(F('hora_restablecimiento').asc(nulls_first=True), '-fecha', '-hora_falla', '-id')[:10]
     )
 
     contexto = {
@@ -314,7 +314,10 @@ def novedad_lista(request):
     """Lista de novedades con filtros y paginacion."""
     from django.core.paginator import Paginator
 
-    qs = Novedad.objects.select_related('planta__ubicacion').prefetch_related('camaras').order_by('-fecha', '-hora_falla')
+    # Ordenar: 1) Activas primero (nuevas arriba, viejas despues), 2) Resueltas al final
+    from django.db.models import F
+    # Ordenar: 1) Activas primero (nuevas arriba), 2) Resueltas al final
+    qs = Novedad.objects.select_related('planta__ubicacion').prefetch_related('camaras').order_by(F('hora_restablecimiento').asc(nulls_first=True), '-fecha', '-hora_falla')
 
     # ===== FILTROS =====
     filtro_estado = request.GET.get('estado', '')
@@ -971,7 +974,8 @@ def camaras_fuera_servicio(request):
             'ubicaciones_lista': sorted(data['ubicaciones_set']),
             'tiempo_caida': data['tiempo_caida'],
         })
-
+    # Ordenar novedades_lista: mas recientes arriba (nuevas primero)
+    novedades_lista.sort(key=lambda x: (x['novedad'].fecha, x['novedad'].hora_falla), reverse=True)
     # Para compatibilidad con resto del template (estadisticas)
     camaras_lista = []
     for data in novedades_dict.values():
@@ -2162,3 +2166,191 @@ def novedad_rechazar(request, pk):
         registrar_auditoria(request, 'OTRO', f'Rechazo novedad #{novedad.id}')
         messages.warning(request, f"Novedad #{novedad.id:04d} rechazada.")
     return redirect('novedad_detalle', pk=novedad.pk)
+
+    # ============================================================
+# REGISTROS DE GRABACION (90 dias por camara)
+# ============================================================
+
+@login_required
+def grabacion_lista(request):
+    """Lista de todas las camaras con su estado de grabacion actual."""
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "No tienes permiso para ver esta seccion.")
+        return redirect('home')
+    
+    from Coorporativa.models import RegistroGrabacion
+    
+    # Filtros
+    filtro_ubicacion = request.GET.get('ubicacion', '')
+    filtro_planta = request.GET.get('planta', '')
+    filtro_estado = request.GET.get('estado', '')
+    filtro_busqueda = request.GET.get('q', '').strip()
+    
+    qs = Camara.objects.filter(activo=True).select_related('planta__ubicacion')
+    
+    if filtro_ubicacion:
+        qs = qs.filter(planta__ubicacion_id=filtro_ubicacion)
+    if filtro_planta:
+        qs = qs.filter(planta_id=filtro_planta)
+    if filtro_busqueda:
+        qs = qs.filter(
+            Q(canal__icontains=filtro_busqueda) |
+            Q(nombre__icontains=filtro_busqueda) |
+            Q(planta__nombre__icontains=filtro_busqueda)
+        )
+    
+    qs = qs.order_by('planta__ubicacion__nombre', 'planta__nombre', 'canal')
+    
+    # Enriquecer cada camara con su registro activo (si tiene)
+    camaras_con_estado = []
+    for cam in qs:
+        registro_activo = RegistroGrabacion.objects.filter(
+            camara=cam,
+            activo=True
+        ).select_related('usuario_registro').first()
+        
+        estado = 'sin_registro'
+        if registro_activo:
+            estado = registro_activo.estado_visual
+        
+        # Filtro por estado
+        if filtro_estado and estado != filtro_estado:
+            continue
+        
+        camaras_con_estado.append({
+            'camara': cam,
+            'registro': registro_activo,
+            'estado': estado,
+        })
+    
+    # Estadisticas
+    total = len(camaras_con_estado)
+    con_registro = sum(1 for c in camaras_con_estado if c['registro'])
+    sin_registro = total - con_registro
+    por_vencer = sum(1 for c in camaras_con_estado if c['estado'] == 'por_vencer')
+    vencidos = sum(1 for c in camaras_con_estado if c['estado'] == 'vencido')
+    
+    ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
+    plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
+    if filtro_ubicacion:
+        plantas = plantas.filter(ubicacion_id=filtro_ubicacion)
+    
+    contexto = {
+        'camaras_con_estado': camaras_con_estado,
+        'total': total,
+        'con_registro': con_registro,
+        'sin_registro': sin_registro,
+        'por_vencer': por_vencer,
+        'vencidos': vencidos,
+        'ubicaciones': ubicaciones,
+        'plantas': plantas,
+        'filtros': {
+            'ubicacion': filtro_ubicacion,
+            'planta': filtro_planta,
+            'estado': filtro_estado,
+            'q': filtro_busqueda,
+        },
+    }
+    return render(request, 'grabacion_lista.html', contexto)
+
+
+@login_required
+def grabacion_detalle(request, camara_id):
+    """Detalle de una camara con su historial de registros de grabacion."""
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "No tienes permiso para ver esta seccion.")
+        return redirect('home')
+    
+    from Coorporativa.models import RegistroGrabacion
+    
+    camara = get_object_or_404(Camara.objects.select_related('planta__ubicacion'), pk=camara_id)
+    
+    registro_activo = RegistroGrabacion.objects.filter(
+        camara=camara,
+        activo=True
+    ).select_related('usuario_registro').first()
+    
+    historial = RegistroGrabacion.objects.filter(
+        camara=camara,
+        activo=False
+    ).select_related('usuario_registro').order_by('-fecha_creacion')
+    
+    contexto = {
+        'camara': camara,
+        'registro_activo': registro_activo,
+        'historial': historial,
+    }
+    return render(request, 'grabacion_detalle.html', contexto)
+
+
+@login_required
+def grabacion_iniciar(request, camara_id):
+    """Iniciar un nuevo registro de grabacion para una camara."""
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "No tienes permiso para iniciar registros.")
+        return redirect('home')
+    
+    from Coorporativa.models import RegistroGrabacion
+    
+    camara = get_object_or_404(Camara, pk=camara_id)
+    
+    # Verificar que no haya un registro activo
+    if RegistroGrabacion.objects.filter(camara=camara, activo=True).exists():
+        messages.error(request, "Esta camara ya tiene un registro activo. Cierralo antes de iniciar uno nuevo.")
+        return redirect('grabacion_detalle', camara_id=camara.id)
+    
+    if request.method == 'POST':
+        fecha_inicio_str = request.POST.get('fecha_inicio', '').strip()
+        observaciones = request.POST.get('observaciones', '').strip()
+        
+        if not fecha_inicio_str:
+            messages.error(request, "Debes especificar la fecha de inicio.")
+            return redirect('grabacion_iniciar', camara_id=camara.id)
+        
+        try:
+            from datetime import datetime
+            fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%d').date()
+        except ValueError:
+            messages.error(request, "Formato de fecha invalido.")
+            return redirect('grabacion_iniciar', camara_id=camara.id)
+        
+        registro = RegistroGrabacion.objects.create(
+            camara=camara,
+            fecha_inicio=fecha_inicio,
+            observaciones=observaciones,
+            usuario_registro=request.user,
+            activo=True,
+        )
+        
+        registrar_auditoria(request, 'OTRO', f'Inicio registro de grabacion #{registro.id} para camara {camara}')
+        messages.success(request, f"Registro de grabacion iniciado correctamente para {camara}.")
+        return redirect('grabacion_detalle', camara_id=camara.id)
+    
+    contexto = {
+        'camara': camara,
+    }
+    return render(request, 'grabacion_iniciar.html', contexto)
+
+
+@login_required
+def grabacion_cerrar(request, registro_id):
+    """Cerrar un registro de grabacion activo."""
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "No tienes permiso para cerrar registros.")
+        return redirect('home')
+    
+    from Coorporativa.models import RegistroGrabacion
+    from datetime import date
+    
+    registro = get_object_or_404(RegistroGrabacion, pk=registro_id, activo=True)
+    
+    if request.method == 'POST':
+        registro.activo = False
+        registro.fecha_cierre = date.today()
+        registro.save()
+        
+        registrar_auditoria(request, 'OTRO', f'Cerro registro de grabacion #{registro.id}')
+        messages.success(request, "Registro de grabacion cerrado correctamente.")
+        return redirect('grabacion_detalle', camara_id=registro.camara.id)
+    
+    return redirect('grabacion_detalle', camara_id=registro.camara.id)
