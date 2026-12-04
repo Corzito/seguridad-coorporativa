@@ -15,3 +15,4 @@ BD_COMPLETA_AZURE.json
 *.log
 
 UPS
+/Coorporativa/management/commands/seed_pruebas.py

@@ -69,14 +69,14 @@
     <div class="card-app-body p-0">
         {% if mantenimientos %}
         <div class="table-responsive">
-            <table class="table table-novedades mb-0">
+            <table class="table table-novedades table-grabacion mb-0" data-paginate="10">
                 <thead>
                     <tr>
                         <th>Alcance</th>
                         <th>Objetivo</th>
                         <th>Fecha</th>
                         <th>Estado</th>
-                        <th class="text-end">Acciónes</th>
+                        <th>Acciónes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -86,7 +86,7 @@
                         <td>{{ m.objetivo_texto }}
                             {% if m.descripcion %}<br><small class="text-app-mute">{{ m.descripcion|truncatechars:50 }}</small>{% endif %}
                         </td>
-                        <td><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small></td>
+                        <td><small class="mono">{{ m.fecha_mantenimiento|date:"d M Y" }}</small></td>
                         <td>
                             {% if m.estado == 'COMPLETADO' %}
                                 <span class="audit-badge audit-LOGIN"><i class="bi bi-check-circle"></i> Completado</span>
@@ -99,19 +99,19 @@
                             {% endif %}
                         </td>
                         <td>
-                            <div class="d-flex gap-1 justify-content-end">
+                            <div class="d-flex gap-1 justify-content-center">
                                 {% if m.estado != 'COMPLETADO' %}
                                 <form method="post" action="{% url 'mantenimiento_completar' m.id %}" class="d-inline">
                                     {% csrf_token %}
                                     <input type="hidden" name="reprogramar" value="on">
-                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Completar y reprogramar +3 meses">
+                                    <button type="submit" class="table-action-btn is-green" title="Completar y reprogramar +3 meses">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
                                 </form>
                                 {% endif %}
                                 <form method="post" action="{% url 'mantenimiento_eliminar' m.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar este mantenimiento?');">
                                     {% csrf_token %}
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                    <button type="submit" class="table-action-btn is-red" title="Eliminar">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

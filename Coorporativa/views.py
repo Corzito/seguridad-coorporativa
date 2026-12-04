@@ -1780,7 +1780,7 @@ def camara_gestion(request):
     total_inactivas = total_camaras - total_activas
 
     # Paginacion
-    paginator = Paginator(qs, 50)
+    paginator = Paginator(qs, 15)
     page = request.GET.get('page', 1)
     camaras_pag = paginator.get_page(page)
 

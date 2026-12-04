@@ -64,27 +64,23 @@
 
 <!-- ============ FILTROS ============ -->
 <div class="card-app mb-4">
-    <div class="card-app-header">
+    <div class="card-app-header flex-wrap gap-2">
         <h2 class="card-app-title">
             <i class="bi bi-funnel-fill me-2"></i>Filtros
         </h2>
-        {% if hay_filtros %}
-            <a href="{% url 'novedad_lista' %}" class="btn btn-sm btn-outline-secondary">
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <button type="button" id="btnLimpiarFiltros" class="btn btn-sm btn-outline-secondary">
                 <i class="bi bi-x-circle me-1"></i>Limpiar filtros
-            </a>
-        {% endif %}
+            </button>
+            <button type="button" id="btnToggleFiltros" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-chevron-up me-1" id="toggleFiltrosIcon"></i>
+                <span id="toggleFiltrosText">Ocultar opciones</span>
+            </button>
+        </div>
     </div>
-    <div class="card-app-body">
-        <form method="get" id="filtroForm">
+    <div class="card-app-body" id="filtrosBody">
+        <form method="get" id="filtroForm" data-live-filter data-target="#novedadesTableWrap" data-count="#novedadesSubtitle">
             <div class="row g-3">
-                <!-- Busqueda -->
-                <div class="col-12 col-lg-4">
-                    <label class="form-label-sm">
-                        <i class="bi bi-search me-1"></i>Busqueda libre
-                    </label>
-                    <input type="text" name="q" value="{{ filtros.q }}" class="form-control" placeholder="Canal, planta, observaciones...">
-                </div>
-
                 <!-- Estado -->
                 <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label-sm">
@@ -115,7 +111,7 @@
                     <label class="form-label-sm">
                         <i class="bi bi-geo-alt me-1"></i>Ubicación
                     </label>
-                    <select name="ubicación" class="form-select" id="filterUbicación">
+                    <select name="ubicacion" class="form-select" id="filterUbicación">
                         <option value="">Todas</option>
                         {% for u in ubicaciones %}
                             <option value="{{ u.id }}" {% if filtros.ubicacion == u.id|stringformat:"s" %}selected{% endif %}>{{ u.nombre }}</option>
@@ -137,7 +133,7 @@
                 </div>
 
                 <!-- Fecha desde -->
-                <div class="col-6 col-md">
+                <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label-sm">
                         <i class="bi bi-calendar-event me-1"></i>Desde
                     </label>
@@ -145,19 +141,14 @@
                 </div>
 
                 <!-- Fecha hasta -->
-                <div class="col-6 col-md">
+                <div class="col-6 col-md-4 col-lg-2">
                     <label class="form-label-sm">
                         <i class="bi bi-calendar-check me-1"></i>Hasta
                     </label>
                     <input type="date" name="fecha_hasta" value="{{ filtros.fecha_hasta }}" class="form-control">
                 </div>
 
-                <div class="col-12 col-md-auto d-flex align-items-end justify-content-md-end gap-2">
-                    {% if hay_filtros %}
-                        <a href="{% url 'novedad_lista' %}" class="btn btn-outline-secondary px-3">
-                            <i class="bi bi-x-circle me-1"></i>Limpiar
-                        </a>
-                    {% endif %}
+                <div class="col-12 d-none" aria-hidden="true">
                     <button type="submit" class="btn btn-primary px-4">
                         <i class="bi bi-funnel-fill me-1"></i>Aplicar filtros
                     </button>
@@ -169,39 +160,46 @@
 
 <!-- ============ TABLA DE RESULTADOS ============ -->
 <div class="card-app">
-    <div class="card-app-header">
+    <div class="card-app-header flex-wrap gap-2">
         <div>
             <h2 class="card-app-title">
                 <i class="bi bi-table me-2"></i>Resultados
             </h2>
-            <small class="text-app-mute">
+            <small class="text-app-mute" id="novedadesSubtitle">
                 Mostrando {{ page_obj.start_index }}-{{ page_obj.end_index }} de {{ total_resultados }}
             </small>
         </div>
+        <div class="table-inline-search ms-auto" style="min-width: 260px;">
+            <i class="bi bi-search"></i>
+            <input type="text" name="q" form="filtroForm" data-search-input value="{{ filtros.q }}" placeholder="Canal, planta, observaciones..." autocomplete="off">
+            <button type="button" form="filtroForm" data-search-clear class="{% if not filtros.q %}d-none{% endif %}" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
     </div>
-    <div class="card-app-body p-0">
+    <div class="card-app-body p-0" id="novedadesTableWrap">
         {% if page_obj %}
         <div class="table-responsive">
-            <table class="table table-novedades mb-0">
+            <table class="table table-novedades table-grabacion mb-0" data-start-index="{{ page_obj.start_index|default:1 }}">
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th>Novedad</th>
                         <th>Fecha</th>
                         <th>Cámaras</th>
                         <th class="d-none d-md-table-cell">Ubicación / Planta</th>
                         <th>Categoría</th>
-                        <th>Duracion</th>
+                        <th>Duración</th>
                         <th>Estado</th>
-                        <th class="text-end">PDF</th>
+                        <th>PDF</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for n in page_obj %}
                     <tr>
-                        <td><small class="text-app-mute">#{{ n.id|stringformat:"04d" }}</small></td>
+                        <td><small class="text-app-mute mono">#{{ n.id|stringformat:"04d" }}</small></td>
                         <td>
-                            <strong>{{ n.fecha|date:"d/m/y" }}</strong><br>
-                            <small class="text-app-mute">{{ n.hora_falla|time:"H:i" }}</small>
+                            <strong class="mono">{{ n.fecha|date:"d M Y" }}</strong><br>
+                            <small class="text-app-mute mono">{{ n.hora_falla|time:"h:i a" }}</small>
                         </td>
                         <td>
                             <div class="fw-semibold">
@@ -244,9 +242,9 @@
                                 <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Resuelta</span>
                             {% endif %}
                         </td>
-                        <td class="text-end">
-                            <a href="{% url 'novedad_pdf' n.id %}" target="_blank" class="btn btn-sm btn-pdf" title="Descargar PDF">
-                                <i class="bi bi-file-earmark-pdf-fill"></i>
+                        <td>
+                            <a href="{% url 'novedad_pdf' n.id %}" target="_blank" class="table-action-btn is-red" title="Descargar PDF">
+                                <i class="bi bi-file-earmark-pdf"></i>
                             </a>
                         </td>
                     </tr>
@@ -338,5 +336,54 @@ document.getElementById('filterUbicación').addEventListener('change', function(
     // Filtrar plantas (recargar via submit es mas confiable)
     document.getElementById('filtroForm').submit();
 });
+
+// Ocultar / mostrar opciones de filtros y limpiar en caliente
+(function() {
+    const body = document.getElementById('filtrosBody');
+    const toggleBtn = document.getElementById('btnToggleFiltros');
+    const toggleIcon = document.getElementById('toggleFiltrosIcon');
+    const toggleText = document.getElementById('toggleFiltrosText');
+    const clearAllBtn = document.getElementById('btnLimpiarFiltros');
+    const form = document.getElementById('filtroForm');
+
+    function setCollapsed(collapsed) {
+        if (!body || !toggleIcon || !toggleText) return;
+        body.classList.toggle('d-none', collapsed);
+        toggleIcon.className = collapsed ? 'bi bi-chevron-down me-1' : 'bi bi-chevron-up me-1';
+        toggleText.textContent = collapsed ? 'Mostrar opciones' : 'Ocultar opciones';
+        try { localStorage.setItem('novedadesFiltrosOcultos', collapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    try {
+        if (localStorage.getItem('novedadesFiltrosOcultos') === '1') {
+            setCollapsed(true);
+        }
+    } catch (e) {}
+
+    if (toggleBtn && body) {
+        toggleBtn.addEventListener('click', () => {
+            setCollapsed(!body.classList.contains('d-none'));
+        });
+    }
+
+    if (clearAllBtn && form) {
+        clearAllBtn.addEventListener('click', () => {
+            form.querySelectorAll('select').forEach((sel) => {
+                sel.selectedIndex = 0;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            form.querySelectorAll('input[type="date"]').forEach((inp) => {
+                inp.value = '';
+                inp.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            const qInput = document.querySelector('[data-search-input][form="filtroForm"]');
+            if (qInput) {
+                qInput.value = '';
+                qInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        });
+    }
+})();
 </script>
 {% endblock %}

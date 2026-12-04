@@ -162,22 +162,39 @@
                 {% if alertas_activas %}
                     <ul class="alert-list">
                         {% for n in alertas_activas %}
-                            <li class="alert-item">
+                            {% with cam=n.camaras.first total_c=n.camaras.count %}
+                            <li class="alert-item" onclick="window.location.href='{% url 'novedad_detalle' n.id %}'">
                                 <div class="alert-item-icon">
-                                    <i class="bi bi-camera-video-off-fill"></i>
+                                    <i class="bi bi-camera-video-off"></i>
                                 </div>
                                 <div class="alert-item-body">
-                                    <div class="alert-item-title">{{ n.camara.canal }} &middot; {{ n.camara.nombre }}</div>
+                                    <div class="alert-item-title">
+                                        {% if cam %}
+                                            {{ cam.canal|default:"-" }} &middot; {{ cam.nombre }}{% if total_c > 1 %} <small class="text-app-mute">(+{{ total_c|add:"-1" }})</small>{% endif %}
+                                        {% else %}
+                                            Novedad #{{ n.id|stringformat:"04d" }}
+                                        {% endif %}
+                                    </div>
                                     <div class="alert-item-meta">
-                                        <span><i class="bi bi-geo-alt me-1"></i>{{ n.camara.planta.ubicacion.nombre }} / {{ n.camara.planta.nombre }}</span>
+                                        <span>
+                                            <i class="bi bi-geo-alt me-1"></i>
+                                            {% if n.planta %}
+                                                {{ n.planta.ubicacion.nombre }} / {{ n.planta.nombre }}
+                                            {% elif cam %}
+                                                {{ cam.planta.ubicacion.nombre }} / {{ cam.planta.nombre }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </span>
                                         <span class="cat-pill cat-pill-{{ n.categoria|lower }}">{{ n.get_categoria_display }}</span>
                                     </div>
                                 </div>
                                 <div class="alert-item-time">
-                                    <div class="alert-item-time-value">{{ n.hora_falla|time:"H:i" }}</div>
-                                    <small class="text-app-mute">{{ n.fecha|date:"d/m" }}</small>
+                                    <div class="alert-item-time-value mono">{{ n.hora_falla|time:"h:i a" }}</div>
+                                    <small class="text-app-mute mono">{{ n.fecha|date:"d M" }}</small>
                                 </div>
                             </li>
+                            {% endwith %}
                         {% endfor %}
                     </ul>
                 {% else %}
@@ -251,24 +268,24 @@
             <div class="dash-card-body p-0">
                 {% if ultimas_novedades %}
                     <div class="table-responsive">
-                      <table class="table mb-0">
+                      <table class="table table-novedades table-grabacion mb-0">
                             <thead>
                                 <tr>
                                     <th>Fecha</th>
                                     <th>Cámaras</th>
                                     <th class="d-none d-md-table-cell">Ubicación</th>
                                     <th>Categoría</th>
-                                    <th>Duracion</th>
+                                    <th>Duración</th>
                                     <th>Estado</th>
-                                    <th class="text-end">PDF</th>
+                                    <th>PDF</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for n in ultimas_novedades %}
                                 <tr>
                                     <td>
-                                        <strong>{{ n.fecha|date:"d/m/y" }}</strong><br>
-                                        <small class="text-app-mute">{{ n.hora_falla|time:"H:i" }}</small>
+                                        <strong class="mono">{{ n.fecha|date:"d M Y" }}</strong><br>
+                                        <small class="text-app-mute mono">{{ n.hora_falla|time:"h:i a" }}</small>
                                     </td>
                                     <td>
                                         <div class="fw-semibold">
@@ -313,9 +330,9 @@
                                             <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Resuelta</span>
                                         {% endif %}
                                     </td>
-                                    <td class="text-end">
-                                        <a href="{% url 'novedad_pdf' n.id %}" target="_blank" class="btn btn-sm btn-pdf" title="Descargar PDF">
-                                            <i class="bi bi-file-earmark-pdf-fill"></i>
+                                    <td>
+                                        <a href="{% url 'novedad_pdf' n.id %}" target="_blank" class="table-action-btn is-red" title="Descargar PDF">
+                                            <i class="bi bi-file-earmark-pdf"></i>
                                         </a>
                                     </td>
                                 </tr>

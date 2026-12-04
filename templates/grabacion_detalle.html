@@ -65,20 +65,20 @@
                 </div>
             </div>
         </div>
-        <div class="progress mt-3" style="height: 20px;">
+        <div class="progress mt-3" style="height: 22px;">
             {% if registro_activo.estado_visual == 'ok' %}
-                <div class="progress-bar bg-success" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+                <div class="progress-bar bg-success" style="width: {% widthratio registro_activo.dias_grabados 90 100 %}%;">{{ registro_activo.porcentaje_avance }}%</div>
             {% elif registro_activo.estado_visual == 'por_vencer' %}
-                <div class="progress-bar bg-warning" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+                <div class="progress-bar bg-warning text-dark fw-bold" style="width: {% widthratio registro_activo.dias_grabados 90 100 %}%;">{{ registro_activo.porcentaje_avance }}%</div>
             {% else %}
-                <div class="progress-bar bg-danger" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+                <div class="progress-bar bg-danger" style="width: {% widthratio registro_activo.dias_grabados 90 100 %}%;">{{ registro_activo.porcentaje_avance }}%</div>
             {% endif %}
         </div>
         <hr>
         <div class="row g-3">
             <div class="col-md-4">
                 <label class="form-label-sm text-app-mute"><i class="bi bi-calendar-event me-1"></i>Fecha de inicio</label>
-                <div class="fw-semibold">{{ registro_activo.fecha_inicio|date:"d/m/Y" }}</div>
+                <div class="fw-semibold mono">{{ registro_activo.fecha_inicio|date:"d M Y" }}</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label-sm text-app-mute"><i class="bi bi-person-fill me-1"></i>Registrado por</label>
@@ -92,7 +92,7 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label-sm text-app-mute"><i class="bi bi-clock-history me-1"></i>Fecha de registro</label>
-                <div class="fw-semibold">{{ registro_activo.fecha_creacion|date:"d/m/Y H:i" }}</div>
+                <div class="fw-semibold mono">{{ registro_activo.fecha_creacion|date:"d M Y · h:i a" }}</div>
             </div>
             {% if registro_activo.observaciones %}
             <div class="col-12">

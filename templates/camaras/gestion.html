@@ -55,49 +55,47 @@
     </div>
 </div>
 
-<!-- Filtros -->
-<div class="card-app mb-4">
-    <div class="card-app-body">
-        <form method="get" class="row g-2">
-            <div class="col-12 col-md-3">
-                <label class="form-label-sm">Ubicación</label>
-                <select name="ubicación" class="form-select">
-                    <option value="">Todas</option>
+<!-- Tabla con filtros integrados -->
+<div class="card-app" id="camarasListCard">
+    <div class="card-app-header flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="card-app-title mb-0"><i class="bi bi-list-ul me-2"></i>Listado de camaras</h2>
+            <span class="badge-count" id="camarasCount">{{ camaras.paginator.count }}</span>
+        </div>
+
+        <form method="get" class="d-flex align-items-center flex-wrap gap-2 ms-auto" id="camarasFilterForm" data-live-filter data-target="#camarasTableWrap" data-pagination="#camarasPagination" data-count="#camarasCount">
+            <div style="min-width: 155px;">
+                <select name="ubicacion" class="form-select form-select-sm" aria-label="Ubicación">
+                    <option value="">Ubicación: Todas</option>
                     {% for u in ubicaciones %}
                         <option value="{{ u.id }}" {% if filtros.ubicacion == u.id|stringformat:'s' %}selected{% endif %}>{{ u.nombre }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-md-3">
-                <label class="form-label-sm">Estado</label>
-                <select name="estado" class="form-select">
-                    <option value="">Todos</option>
+            <div style="min-width: 145px;">
+                <select name="estado" class="form-select form-select-sm" aria-label="Estado">
+                    <option value="">Estado: Todos</option>
                     <option value="activa" {% if filtros.estado == 'activa' %}selected{% endif %}>Operativas</option>
                     <option value="inactiva" {% if filtros.estado == 'inactiva' %}selected{% endif %}>Desactivadas</option>
                 </select>
             </div>
-            <div class="col-12 col-md-4">
-                <label class="form-label-sm">Buscar</label>
-                <input type="text" name="q" value="{{ filtros.q }}" class="form-control" placeholder="Canal, nombre o planta...">
+            <div class="table-inline-search" style="min-width: 220px;">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" id="camarasSearchInput" data-search-input value="{{ filtros.q }}" placeholder="Canal, nombre o planta..." autocomplete="off">
+                <button type="button" id="camarasSearchClear" data-search-clear class="{% if not filtros.q %}d-none{% endif %}" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                    <i class="bi bi-x-lg"></i>
+                </button>
             </div>
-            <div class="col-12 col-md-2 d-flex align-items-end gap-2">
-                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search"></i></button>
+            <div class="d-none" aria-hidden="true">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
                 <a href="{% url 'camara_gestion' %}" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i></a>
             </div>
         </form>
     </div>
-</div>
-
-<!-- Tabla -->
-<div class="card-app">
-    <div class="card-app-header">
-        <h2 class="card-app-title"><i class="bi bi-list-ul me-2"></i>Listado de camaras</h2>
-        <span class="badge-count">{{ camaras.paginator.count }}</span>
-    </div>
-    <div class="card-app-body p-0">
+    <div class="card-app-body p-0" id="camarasTableWrap">
         {% if camaras %}
         <div class="table-responsive">
-            <table class="table table-novedades mb-0">
+            <table class="table table-novedades table-grabacion mb-0" data-start-index="{{ camaras.start_index|default:1 }}">
                 <thead>
                     <tr>
                         <th>Canal</th>
@@ -105,7 +103,7 @@
                         <th class="d-none d-md-table-cell">Ubicación / Planta</th>
                         <th class="d-none d-lg-table-cell">Tipo</th>
                         <th>Estado</th>
-                        <th class="text-end">Acciónes</th>
+                        <th>Acciónes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -126,23 +124,23 @@
                             {% endif %}
                         </td>
                         <td>
-                            <div class="d-flex gap-1 justify-content-end">
-                                <a href="{% url 'camara_editar' cam.id %}" class="btn btn-sm btn-outline-secondary" title="Editar">
+                            <div class="d-flex gap-1 justify-content-center">
+                                <a href="{% url 'camara_editar' cam.id %}" class="table-action-btn" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <form method="post" action="{% url 'camara_toggle' cam.id %}" class="d-inline">
                                     {% csrf_token %}
                                     {% if cam.activo %}
-                                        <button type="submit" class="btn btn-sm btn-outline-warning" title="Desactivar">
+                                        <button type="submit" class="table-action-btn is-amber" title="Desactivar">
                                             <i class="bi bi-toggle-on"></i>
                                         </button>
                                     {% else %}
-                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Activar">
+                                        <button type="submit" class="table-action-btn is-green" title="Activar">
                                             <i class="bi bi-toggle-off"></i>
                                         </button>
                                     {% endif %}
                                 </form>
-                                <a href="{% url 'camara_eliminar' cam.id %}" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                <a href="{% url 'camara_eliminar' cam.id %}" class="table-action-btn is-red" title="Eliminar">
                                     <i class="bi bi-trash"></i>
                                 </a>
                             </div>
@@ -163,16 +161,23 @@
 </div>
 
 <!-- Páginacion -->
+<div id="camarasPagination">
 {% if camaras.has_other_pages %}
-<div class="d-flex justify-content-center gap-2 mt-3">
-    {% if camaras.has_previous %}
-        <a href="?page={{ camaras.previous_page_number }}{% if filtros.ubicacion %}&ubicación={{ filtros.ubicacion }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.q %}&q={{ filtros.q }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
-    {% endif %}
-    <span class="btn btn-sm btn-light disabled">Página {{ camaras.number }} de {{ camaras.paginator.num_pages }}</span>
-    {% if camaras.has_next %}
-        <a href="?page={{ camaras.next_page_number }}{% if filtros.ubicacion %}&ubicación={{ filtros.ubicacion }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.q %}&q={{ filtros.q }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
-    {% endif %}
+<div class="centinela-pagination rounded-bottom mt-0">
+    <div class="centinela-page-info">
+        Mostrando {{ camaras.start_index }}–{{ camaras.end_index }} de {{ camaras.paginator.count }}
+    </div>
+    <div class="centinela-page-controls">
+        {% if camaras.has_previous %}
+            <a href="?page={{ camaras.previous_page_number }}{% if filtros.ubicacion %}&ubicación={{ filtros.ubicacion }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.q %}&q={{ filtros.q }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-left"></i></a>
+        {% endif %}
+        <span class="centinela-page-btn active">Página {{ camaras.number }} de {{ camaras.paginator.num_pages }}</span>
+        {% if camaras.has_next %}
+            <a href="?page={{ camaras.next_page_number }}{% if filtros.ubicacion %}&ubicación={{ filtros.ubicacion }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.q %}&q={{ filtros.q }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-right"></i></a>
+        {% endif %}
+    </div>
 </div>
 {% endif %}
+</div>
 
 {% endblock %}

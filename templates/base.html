@@ -70,10 +70,11 @@
 
             <div class="collapse navbar-collapse topbar-collapse" id="navMenu">
                 <div class="nav-links">
-                    <a class="nav-link active" href="{% url 'home' %}">
+                    <button type="button" class="nav-link active" id="camerasMenuBtn" aria-expanded="false" aria-controls="camerasSubNav">
                         <i class="bi bi-camera-video"></i>
                         <span>Cámaras</span>
-                    </a>
+                        <i class="bi bi-chevron-down sub-nav-caret"></i>
+                    </button>
                     <button type="button" class="nav-link" id="upsAntenasBtn" title="Próximamente: integración de UPS y antenas">
                         <i class="bi bi-lightning-charge"></i>
                         <span>UPS y antenas</span>
@@ -107,7 +108,7 @@
                                 <div class="noti-item-desc">
                                     {{ n.planta.nombre|default:"Sin planta" }} —
                                     reportada por {{ n.reportado_por|default:"operador" }}
-                                    <br><small>{{ n.fecha_creacion|date:"d/m/Y H:i" }}</small>
+                                    <br><small class="mono">{{ n.fecha_creacion|date:"d M Y · h:i a" }}</small>
                                 </div>
                             </div>
                         </a>
@@ -130,7 +131,7 @@
                                     {% else %}
                                         en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
                                     {% endif %}
-                                    <br><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small>
+                                    <br><small class="mono">{{ m.fecha_mantenimiento|date:"d M Y" }}</small>
                                 </div>
                             </div>
                         </a>
@@ -247,20 +248,19 @@
 
     <!-- ========== CONTENIDO ========== -->
     <main class="{% if user.is_authenticated %}app-main{% else %}app-main-noauth{% endif %}">
-        <div class="container-fluid container-xxl py-3 py-md-4 px-3 px-md-4">
-
-            <!-- Mensajes flash -->
+        <!-- ========== NOTIFICACIONES FLOTANTES (ESQUINA SUPERIOR DERECHA) ========== -->
+        {% if messages or mant_proximos_count > 0 %}
+        <div class="centinela-toast-stack" id="toastStack">
             {% if messages %}
-                <div class="messages-area mb-3">
                 {% for message in messages %}
                     {% if message.tags == 'error' %}
-                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-0" role="alert">
                             <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-                            <div>{{ message }}</div>
-                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                            <div class="flex-grow-1">{{ message }}</div>
+                            <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                         </div>
                     {% else %}
-                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center" role="alert">
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center mb-0" role="alert">
                             {% if message.tags == 'success' %}
                                 <i class="bi bi-check-circle-fill me-2 fs-5"></i>
                             {% elif message.tags == 'warning' %}
@@ -268,34 +268,37 @@
                             {% else %}
                                 <i class="bi bi-info-circle-fill me-2 fs-5"></i>
                             {% endif %}
-                            <div>{{ message }}</div>
-                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                            <div class="flex-grow-1">{{ message }}</div>
+                            <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                         </div>
                     {% endif %}
                 {% endfor %}
-                </div>
             {% endif %}
 
             {% if mant_proximos_count > 0 %}
-            <div class="container py-2">
                 {% for m in mant_proximos %}
-                <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                    <div>
-                        <i class="bi bi-tools me-2"></i>
+                <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} alert-dismissible fade show d-flex align-items-start justify-content-between gap-2 mb-0" role="alert">
+                    <div class="small">
+                        <i class="bi bi-tools me-1"></i>
                         {% if m.esta_vencido %}
-                            <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} dias)
+                            <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} días)
                         {% else %}
-                            <strong>Mantenimiento proximo</strong> en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                            <strong>Mantenimiento próximo</strong> en {{ m.dias_restantes }} día{{ m.dias_restantes|pluralize }}
                         {% endif %}
                         — {{ m.objetivo_texto }}
-                        <small class="text-app-mute">({{ m.fecha_mantenimiento|date:"d/m/Y" }})</small>
+                        <span class="text-app-mute mono">({{ m.fecha_mantenimiento|date:"d M Y" }})</span>
                     </div>
-                    <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
+                        <button type="button" class="btn-close position-static p-1" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
                 </div>
                 {% endfor %}
-            </div>
             {% endif %}
+        </div>
+        {% endif %}
 
+        <div class="container-fluid container-xxl py-3 py-md-4 px-3 px-md-4">
             {% block content %}{% endblock %}
         </div>
 
@@ -338,6 +341,34 @@
                 panel.classList.remove('show');
             }
         });
+
+        // Sub-navbar fijo de Cámaras (oculto por defecto, se despliega al hacer clic en "Cámaras")
+        (function() {
+            const btn = document.getElementById('camerasMenuBtn');
+            const subNav = document.getElementById('camerasSubNav');
+            if (!btn || !subNav) return;
+
+            function setOpen(open) {
+                subNav.classList.toggle('open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                btn.classList.toggle('menu-open', open);
+            }
+
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                setOpen(!subNav.classList.contains('open'));
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!subNav.contains(e.target) && !btn.contains(e.target)) {
+                    setOpen(false);
+                }
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') setOpen(false);
+            });
+        })();
 
         // Tema claro / oscuro sincronizado con Centinela
         (function() {
@@ -881,6 +912,7 @@
         })();
     </script>
 
+    <script src="{% static 'js/tables.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

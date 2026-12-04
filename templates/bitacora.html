@@ -62,8 +62,8 @@
 <!-- Filtros -->
 <div class="card-app mb-4">
     <div class="card-app-body">
-        <form method="get" class="row g-2">
-            <div class="col-12 col-md-4">
+        <form method="get" class="row g-2" id="bitacoraFilterForm" data-live-filter data-target="#bitacoraTableWrap" data-pagination="#bitacoraPagination" data-count="#bitacoraCount">
+            <div class="col-12 col-md-6">
                 <label class="form-label-sm">Tipo de accion</label>
                 <select name="accion" class="form-select">
                     <option value="">Todas las acciones</option>
@@ -72,16 +72,12 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-md-3">
-                <label class="form-label-sm">Usuario</label>
-                <input type="text" name="usuario" value="{{ usuario_q }}" class="form-control" placeholder="Buscar usuario...">
-            </div>
-            <div class="col-12 col-md-3">
+            <div class="col-12 col-md-6">
                 <label class="form-label-sm">Fecha</label>
                 <input type="date" name="fecha" value="{{ fecha_sel }}" class="form-control">
             </div>
-            <div class="col-12 col-md-2 d-flex align-items-end gap-2">
-                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search"></i></button>
+            <div class="col-12 d-none" aria-hidden="true">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
                 <a href="{% url 'bitacora' %}" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i></a>
             </div>
         </form>
@@ -90,14 +86,23 @@
 
 <!-- Tabla de registros -->
 <div class="card-app">
-    <div class="card-app-header">
-        <h2 class="card-app-title"><i class="bi bi-list-ul me-2"></i>Registro de actividad</h2>
-        <span class="badge-count">{{ registros.paginator.count }}</span>
+    <div class="card-app-header flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="card-app-title mb-0"><i class="bi bi-list-ul me-2"></i>Registro de actividad</h2>
+            <span class="badge-count" id="bitacoraCount">{{ registros.paginator.count }}</span>
+        </div>
+        <div class="table-inline-search ms-auto" style="min-width: 240px;">
+            <i class="bi bi-search"></i>
+            <input type="text" name="usuario" form="bitacoraFilterForm" data-search-input value="{{ usuario_q }}" placeholder="Buscar usuario..." autocomplete="off">
+            <button type="button" form="bitacoraFilterForm" data-search-clear class="{% if not usuario_q %}d-none{% endif %}" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
     </div>
-    <div class="card-app-body p-0">
+    <div class="card-app-body p-0" id="bitacoraTableWrap">
         {% if registros %}
         <div class="table-responsive">
-            <table class="table table-novedades table-bitacora mb-0">
+            <table class="table table-novedades table-bitacora mb-0" data-start-index="{{ registros.start_index|default:1 }}">
                 <thead>
                     <tr>
                         <th>Usuario</th>
@@ -149,16 +154,23 @@
 </div>
 
 <!-- Páginacion -->
+<div id="bitacoraPagination">
 {% if registros.has_other_pages %}
-<div class="d-flex justify-content-center gap-2 mt-3">
-    {% if registros.has_previous %}
-        <a href="?page={{ registros.previous_page_number }}{% if accion_sel %}&accion={{ accion_sel }}{% endif %}{% if usuario_q %}&usuario={{ usuario_q }}{% endif %}{% if fecha_sel %}&fecha={{ fecha_sel }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left"></i></a>
-    {% endif %}
-    <span class="btn btn-sm btn-light disabled">Página {{ registros.number }} de {{ registros.paginator.num_pages }}</span>
-    {% if registros.has_next %}
-        <a href="?page={{ registros.next_page_number }}{% if accion_sel %}&accion={{ accion_sel }}{% endif %}{% if usuario_q %}&usuario={{ usuario_q }}{% endif %}{% if fecha_sel %}&fecha={{ fecha_sel }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-right"></i></a>
-    {% endif %}
+<div class="centinela-pagination rounded-bottom mt-0">
+    <div class="centinela-page-info">
+        Mostrando {{ registros.start_index }}–{{ registros.end_index }} de {{ registros.paginator.count }}
+    </div>
+    <div class="centinela-page-controls">
+        {% if registros.has_previous %}
+            <a href="?page={{ registros.previous_page_number }}{% if accion_sel %}&accion={{ accion_sel }}{% endif %}{% if usuario_q %}&usuario={{ usuario_q }}{% endif %}{% if fecha_sel %}&fecha={{ fecha_sel }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-left"></i></a>
+        {% endif %}
+        <span class="centinela-page-btn active">Página {{ registros.number }} de {{ registros.paginator.num_pages }}</span>
+        {% if registros.has_next %}
+            <a href="?page={{ registros.next_page_number }}{% if accion_sel %}&accion={{ accion_sel }}{% endif %}{% if usuario_q %}&usuario={{ usuario_q }}{% endif %}{% if fecha_sel %}&fecha={{ fecha_sel }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-right"></i></a>
+        {% endif %}
+    </div>
 </div>
 {% endif %}
+</div>
 
 {% endblock %}
