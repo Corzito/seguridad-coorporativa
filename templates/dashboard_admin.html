@@ -54,61 +54,34 @@
     </div>
 </div>
 
-<!-- ============ KPIs EJECUTIVOS (4 grandes) ============ -->
-<div class="row g-3 mb-4">
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="kpi-exec kpi-exec-blue">
-            <div class="kpi-exec-icon"><i class="bi bi-clipboard-data"></i></div>
-            <div class="kpi-exec-body">
-                <div class="kpi-exec-label">Novedades del mes</div>
-                <div class="kpi-exec-value">{{ total_novedades_mes }}</div>
-                <div class="kpi-exec-foot">
-                    {% if variacion_mes > 0 %}
-                        <span class="trend trend-up"><i class="bi bi-arrow-up-short"></i>{{ variacion_mes }}%</span>
-                    {% elif variacion_mes < 0 %}
-                        <span class="trend trend-down"><i class="bi bi-arrow-down-short"></i>{{ variacion_mes }}%</span>
-                    {% else %}
-                        <span class="trend trend-flat"><i class="bi bi-dash"></i>sin cambio</span>
-                    {% endif %}
-                    <span>vs mes anterior</span>
-                </div>
-            </div>
+<!-- ============ KPIs EJECUTIVOS (ESTILO CENTINELA) ============ -->
+<div class="centinela-kpi-row">
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon blue"><i class="bi bi-clipboard-data"></i></div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ total_novedades_mes }}</div>
+            <div class="centinela-kpi-label">Novedades del mes · {% if variacion_mes > 0 %}+{{ variacion_mes }}%{% elif variacion_mes < 0 %}{{ variacion_mes }}%{% else %}sin cambio{% endif %}</div>
         </div>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="kpi-exec kpi-exec-green">
-            <div class="kpi-exec-icon"><i class="bi bi-check-circle-fill"></i></div>
-            <div class="kpi-exec-body">
-                <div class="kpi-exec-label">Tasa de Solución</div>
-                <div class="kpi-exec-value">{{ tasa_Solución }}<small>%</small></div>
-                <div class="kpi-exec-foot">
-                    <span>{{ total_resueltas_mes }} resueltas de {{ total_novedades_mes }}</span>
-                </div>
-            </div>
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon green"><i class="bi bi-check-circle"></i></div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ tasa_Solución|default:"0" }}%</div>
+            <div class="centinela-kpi-label">Tasa de solución · {{ total_resueltas_mes }} de {{ total_novedades_mes }}</div>
         </div>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="kpi-exec kpi-exec-amber">
-            <div class="kpi-exec-icon"><i class="bi bi-stopwatch-fill"></i></div>
-            <div class="kpi-exec-body">
-                <div class="kpi-exec-label">Tiempo medio Solución</div>
-                <div class="kpi-exec-value">{{ avg_Solución_str }}</div>
-                <div class="kpi-exec-foot">
-                    <span>Promedio del mes</span>
-                </div>
-            </div>
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon amber"><i class="bi bi-stopwatch"></i></div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ avg_Solución_str|default:"—" }}</div>
+            <div class="centinela-kpi-label">Tiempo medio solución · Mes</div>
         </div>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="kpi-exec kpi-exec-purple">
-            <div class="kpi-exec-icon"><i class="bi bi-camera-video-off-fill"></i></div>
-            <div class="kpi-exec-body">
-                <div class="kpi-exec-label">Cámaras afectadas</div>
-                <div class="kpi-exec-value">{{ total_camaras_afectadas_mes }}<small>/{{ total_camaras }}</small></div>
-                <div class="kpi-exec-foot">
-                    <span>{{ cobertura_afectada }}% del parque</span>
-                </div>
-            </div>
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon purple"><i class="bi bi-camera-video-off"></i></div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ total_camaras_afectadas_mes }}/{{ total_camaras }}</div>
+            <div class="centinela-kpi-label">Cámaras afectadas · {{ cobertura_afectada }}%</div>
         </div>
     </div>
 </div>
@@ -147,33 +120,27 @@
                 <div class="line-chart-wrap">
                     <svg viewBox="0 0 800 250" class="line-chart" preserveAspectRatio="none">
                         <!-- Grid horizontal -->
-                        <line x1="0" y1="50" x2="800" y2="50" stroke="#E2E8F0" stroke-dasharray="3,3"/>
-                        <line x1="0" y1="100" x2="800" y2="100" stroke="#E2E8F0" stroke-dasharray="3,3"/>
-                        <line x1="0" y1="150" x2="800" y2="150" stroke="#E2E8F0" stroke-dasharray="3,3"/>
-                        <line x1="0" y1="200" x2="800" y2="200" stroke="#E2E8F0" stroke-dasharray="3,3"/>
-
-                        {% with max_serie=0 %}
-                        {% for d in serie_30dias %}
-                            {% if d.total > max_serie %}{% endif %}
-                        {% endfor %}
-                        {% endwith %}
+                        <line x1="0" y1="50" x2="800" y2="50" stroke="var(--border)" stroke-dasharray="3,3"/>
+                        <line x1="0" y1="100" x2="800" y2="100" stroke="var(--border)" stroke-dasharray="3,3"/>
+                        <line x1="0" y1="150" x2="800" y2="150" stroke="var(--border)" stroke-dasharray="3,3"/>
+                        <line x1="0" y1="200" x2="800" y2="200" stroke="var(--border)" stroke-dasharray="3,3"/>
 
                         <!-- Area bajo la linea -->
                         <polygon points="0,250
                             {% for d in serie_30dias %}{{ forloop.counter0|add:1 }}0,{% widthratio d.total 30 200 %}
                             {% endfor %}
-                            300,250" fill="url(#gradFill)" opacity="0.3"/>
+                            300,250" fill="url(#gradFill)" opacity="0.25"/>
 
                         <defs>
                             <linearGradient id="gradFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.4"/>
-                                <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+                                <stop offset="0%" stop-color="var(--red)" stop-opacity="0.35"/>
+                                <stop offset="100%" stop-color="var(--red)" stop-opacity="0"/>
                             </linearGradient>
                         </defs>
 
                         <!-- Linea principal -->
                         <polyline points="{% for d in serie_30dias %}{% widthratio forloop.counter0 29 800 %},{% widthratio d.total 30 200 %}|225 {% endfor %}"
-                            fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linejoin="round"/>
+                            fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>
                     </svg>
 
                     <!-- Barras simples como complemento -->
@@ -201,6 +168,7 @@
             <div class="card-app-body">
                 <div class="donut-wrap">
                     <svg viewBox="0 0 200 200" class="donut-chart">
+                        <circle cx="100" cy="100" r="80" fill="none" stroke="var(--surface-3)" stroke-width="32"/>
                         {% with circumference=502.65 acumulado=0 %}
                         {% for d in distribucion_grafica %}
                             <circle cx="100" cy="100" r="80"
@@ -212,7 +180,7 @@
                                 style="transform: rotate({% widthratio acumulado 100 360 %}deg); transform-origin: center;"/>
                         {% endfor %}
                         {% endwith %}
-                        <circle cx="100" cy="100" r="60" fill="#fff"/>
+                        <circle cx="100" cy="100" r="60" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1"/>
                         <text x="100" y="95" text-anchor="middle" class="donut-total">{{ total_novedades_mes }}</text>
                         <text x="100" y="115" text-anchor="middle" class="donut-label">Total</text>
                     </svg>

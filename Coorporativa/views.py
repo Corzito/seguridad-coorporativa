@@ -144,12 +144,14 @@ def home(request):
     )
     mapa_por_dia = {item['fecha']: item['total'] for item in novedades_por_dia_qs}
 
+    meses_cortos = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
     serie_dias = []
     for i in range(14):
         d = hace_14_dias + timedelta(days=i)
+        mes_txt = meses_cortos[d.month - 1]
         serie_dias.append({
-            'fecha': d.strftime('%d/%m'),
-            'fecha_full': d.strftime('%Y-%m-%d'),
+            'fecha': f"{d.day:02d} {mes_txt}",
+            'fecha_full': f"{d.day:02d} {mes_txt} {d.year}",
             'total': mapa_por_dia.get(d, 0),
         })
     max_serie = max((d['total'] for d in serie_dias), default=0) or 1

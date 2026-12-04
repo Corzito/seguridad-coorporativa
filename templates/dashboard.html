@@ -23,102 +23,54 @@
         {% endif %}
     </div>
 </div>
-<!-- ============ KPIs PRINCIPALES ============ -->
-<div class="row g-3 g-md-4 mb-4">
-
-    <!-- KPI 1: Cámaras totales -->
-    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
-        <div class="kpi-card">
-            <div class="kpi-top">
-                <div class="kpi-icon">
-                    <i class="bi bi-camera-video-fill"></i>
-                </div>
-                <span class="badge-soft-primary badge">{{ total_ubicaciones }} ubicaciónes</span>
-            </div>
-            <div class="kpi-label">Cámaras en sistema</div>
-            <div class="kpi-value">{{ total_camaras }}</div>
-            <div class="kpi-footer">
-                <div class="kpi-progress">
-                    <div class="kpi-progress-bar" style="width: {{ porcentaje_operativas }}%;"></div>
-                </div>
-                <small class="text-app-mute">
-                    <strong class="text-app-dark">{{ porcentaje_operativas }}%</strong> operativas
-                </small>
-            </div>
+<!-- ============ KPIs PRINCIPALES (ESTILO CENTINELA) ============ -->
+<div class="centinela-kpi-row">
+    <!-- KPI 1: Cámaras en sistema -->
+    <div class="centinela-kpi-card stagger-item">
+        <div class="centinela-kpi-icon blue">
+            <i class="bi bi-camera-video"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ total_camaras }}</div>
+            <div class="centinela-kpi-label">Cámaras en sistema · {{ porcentaje_operativas }}% operativas</div>
         </div>
     </div>
 
     <!-- KPI 2: Fuera de servicio -->
-    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
-        <div class="kpi-card kpi-danger">
-            <div class="kpi-top">
-                <div class="kpi-icon">
-                    <i class="bi bi-exclamation-octagon-fill"></i>
-                </div>
+    <div class="centinela-kpi-card stagger-item">
+        <div class="centinela-kpi-icon red">
+            <i class="bi bi-exclamation-octagon"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ total_caidas }}</div>
+            <div class="centinela-kpi-label">
+                Fuera de servicio
                 {% if total_caidas > 0 %}
-                    <span class="kpi-pulse">
-                        <span class="pulse-dot"></span>EN VIVO
-                    </span>
-                {% else %}
-                    <span class="badge-soft-success badge"><i class="bi bi-check-circle me-1"></i>Todo OK</span>
-                {% endif %}
-            </div>
-            <div class="kpi-label">Fuera de servicio</div>
-            <div class="kpi-value">{{ total_caidas }}</div>
-            <div class="kpi-footer">
-                <small class="text-app-mute">
-                    de {{ total_camaras }} totales
-                </small>
-                {% if total_caidas > 0 %}
-                    <a href="{% url 'camaras_fuera_servicio' %}" class="kpi-link">
-                        Ver detalles <i class="bi bi-arrow-right"></i>
-                    </a>
+                    · <a href="{% url 'camaras_fuera_servicio' %}" class="centinela-kpi-link">Ver detalles</a>
                 {% endif %}
             </div>
         </div>
     </div>
 
     <!-- KPI 3: Novedades de hoy -->
-    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
-        <div class="kpi-card">
-            <div class="kpi-top">
-                <div class="kpi-icon">
-                    <i class="bi bi-calendar-event-fill"></i>
-                </div>
-                {% if diff_hoy_ayer > 0 %}
-                    <span class="badge-soft-danger badge"><i class="bi bi-arrow-up"></i> +{{ diff_hoy_ayer }} vs ayer</span>
-                {% elif diff_hoy_ayer < 0 %}
-                    <span class="badge-soft-success badge"><i class="bi bi-arrow-down"></i> {{ diff_hoy_ayer }} vs ayer</span>
-                {% else %}
-                    <span class="badge-soft-secondary badge">Sin cambio</span>
-                {% endif %}
-            </div>
-            <div class="kpi-label">Novedades de hoy</div>
-            <div class="kpi-value">{{ novedades_hoy }}</div>
-            <div class="kpi-footer">
-                <small class="text-app-mute">
-                    <i class="bi bi-clipboard-data me-1"></i>{{ total_novedades_semana }} esta semana
-                </small>
-            </div>
+    <div class="centinela-kpi-card stagger-item">
+        <div class="centinela-kpi-icon amber">
+            <i class="bi bi-calendar-event"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ novedades_hoy }}</div>
+            <div class="centinela-kpi-label">Novedades de hoy · {{ total_novedades_semana }} esta semana</div>
         </div>
     </div>
 
-    <!-- KPI 4: Tiempo promedio Solución -->
-    <div class="col-12 col-sm-6 col-xl-3 stagger-item">
-        <div class="kpi-card">
-            <div class="kpi-top">
-                <div class="kpi-icon">
-                    <i class="bi bi-stopwatch-fill"></i>
-                </div>
-                <span class="badge-soft-secondary badge">Ultimos 30 dias</span>
-            </div>
-            <div class="kpi-label">Tiempo medio Solución</div>
-            <div class="kpi-value">{{ promedio_str }}</div>
-            <div class="kpi-footer">
-                <small class="text-app-mute">
-                    <i class="bi bi-check2-circle me-1"></i>{{ novedades_resueltas_mes_count }} resueltas
-                </small>
-            </div>
+    <!-- KPI 4: Tiempo medio solución -->
+    <div class="centinela-kpi-card stagger-item">
+        <div class="centinela-kpi-icon green">
+            <i class="bi bi-stopwatch"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ promedio_str }}</div>
+            <div class="centinela-kpi-label">Tiempo medio solución · {{ novedades_resueltas_mes_count }} resueltas</div>
         </div>
     </div>
 </div>

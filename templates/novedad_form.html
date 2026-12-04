@@ -164,15 +164,9 @@
                     </div>
                 </div>
                 <div class="form-block-body">
+                    <input type="hidden" name="reportado_por" value="{% if user.first_name %}{{ user.first_name }}{% if user.last_name %} {{ user.last_name }}{% endif %}{% else %}{{ user.username }}{% endif %}">
                     <div class="row g-3">
-                        <div class="col-12 col-md-5">
-                            <label class="form-label-sm">
-                                <i class="bi bi-person-fill me-1"></i>Reportado por
-                            </label>
-                            <input type="text" value="{% if user.first_name %}{{ user.first_name }}{% if user.last_name %} {{ user.last_name }}{% endif %}{% else %}{{ user.username }}{% endif %}" class="form-control form-control-readonly" readonly>
-                            <input type="hidden" name="reportado_por" value="{% if user.first_name %}{{ user.first_name }}{% if user.last_name %} {{ user.last_name }}{% endif %}{% else %}{{ user.username }}{% endif %}">
-                        </div>
-                        <div class="col-12 col-md-7">
+                        <div class="col-12">
                             <label class="form-label-sm">
                                 <i class="bi bi-chat-square-text me-1"></i>Observaciones
                             </label>
@@ -573,8 +567,11 @@ function setSummary(id, text, isEmpty = false) {
 
 function actualizarResumen() {
     if (fechaInput && fechaInput.value) {
-        const [y, m, d] = fechaInput.value.split('-');
-        setSummary('sum-fecha', `${d}/${m}/${y}`);
+        const [y, m, d] = fechaInput.value.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        setSummary('sum-fecha', `${dias[dt.getDay()]}, ${String(d).padStart(2, '0')} ${meses[m - 1]} ${y}`);
     } else {
         setSummary('sum-fecha', '—', true);
     }

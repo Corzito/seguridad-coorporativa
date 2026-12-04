@@ -7,166 +7,155 @@
     <meta name="theme-color" content="#A01818">
     <title>Iniciar Sesión - Seguridad Corporativa y Riesgos</title>
 
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23A01818'/%3E%3Cpath fill='white' d='M3.5 4.5h6l1.5 1.5v5l-1.5 1.5h-6l-1.5-1.5v-5zM12 6l1.5-1v6L12 10z'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="icon" type="image/png" href="{% static 'img/icono.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'img/icono.png' %}">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{% static 'css/styles copy.css' %}" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="{% static 'css/styles.css' %}" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('centinela-theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
-<body class="login-body">
+<body>
+    <div id="bgfx"><span></span><span></span><span></span></div>
 
-    <!-- Blobs decorativos (gradientes flotantes) -->
-    <div class="login-blob blob-1"></div>
-    <div class="login-blob blob-2"></div>
-    <div class="login-blob blob-3"></div>
+    <div id="login-screen">
+        <button type="button" class="theme-fab theme-toggle-btn" id="loginThemeFab" aria-label="Cambiar tema" title="Cambiar tema">
+            <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+        </button>
 
-    <div class="login-container">
-        <div class="login-split">
+        <svg class="pulse-bg" viewBox="0 0 1200 700" preserveAspectRatio="none">
+            <path class="pulse-line" d="M-20,500 L180,500 L210,380 L240,600 L270,320 L300,500 L520,500 L550,420 L580,540 L610,500 L900,500 L930,400 L960,560 L990,460 L1020,500 L1240,500"/>
+        </svg>
 
-            <!-- ============ COLUMNA IZQUIERDA: Welcome ============ -->
-            <div class="login-left">
-                <div class="login-left-content">
-                    <!-- Logo / brand -->
-                    <div class="login-brand">
-                        <div class="login-brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
-                        </div>
-                        <span class="login-brand-name">SEGURIDAD CORP.</span>
-                    </div>
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="mark"><img src="{% static 'img/icono.png' %}" alt="Centinela" class="brand-icon"></div>
+                <span>CENTINELA</span>
+            </div>
+            <p class="login-sub">Seguridad Corporativa · monitoreo de cámaras y energía</p>
 
-                    <!-- Mensaje hero -->
-                    <h1 class="login-hero-title">
-                        Bienvenido<br>de vuelta
-                    </h1>
-                    <p class="login-hero-text">
-                        Plataforma centralizada para el monitoreo y reporte
-                        de novedades en el sistema de camaras corporativo.
-                    </p>
-
-                    <!-- Stats decorativas -->
-                    <div class="login-stats">
-                        <div class="login-stat">
-                            <div class="login-stat-value">320+</div>
-                            <div class="login-stat-label">Cámaras activas</div>
-                        </div>
-                        <div class="login-stat-divider"></div>
-                        <div class="login-stat">
-                            <div class="login-stat-value">9</div>
-                            <div class="login-stat-label">Ubicaciónes</div>
-                        </div>
-                        <div class="login-stat-divider"></div>
-                        <div class="login-stat">
-                            <div class="login-stat-value">24/7</div>
-                            <div class="login-stat-label">Monitoreo</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Decoracion circulos -->
-                <div class="login-orbit">
-                    <div class="orbit-ring"></div>
-                    <div class="orbit-ring orbit-ring-2"></div>
-                    <div class="orbit-dot orbit-dot-1"></div>
-                    <div class="orbit-dot orbit-dot-2"></div>
-                    <div class="orbit-dot orbit-dot-3"></div>
-                </div>
+            <div class="login-error {% if form.errors %}show{% endif %}" id="loginError">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 8v5M12 16h.01"/>
+                </svg>
+                <span id="loginErrorText">Usuario o contraseña incorrectos.</span>
             </div>
 
-            <!-- ============ COLUMNA DERECHA: Login ============ -->
-            <div class="login-right">
-                <div class="login-form-wrap">
-
-                    <!-- Logo movil (solo se ve en pantallas chicas) -->
-                    <div class="login-mobile-logo d-lg-none">
-                        <div class="login-brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
-                        </div>
-                    </div>
-
-                    <h2 class="login-form-title">Iniciar sesion</h2>
-                    <p class="login-form-subtitle">Ingresa tus credenciales para continuar</p>
-
-                    <!-- Error -->
-                    {% if form.errors %}
-                        <div class="login-alert">
-                            <i class="bi bi-exclamation-triangle-fill"></i>
-                            <span>Usuario o contrasena incorrectos.</span>
-                        </div>
-                    {% endif %}
-
-                    <form method="post" novalidate>
-                        {% csrf_token %}
-
-                        <div class="login-field">
-                            <label for="id_username" class="login-label">Usuario</label>
-                            <div class="login-input-wrap">
-                                <i class="bi bi-person login-input-icon"></i>
-                                <input
-                                    type="text"
-                                    name="username"
-                                    id="id_username"
-                                    class="login-input"
-                                    placeholder="Tu usuario"
-                                    autocomplete="username"
-                                    autofocus
-                                    required>
-                            </div>
-                        </div>
-
-                        <div class="login-field">
-                            <label for="id_password" class="login-label">Contrasena</label>
-                            <div class="login-input-wrap">
-                                <i class="bi bi-lock login-input-icon"></i>
-                                <input
-                                    type="password"
-                                    name="password"
-                                    id="id_password"
-                                    class="login-input"
-                                    placeholder="Tu contrasena"
-                                    autocomplete="current-password"
-                                    required>
-                                <button
-                                    type="button"
-                                    id="togglePassword"
-                                    class="login-toggle-pwd"
-                                    tabindex="-1"
-                                    aria-label="Mostrar contrasena">
-                                    <i class="bi bi-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="login-submit">
-                            <span>Ingresar</span>
-                            <i class="bi bi-arrow-right"></i>
-                        </button>
-                    </form>
-
-                    <div class="login-footer">
-                        <i class="bi bi-shield-check"></i>
-                        <span>Acceso restringido al personal autorizado</span>
-                    </div>
-
+            <form method="post" id="loginForm" novalidate>
+                {% csrf_token %}
+                <div class="field">
+                    <label for="id_username">Usuario</label>
+                    <input
+                        id="id_username"
+                        name="username"
+                        type="text"
+                        placeholder="Ingrese nombre de usuario..."
+                        autocomplete="username"
+                        value="{{ form.username.value|default_if_none:'' }}"
+                        autofocus
+                        required>
                 </div>
-            </div>
+                <div class="field">
+                    <label for="id_password">Contraseña</label>
+                    <input
+                        id="id_password"
+                        name="password"
+                        type="password"
+                        placeholder="••••••••"
+                        autocomplete="current-password"
+                        required>
+                </div>
+                <div class="field-row">
+                    <label class="checkbox-wrap">
+                        <input type="checkbox" id="showPasswordToggle"> Mostrar contraseña
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary" id="loginBtn">
+                    <span class="spinner" id="loginSpinner"></span>
+                    <span id="loginBtnText">Ingresar</span>
+                </button>
+            </form>
 
+            <div class="login-foot">Acceso restringido al personal autorizado</div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const togglePassword = document.getElementById('togglePassword');
-            const passwordInput = document.getElementById('id_password');
-            const icon = togglePassword.querySelector('i');
-            togglePassword.addEventListener('click', function() {
-                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-                passwordInput.setAttribute('type', type);
-                icon.classList.toggle('bi-eye');
-                icon.classList.toggle('bi-eye-slash');
+        (function () {
+            const root = document.documentElement;
+            const themeBtn = document.getElementById('loginThemeFab');
+            const iconSun = document.getElementById('iconSun');
+            const iconMoon = document.getElementById('iconMoon');
+
+            function isDarkMode() {
+                const attr = root.getAttribute('data-theme');
+                if (attr === 'dark') return true;
+                if (attr === 'light') return false;
+                return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            }
+
+            function syncThemeIcon() {
+                const dark = isDarkMode();
+                iconSun.style.display = dark ? 'block' : 'none';
+                iconMoon.style.display = dark ? 'none' : 'block';
+                themeBtn.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+            }
+
+            syncThemeIcon();
+
+            themeBtn.addEventListener('click', function () {
+                const next = isDarkMode() ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                try {
+                    localStorage.setItem('centinela-theme', next);
+                } catch (e) {}
+                syncThemeIcon();
             });
-        });
+
+            const showPwd = document.getElementById('showPasswordToggle');
+            const pwdInput = document.getElementById('id_password');
+            if (showPwd && pwdInput) {
+                showPwd.addEventListener('change', function () {
+                    pwdInput.type = this.checked ? 'text' : 'password';
+                });
+            }
+
+            const form = document.getElementById('loginForm');
+            const btn = document.getElementById('loginBtn');
+            const spinner = document.getElementById('loginSpinner');
+            const btnText = document.getElementById('loginBtnText');
+            if (form) {
+                form.addEventListener('submit', function () {
+                    btn.disabled = true;
+                    spinner.classList.add('on');
+                    btnText.textContent = 'Verificando…';
+                });
+            }
+        })();
     </script>
 </body>
 </html>

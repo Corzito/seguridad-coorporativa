@@ -12,66 +12,52 @@
     </div>
 </div>
 
-<!-- Estadisticas -->
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="stat-card-body">
-                <div class="stat-card-icon" style="background: #E3F2FD; color: #1976D2;">
-                    <i class="bi bi-camera-video-fill"></i>
-                </div>
-                <div>
-                    <div class="stat-card-label">TOTAL CAMARAS</div>
-                    <div class="stat-card-value">{{ total }}</div>
-                </div>
-            </div>
+<!-- Estadisticas (Estilo Centinela) -->
+<div class="centinela-kpi-row">
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon blue">
+            <i class="bi bi-camera-video"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ total }}</div>
+            <div class="centinela-kpi-label">Total cámaras</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="stat-card-body">
-                <div class="stat-card-icon" style="background: #E8F5E9; color: #2E7D32;">
-                    <i class="bi bi-check-circle-fill"></i>
-                </div>
-                <div>
-                    <div class="stat-card-label">CON REGISTRO</div>
-                    <div class="stat-card-value">{{ con_registro }}</div>
-                </div>
-            </div>
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon green">
+            <i class="bi bi-check-circle"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ con_registro }}</div>
+            <div class="centinela-kpi-label">Con registro</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="stat-card-body">
-                <div class="stat-card-icon" style="background: #FFF8E1; color: #F57C00;">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                </div>
-                <div>
-                    <div class="stat-card-label">POR VENCER</div>
-                    <div class="stat-card-value">{{ por_vencer }}</div>
-                </div>
-            </div>
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon amber">
+            <i class="bi bi-exclamation-triangle"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ por_vencer }}</div>
+            <div class="centinela-kpi-label">Por vencer</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="stat-card">
-            <div class="stat-card-body">
-                <div class="stat-card-icon" style="background: #FFEBEE; color: #C62828;">
-                    <i class="bi bi-x-octagon-fill"></i>
-                </div>
-                <div>
-                    <div class="stat-card-label">VENCIDOS</div>
-                    <div class="stat-card-value">{{ vencidos }}</div>
-                </div>
-            </div>
+    <div class="centinela-kpi-card">
+        <div class="centinela-kpi-icon red">
+            <i class="bi bi-x-octagon"></i>
+        </div>
+        <div class="centinela-kpi-body">
+            <div class="centinela-kpi-num">{{ vencidos }}</div>
+            <div class="centinela-kpi-label">Vencidos</div>
         </div>
     </div>
 </div>
 
 <!-- Filtros -->
 <div class="card-app mb-4">
+    <div class="card-app-header">
+        <h2 class="card-app-title"><i class="bi bi-funnel-fill me-2"></i>Filtros</h2>
+    </div>
     <div class="card-app-body">
-        <h2 class="filtros-title mb-3"><i class="bi bi-funnel-fill me-2"></i>Filtros</h2>
         <form method="get" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label-sm">Busqueda</label>

@@ -9,8 +9,11 @@
 
     <title>{% block title %}Seguridad Corporativa y Riesgos{% endblock %}</title>
 
-    <!-- Favicon vectorial (escudo azul) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23A01818'/%3E%3Cpath fill='white' d='M3.5 4.5h6l1.5 1.5v5l-1.5 1.5h-6l-1.5-1.5v-5zM12 6l1.5-1v6L12 10z'/%3E%3C/svg%3E">
+    <!-- Favicon -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="{% static 'img/icono.png' %}">
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -19,6 +22,17 @@
     <!-- CSS propio -->
     <link href="{% static 'css/styles.css' %}" rel="stylesheet">
 
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('centinela-theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     {% block extra_css %}{% endblock %}
     <!-- PWA -->
     <link rel="manifest" href="{% static 'manifest.json' %}">
@@ -26,8 +40,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SC Cámaras">
-    <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/icon-192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'img/icono.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/icono.png' %}">
 
     <!-- Service Worker -->
     <script>
@@ -41,184 +55,192 @@
     </script>
 </head>
 <body>
+    <div id="bgfx"><span></span><span></span><span></span></div>
 
     {% if user.is_authenticated %}
-    <!-- ========== NAVBAR ========== -->
-    <nav class="navbar navbar-expand-lg navbar-dark fixed-top app-navbar">
-        <div class="container-fluid container-xxl">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'home' %}">
-                <i class="bi bi-shield-lock-fill me-2"></i>
-                <span class="d-none d-sm-inline" style="line-height:1.1;">Seguridad Corporativa<br>y Riesgos</span>
-                <span class="d-inline d-sm-none">SC</span>
+    <!-- ========== NAVBAR (ESTILO CENTINELA) ========== -->
+    <nav class="topbar navbar-expand-lg">
+        <div class="topbar-left">
+            <a class="brand text-decoration-none" href="{% url 'home' %}">
+                <div class="mark">
+                    <img src="{% static 'img/icono.png' %}" alt="Centinela" class="brand-icon">
+                </div>
+                <span>CENTINELA</span>
             </a>
 
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menu">
-                <i class="bi bi-list fs-3 text-white"></i>
-            </button>
+            <div class="collapse navbar-collapse topbar-collapse" id="navMenu">
+                <div class="nav-links">
+                    <a class="nav-link active" href="{% url 'home' %}">
+                        <i class="bi bi-camera-video"></i>
+                        <span>Cámaras</span>
+                    </a>
+                    <button type="button" class="nav-link" id="upsAntenasBtn" title="Próximamente: integración de UPS y antenas">
+                        <i class="bi bi-lightning-charge"></i>
+                        <span>UPS y antenas</span>
+                    </button>
+                </div>
+            </div>
+        </div>
 
-            <div class="collapse navbar-collapse" id="navMenu">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
-                            <i class="bi bi-grid-1x2-fill me-1"></i>Inicio
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'novedad_nueva' %}active{% endif %}" href="{% url 'novedad_nueva' %}">
-                            <i class="bi bi-plus-circle-fill me-1"></i>Reportar
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'novedad_lista' %}active{% endif %}" href="{% url 'novedad_lista' %}">
-                            <i class="bi bi-card-list me-1"></i>Novedades
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'camaras_fuera_servicio' %}active{% endif %}" href="{% url 'camaras_fuera_servicio' %}">
-                            <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera / Servicio
-                        </a>
-                    </li>
-                    {% if not user.perfil.solo_lectura %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'grabacion_lista' or request.resolver_match.url_name == 'grabacion_detalle' or request.resolver_match.url_name == 'grabacion_iniciar' %}active{% endif %}" href="{% url 'grabacion_lista' %}">
-                            <i class="bi bi-record-circle-fill me-1"></i>Grabación
-                        </a>
-                    </li>
+        <div class="nav-right">
+            {% if user.perfil.es_admin %}
+            <div style="position: relative;">
+                <button class="icon-btn" type="button" id="notiBell" onclick="toggleNotiPanel(event)" title="Notificaciones" aria-label="Notificaciones">
+                    <i class="bi bi-bell"></i>
+                    {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
+                        <span class="noti-bell-count">{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
                     {% endif %}
-                    {% if user.perfil.es_admin %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
-                            <i class="bi bi-clock-history me-1"></i>Bitácora
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'camara_gestion' %}active{% endif %}" href="{% url 'camara_gestion' %}">
-                            <i class="bi bi-camera-video-fill me-1"></i>Cámaras
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'mantenimiento_lista' %}active{% endif %}" href="{% url 'mantenimiento_lista' %}">
-                            <i class="bi bi-tools me-1"></i>Mantenimiento
-                            {% if mant_proximos_count > 0 %}
-                                <span class="badge rounded-pill bg-danger ms-1">{{ mant_proximos_count }}</span>
-                            {% endif %}
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-                <ul class="navbar-nav">
-                    {% if user.perfil.es_admin %}
-                    <li class="nav-item dropdown d-flex align-items-center" style="position: relative;">
-                        <button class="noti-bell" type="button" id="notiBell" onclick="toggleNotiPanel(event)">
-                            <i class="bi bi-bell-fill"></i>
-                            {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
-                                <span class="noti-bell-count">{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
-                            {% endif %}
-                        </button>
-                        <div class="noti-panel" id="notiPanel">
-                            <div class="noti-panel-header">
-                                <span><i class="bi bi-bell me-1"></i>Notificaciones</span>
-                                <span>{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
+                </button>
+                <div class="noti-panel" id="notiPanel">
+                    <div class="noti-panel-header">
+                        <span><i class="bi bi-bell me-1"></i>Notificaciones</span>
+                        <span>{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
+                    </div>
+                    {% if novedades_pendientes %}
+                        {% for n in novedades_pendientes %}
+                        <a href="{% url 'novedad_detalle' pk=n.pk %}" class="noti-item">
+                            <div class="noti-item-icon noti-icon-danger">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
                             </div>
-                            {% if novedades_pendientes %}
-                                {% for n in novedades_pendientes %}
-                                <a href="{% url 'novedad_detalle' pk=n.pk %}" class="noti-item">
-                                    <div class="noti-item-icon noti-icon-danger">
-                                        <i class="bi bi-exclamation-triangle-fill"></i>
-                                    </div>
-                                    <div class="noti-item-body">
-                                        <div class="noti-item-title">Hey, hay un segundo fallo</div>
-                                        <div class="noti-item-desc">
-                                            {{ n.planta.nombre|default:"Sin planta" }} —
-                                            reportada por {{ n.reportado_por|default:"operador" }}
-                                            <br><small>{{ n.fecha_creacion|date:"d/m/Y H:i" }}</small>
-                                        </div>
-                                    </div>
-                                </a>
-                                {% endfor %}
-                            {% endif %}
-                            {% if mant_proximos %}
-                                {% for m in mant_proximos %}
-                                <a href="{% url 'mantenimiento_lista' %}" class="noti-item">
-                                    <div class="noti-item-icon {% if m.esta_vencido %}noti-icon-danger{% else %}noti-icon-warning{% endif %}">
-                                        <i class="bi bi-tools"></i>
-                                    </div>
-                                    <div class="noti-item-body">
-                                        <div class="noti-item-title">
-                                            {% if m.esta_vencido %}Mantenimiento vencido{% else %}Mantenimiento proximo{% endif %}
-                                        </div>
-                                        <div class="noti-item-desc">
-                                            {{ m.objetivo_texto }} —
-                                            {% if m.esta_vencido %}
-                                                vencido hace {{ m.dias_restantes|stringformat:"d"|cut:"-" }} dia{{ m.dias_restantes|pluralize }}
-                                            {% else %}
-                                                en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
-                                            {% endif %}
-                                            <br><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small>
-                                        </div>
-                                    </div>
-                                </a>
-                                {% endfor %}
-                            {% endif %}
-                            {% if not novedades_pendientes and not mant_proximos %}
-                                <div class="noti-empty">
-                                    <i class="bi bi-check2-circle"></i>
-                                    Sin notificaciones pendientes
+                            <div class="noti-item-body">
+                                <div class="noti-item-title">Hey, hay un segundo fallo</div>
+                                <div class="noti-item-desc">
+                                    {{ n.planta.nombre|default:"Sin planta" }} —
+                                    reportada por {{ n.reportado_por|default:"operador" }}
+                                    <br><small>{{ n.fecha_creacion|date:"d/m/Y H:i" }}</small>
                                 </div>
-                            {% endif %}
-                            <div class="noti-panel-footer">
-                                <a href="{% url 'mantenimiento_lista' %}">Ver todos los mantenimientos</a>
                             </div>
+                        </a>
+                        {% endfor %}
+                    {% endif %}
+                    {% if mant_proximos %}
+                        {% for m in mant_proximos %}
+                        <a href="{% url 'mantenimiento_lista' %}" class="noti-item">
+                            <div class="noti-item-icon {% if m.esta_vencido %}noti-icon-danger{% else %}noti-icon-warning{% endif %}">
+                                <i class="bi bi-tools"></i>
+                            </div>
+                            <div class="noti-item-body">
+                                <div class="noti-item-title">
+                                    {% if m.esta_vencido %}Mantenimiento vencido{% else %}Mantenimiento proximo{% endif %}
+                                </div>
+                                <div class="noti-item-desc">
+                                    {{ m.objetivo_texto }} —
+                                    {% if m.esta_vencido %}
+                                        vencido hace {{ m.dias_restantes|stringformat:"d"|cut:"-" }} dia{{ m.dias_restantes|pluralize }}
+                                    {% else %}
+                                        en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                                    {% endif %}
+                                    <br><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    {% endif %}
+                    {% if not novedades_pendientes and not mant_proximos %}
+                        <div class="noti-empty">
+                            <i class="bi bi-check2-circle"></i>
+                            Sin notificaciones pendientes
                         </div>
+                    {% endif %}
+                    <div class="noti-panel-footer">
+                        <a href="{% url 'mantenimiento_lista' %}">Ver todos los mantenimientos</a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="dropdown">
+                <button class="status-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-shield-fill-check topbar-shield"></i>
+                    <span class="d-none d-sm-inline">
+                        {% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}
+                        &middot;
+                        {% if user.perfil.es_admin %}Administrador{% elif user.perfil.es_consultor %}Consultor{% else %}Operador{% endif %}
+                    </span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end topbar-dropdown shadow-lg">
+                    {% if user.perfil.puede_ver_admin %}
+                    <li>
+                        <a class="dropdown-item" href="{% url 'dashboard_admin' %}">
+                            <i class="bi bi-graph-up-arrow me-2"></i>Panel Admin
+                        </a>
                     </li>
                     {% endif %}
-                   <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle me-1"></i>
-                            <span>{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}</span>
-                            {% if user.perfil.es_admin %}
-                                <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
-                            {% elif user.perfil.es_consultor %}
-                                <span class="badge-role badge-role-consultor"><i class="bi bi-eye-fill me-1"></i>Consultor</span>
-                            {% else %}
-                                <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
-                            {% endif %}
+                    {% if user.perfil.es_admin %}
+                    <li>
+                        <a class="dropdown-item" href="/admin/">
+                            <i class="bi bi-sliders me-2"></i>Panel Django Admin
                         </a>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-lg">
-                            {% if user.perfil.puede_ver_admin %}
-                            <li>
-                                <a class="dropdown-item" href="{% url 'dashboard_admin' %}">
-                                    <i class="bi bi-graph-up-arrow me-2"></i>Panel Admin
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if user.perfil.es_admin %}
-                            <li>
-                                <a class="dropdown-item" href="/admin/">
-                                    <i class="bi bi-sliders me-2"></i>Panel Django Admin
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if user.perfil.es_admin %}
-                            <li>
-                                <a class="dropdown-item" href="{% url 'usuarios_lista' %}">
-                                    <i class="bi bi-people-fill me-2"></i>Gestionar usuarios
-                                </a>
-                            </li>
-                            {% endif %}
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <form method="post" action="{% url 'logout' %}" class="m-0">
-                                    {% csrf_token %}
-                                    <button type="submit" class="dropdown-item text-danger logout-btn">
-                                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
-                                    </button>
-                                </form>
-                            </li>
-                        </ul>
                     </li>
+                    <li>
+                        <a class="dropdown-item" href="{% url 'usuarios_lista' %}">
+                            <i class="bi bi-people-fill me-2"></i>Gestionar usuarios
+                        </a>
+                    </li>
+                    {% endif %}
                 </ul>
             </div>
+
+            <button type="button" class="icon-btn theme-toggle-btn" id="appThemeBtn" aria-label="Cambiar tema" title="Cambiar tema">
+                <i class="bi bi-sun" id="appIconSun" style="display:none;"></i>
+                <i class="bi bi-moon" id="appIconMoon" style="display:none;"></i>
+            </button>
+
+            <form method="post" action="{% url 'logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <i class="bi bi-box-arrow-right"></i>
+                </button>
+            </form>
+
+            <button class="icon-btn d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menú">
+                <i class="bi bi-list"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========== SUB-NAVBAR CÁMARAS ========== -->
+    <nav class="sub-topbar" id="camerasSubNav" aria-label="Opciones de Cámaras">
+        <div class="sub-topbar-links">
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+                <i class="bi bi-grid-1x2"></i>
+                <span>Panel principal</span>
+            </a>
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'novedad_nueva' %}active{% endif %}" href="{% url 'novedad_nueva' %}">
+                <i class="bi bi-plus-circle"></i>
+                <span>Reportar</span>
+            </a>
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'novedad_lista' %}active{% endif %}" href="{% url 'novedad_lista' %}">
+                <i class="bi bi-card-list"></i>
+                <span>Novedades</span>
+            </a>
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'camaras_fuera_servicio' %}active{% endif %}" href="{% url 'camaras_fuera_servicio' %}">
+                <i class="bi bi-exclamation-octagon"></i>
+                <span>Fuera / Servicio</span>
+            </a>
+            {% if not user.perfil.solo_lectura %}
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'grabacion_lista' or request.resolver_match.url_name == 'grabacion_detalle' or request.resolver_match.url_name == 'grabacion_iniciar' %}active{% endif %}" href="{% url 'grabacion_lista' %}">
+                <i class="bi bi-record-circle"></i>
+                <span>Grabación</span>
+            </a>
+            {% endif %}
+            {% if user.perfil.es_admin %}
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
+                <i class="bi bi-clock-history"></i>
+                <span>Bitácora</span>
+            </a>
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'camara_gestion' %}active{% endif %}" href="{% url 'camara_gestion' %}">
+                <i class="bi bi-camera-video"></i>
+                <span>Cámaras</span>
+            </a>
+            <a class="sub-nav-link {% if request.resolver_match.url_name == 'mantenimiento_lista' %}active{% endif %}" href="{% url 'mantenimiento_lista' %}">
+                <i class="bi bi-tools"></i>
+                <span>Mantenimiento</span>
+                {% if mant_proximos_count > 0 %}
+                    <span class="topbar-badge">{{ mant_proximos_count }}</span>
+                {% endif %}
+            </a>
+            {% endif %}
         </div>
     </nav>
     {% endif %}
@@ -279,7 +301,7 @@
 
         {% if user.is_authenticated %}
         <!-- ========== FOOTER ========== -->
-        <footer class="app-footer text-center py-3 mt-4">
+        <footer class="app-footer text-center py-3 mt-0">
             <small class="text-app-mute">
                 <i class="bi bi-shield-check me-1"></i>
                 Seguridad Corporativa y Riesgos &middot; Gestion de Cámaras
@@ -316,6 +338,547 @@
                 panel.classList.remove('show');
             }
         });
+
+        // Tema claro / oscuro sincronizado con Centinela
+        (function() {
+            const root = document.documentElement;
+            const btn = document.getElementById('appThemeBtn');
+            const iconSun = document.getElementById('appIconSun');
+            const iconMoon = document.getElementById('appIconMoon');
+            if (!btn || !iconSun || !iconMoon) return;
+
+            function isDark() {
+                const attr = root.getAttribute('data-theme');
+                if (attr === 'dark') return true;
+                if (attr === 'light') return false;
+                return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            }
+
+            function sync() {
+                const dark = isDark();
+                iconSun.style.display = dark ? 'inline-block' : 'none';
+                iconMoon.style.display = dark ? 'none' : 'inline-block';
+                btn.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+            }
+
+            sync();
+            btn.addEventListener('click', function() {
+                const next = isDark() ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                try { localStorage.setItem('centinela-theme', next); } catch (e) {}
+                sync();
+            });
+        })();
+
+        // Custom Select estilo Centinela para todos los .form-select
+        (function() {
+            function closeAll(except) {
+                document.querySelectorAll('.custom-select.open').forEach(function(el) {
+                    if (el !== except) el.classList.remove('open');
+                });
+            }
+
+            function enhanceSelect(select) {
+                if (!select || select.dataset.csEnhanced === '1') return;
+                if (select.closest('template') || select.multiple) return;
+                select.dataset.csEnhanced = '1';
+
+                const wrap = document.createElement('div');
+                wrap.className = 'custom-select';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'custom-select-btn';
+                const labelSpan = document.createElement('span');
+                btn.appendChild(labelSpan);
+                btn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>');
+
+                const menu = document.createElement('div');
+                menu.className = 'custom-select-menu';
+
+                select.parentNode.insertBefore(wrap, select);
+                wrap.appendChild(select);
+                select.classList.add('custom-select-native');
+                wrap.appendChild(btn);
+                wrap.appendChild(menu);
+
+                function sync() {
+                    btn.disabled = !!select.disabled;
+                    const selectedOpt = select.options[select.selectedIndex];
+                    labelSpan.textContent = selectedOpt ? selectedOpt.textContent : 'Seleccionar...';
+
+                    menu.innerHTML = '';
+                    Array.from(select.options).forEach(function(opt, idx) {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'custom-select-opt' + (idx === select.selectedIndex ? ' active' : '');
+                        item.textContent = opt.textContent;
+                        item.disabled = !!opt.disabled;
+                        item.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            if (opt.disabled) return;
+                            select.selectedIndex = idx;
+                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                            wrap.classList.remove('open');
+                            sync();
+                        });
+                        menu.appendChild(item);
+                    });
+                }
+
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (btn.disabled) return;
+                    const willOpen = !wrap.classList.contains('open');
+                    closeAll(wrap);
+                    if (willOpen) {
+                        sync();
+                        wrap.classList.add('open');
+                    } else {
+                        wrap.classList.remove('open');
+                    }
+                });
+
+                select.addEventListener('change', sync);
+                const obs = new MutationObserver(sync);
+                obs.observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+                sync();
+            }
+
+            function scan(rootEl) {
+                (rootEl || document).querySelectorAll('select.form-select').forEach(enhanceSelect);
+            }
+
+            document.addEventListener('click', function() { closeAll(null); });
+            document.addEventListener('DOMContentLoaded', function() {
+                scan(document);
+                const bodyObs = new MutationObserver(function(muts) {
+                    muts.forEach(function(m) {
+                        m.addedNodes.forEach(function(node) {
+                            if (node.nodeType === 1) scan(node);
+                        });
+                    });
+                });
+                bodyObs.observe(document.body, { childList: true, subtree: true });
+            });
+        })();
+
+        // Custom Time Picker estilo Centinela para todos los input[type="time"]
+        (function() {
+            function closeAllTimes(except) {
+                document.querySelectorAll('.custom-time.open').forEach(function(el) {
+                    if (el !== except) el.classList.remove('open');
+                });
+            }
+
+            function pad(n) { return String(n).padStart(2, '0'); }
+
+            function parse24(val) {
+                if (!val || !/^\d{2}:\d{2}/.test(val)) return null;
+                const parts = val.split(':');
+                const h24 = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10);
+                const ampm = h24 >= 12 ? 'PM' : 'AM';
+                let h12 = h24 % 12;
+                if (h12 === 0) h12 = 12;
+                return { h24, h12, m, ampm };
+            }
+
+            function to24(h12, m, ampm) {
+                let h24 = h12 % 12;
+                if (ampm === 'PM') h24 += 12;
+                return pad(h24) + ':' + pad(m);
+            }
+
+            function enhanceTime(input) {
+                if (!input || input.dataset.ctEnhanced === '1') return;
+                if (input.closest('template')) return;
+                input.dataset.ctEnhanced = '1';
+
+                const wrap = document.createElement('div');
+                wrap.className = 'custom-time';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'custom-time-btn';
+                const labelSpan = document.createElement('span');
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-clock';
+                btn.appendChild(labelSpan);
+                btn.appendChild(icon);
+
+                const menu = document.createElement('div');
+                menu.className = 'custom-time-menu';
+
+                const cols = document.createElement('div');
+                cols.className = 'custom-time-cols';
+
+                const colH = document.createElement('div');
+                colH.className = 'custom-time-col';
+                colH.innerHTML = '<div class="custom-time-col-head">Hora</div>';
+
+                const colM = document.createElement('div');
+                colM.className = 'custom-time-col';
+                colM.innerHTML = '<div class="custom-time-col-head">Min</div>';
+
+                const colP = document.createElement('div');
+                colP.className = 'custom-time-col';
+                colP.innerHTML = '<div class="custom-time-col-head">AM/PM</div>';
+
+                cols.appendChild(colH);
+                cols.appendChild(colM);
+                cols.appendChild(colP);
+
+                const foot = document.createElement('div');
+                foot.className = 'custom-time-foot';
+                const btnNow = document.createElement('button');
+                btnNow.type = 'button';
+                btnNow.className = 'custom-time-action';
+                btnNow.textContent = 'Ahora';
+                const btnClear = document.createElement('button');
+                btnClear.type = 'button';
+                btnClear.className = 'custom-time-action';
+                btnClear.textContent = 'Limpiar';
+                foot.appendChild(btnNow);
+                foot.appendChild(btnClear);
+
+                menu.appendChild(cols);
+                menu.appendChild(foot);
+
+                input.parentNode.insertBefore(wrap, input);
+                wrap.appendChild(input);
+                input.classList.add('custom-select-native');
+                wrap.appendChild(btn);
+                wrap.appendChild(menu);
+
+                let selH12 = 12, selM = 0, selAmpm = 'AM';
+
+                function setVal(val) {
+                    input.value = val;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    sync();
+                }
+
+                function sync() {
+                    const parsed = parse24(input.value);
+                    if (parsed) {
+                        selH12 = parsed.h12;
+                        selM = parsed.m;
+                        selAmpm = parsed.ampm;
+                        labelSpan.textContent = pad(parsed.h12) + ':' + pad(parsed.m) + ' ' + (parsed.ampm === 'AM' ? 'a. m.' : 'p. m.');
+                        btn.classList.remove('is-empty');
+                    } else {
+                        const now = new Date();
+                        const np = parse24(pad(now.getHours()) + ':' + pad(now.getMinutes()));
+                        selH12 = np.h12; selM = np.m; selAmpm = np.ampm;
+                        labelSpan.textContent = '--:-- -----';
+                        btn.classList.add('is-empty');
+                    }
+
+                    // Render horas 01-12
+                    colH.querySelectorAll('.custom-time-opt').forEach(function(n) { n.remove(); });
+                    for (let h = 1; h <= 12; h++) {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'custom-time-opt' + (parsed && parsed.h12 === h ? ' active' : '');
+                        b.textContent = pad(h);
+                        b.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            selH12 = h;
+                            setVal(to24(selH12, selM, selAmpm));
+                        });
+                        colH.appendChild(b);
+                    }
+
+                    // Render minutos 00-59
+                    colM.querySelectorAll('.custom-time-opt').forEach(function(n) { n.remove(); });
+                    for (let m = 0; m < 60; m++) {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'custom-time-opt' + (parsed && parsed.m === m ? ' active' : '');
+                        b.textContent = pad(m);
+                        b.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            selM = m;
+                            setVal(to24(selH12, selM, selAmpm));
+                        });
+                        colM.appendChild(b);
+                    }
+
+                    // Render AM/PM
+                    colP.querySelectorAll('.custom-time-opt').forEach(function(n) { n.remove(); });
+                    [['AM', 'a. m.'], ['PM', 'p. m.']].forEach(function(pair) {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'custom-time-opt' + (parsed && parsed.ampm === pair[0] ? ' active' : '');
+                        b.textContent = pair[1];
+                        b.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            selAmpm = pair[0];
+                            setVal(to24(selH12, selM, selAmpm));
+                        });
+                        colP.appendChild(b);
+                    });
+                }
+
+                btnNow.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const now = new Date();
+                    setVal(pad(now.getHours()) + ':' + pad(now.getMinutes()));
+                    wrap.classList.remove('open');
+                });
+
+                btnClear.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    setVal('');
+                    wrap.classList.remove('open');
+                });
+
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const willOpen = !wrap.classList.contains('open');
+                    closeAllTimes(wrap);
+                    document.querySelectorAll('.custom-select.open').forEach(function(el) { el.classList.remove('open'); });
+                    if (willOpen) {
+                        sync();
+                        wrap.classList.add('open');
+                        menu.querySelectorAll('.custom-time-opt.active').forEach(function(act) {
+                            act.scrollIntoView({ block: 'nearest' });
+                        });
+                    } else {
+                        wrap.classList.remove('open');
+                    }
+                });
+
+                input.addEventListener('change', sync);
+                sync();
+            }
+
+            document.addEventListener('click', function() { closeAllTimes(null); });
+            document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('input[type="time"]').forEach(enhanceTime);
+            });
+        })();
+
+        // Custom Date Picker estilo Centinela para todos los input[type="date"]
+        (function() {
+            const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+            const DIAS = ['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SA'];
+
+            function closeAllDates(except) {
+                document.querySelectorAll('.custom-date.open').forEach(function(el) {
+                    if (el !== except) el.classList.remove('open');
+                });
+            }
+
+            function pad(n) { return String(n).padStart(2, '0'); }
+
+            function parseISO(val) {
+                if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return null;
+                const p = val.split('-');
+                return { y: parseInt(p[0], 10), m: parseInt(p[1], 10) - 1, d: parseInt(p[2], 10) };
+            }
+
+            function toISO(y, m, d) {
+                return y + '-' + pad(m + 1) + '-' + pad(d);
+            }
+
+            function enhanceDate(input) {
+                if (!input || input.dataset.cdEnhanced === '1') return;
+                if (input.closest('template')) return;
+                input.dataset.cdEnhanced = '1';
+
+                const wrap = document.createElement('div');
+                wrap.className = 'custom-date';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'custom-date-btn';
+                const labelSpan = document.createElement('span');
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-calendar3';
+                btn.appendChild(labelSpan);
+                btn.appendChild(icon);
+
+                const menu = document.createElement('div');
+                menu.className = 'custom-date-menu';
+
+                const head = document.createElement('div');
+                head.className = 'custom-date-head';
+                const monthLabel = document.createElement('span');
+                monthLabel.className = 'custom-date-month';
+                const nav = document.createElement('div');
+                nav.className = 'custom-date-nav';
+                const btnPrev = document.createElement('button');
+                btnPrev.type = 'button';
+                btnPrev.innerHTML = '<i class="bi bi-chevron-left"></i>';
+                const btnNext = document.createElement('button');
+                btnNext.type = 'button';
+                btnNext.innerHTML = '<i class="bi bi-chevron-right"></i>';
+                nav.appendChild(btnPrev);
+                nav.appendChild(btnNext);
+                head.appendChild(monthLabel);
+                head.appendChild(nav);
+
+                const weekdays = document.createElement('div');
+                weekdays.className = 'custom-date-weekdays';
+                DIAS.forEach(function(d) {
+                    const s = document.createElement('span');
+                    s.textContent = d;
+                    weekdays.appendChild(s);
+                });
+
+                const grid = document.createElement('div');
+                grid.className = 'custom-date-grid';
+
+                const foot = document.createElement('div');
+                foot.className = 'custom-time-foot';
+                const btnToday = document.createElement('button');
+                btnToday.type = 'button';
+                btnToday.className = 'custom-time-action';
+                btnToday.textContent = 'Hoy';
+                const btnClear = document.createElement('button');
+                btnClear.type = 'button';
+                btnClear.className = 'custom-time-action';
+                btnClear.textContent = 'Borrar';
+                foot.appendChild(btnToday);
+                foot.appendChild(btnClear);
+
+                menu.appendChild(head);
+                menu.appendChild(weekdays);
+                menu.appendChild(grid);
+                menu.appendChild(foot);
+
+                input.parentNode.insertBefore(wrap, input);
+                wrap.appendChild(input);
+                input.classList.add('custom-select-native');
+                wrap.appendChild(btn);
+                wrap.appendChild(menu);
+
+                const now = new Date();
+                let viewY = now.getFullYear();
+                let viewM = now.getMonth();
+
+                function setVal(val) {
+                    input.value = val;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    sync();
+                }
+
+                function renderCalendar() {
+                    monthLabel.textContent = MESES[viewM] + ' de ' + viewY;
+                    grid.innerHTML = '';
+
+                    const selected = parseISO(input.value);
+                    const todayY = now.getFullYear(), todayM = now.getMonth(), todayD = now.getDate();
+
+                    const firstDay = new Date(viewY, viewM, 1).getDay();
+                    const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+                    const prevDays = new Date(viewY, viewM, 0).getDate();
+
+                    for (let i = firstDay - 1; i >= 0; i--) {
+                        const d = prevDays - i;
+                        const py = viewM === 0 ? viewY - 1 : viewY;
+                        const pm = viewM === 0 ? 11 : viewM - 1;
+                        addDayBtn(py, pm, d, true);
+                    }
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        addDayBtn(viewY, viewM, d, false);
+                    }
+                    const totalCells = firstDay + daysInMonth;
+                    const rem = (7 - (totalCells % 7)) % 7;
+                    for (let d = 1; d <= rem; d++) {
+                        const ny = viewM === 11 ? viewY + 1 : viewY;
+                        const nm = viewM === 11 ? 0 : viewM + 1;
+                        addDayBtn(ny, nm, d, true);
+                    }
+
+                    function addDayBtn(y, m, d, isOther) {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'custom-date-day';
+                        if (isOther) b.classList.add('other-month');
+                        if (y === todayY && m === todayM && d === todayD) b.classList.add('today');
+                        if (selected && selected.y === y && selected.m === m && selected.d === d) b.classList.add('active');
+                        b.textContent = d;
+                        b.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            viewY = y; viewM = m;
+                            setVal(toISO(y, m, d));
+                            wrap.classList.remove('open');
+                        });
+                        grid.appendChild(b);
+                    }
+                }
+
+                function sync() {
+                    const parsed = parseISO(input.value);
+                    if (parsed) {
+                        const dt = new Date(parsed.y, parsed.m, parsed.d);
+                        const diasShort = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                        labelSpan.textContent = diasShort[dt.getDay()] + ', ' + pad(parsed.d) + ' ' + MESES[parsed.m].slice(0, 3) + ' ' + parsed.y;
+                        btn.classList.remove('is-empty');
+                    } else {
+                        labelSpan.textContent = 'Selecciona una fecha...';
+                        btn.classList.add('is-empty');
+                    }
+                    renderCalendar();
+                }
+
+                btnPrev.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    viewM--;
+                    if (viewM < 0) { viewM = 11; viewY--; }
+                    renderCalendar();
+                });
+
+                btnNext.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    viewM++;
+                    if (viewM > 11) { viewM = 0; viewY++; }
+                    renderCalendar();
+                });
+
+                btnToday.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const t = new Date();
+                    viewY = t.getFullYear(); viewM = t.getMonth();
+                    setVal(toISO(viewY, viewM, t.getDate()));
+                    wrap.classList.remove('open');
+                });
+
+                btnClear.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    setVal('');
+                    wrap.classList.remove('open');
+                });
+
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const willOpen = !wrap.classList.contains('open');
+                    closeAllDates(wrap);
+                    document.querySelectorAll('.custom-select.open, .custom-time.open').forEach(function(el) { el.classList.remove('open'); });
+                    if (willOpen) {
+                        const p = parseISO(input.value);
+                        if (p) { viewY = p.y; viewM = p.m; }
+                        sync();
+                        wrap.classList.add('open');
+                    } else {
+                        wrap.classList.remove('open');
+                    }
+                });
+
+                input.addEventListener('change', sync);
+                sync();
+            }
+
+            document.addEventListener('click', function() { closeAllDates(null); });
+            document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('input[type="date"]').forEach(enhanceDate);
+            });
+        })();
     </script>
 
     {% block extra_js %}{% endblock %}
