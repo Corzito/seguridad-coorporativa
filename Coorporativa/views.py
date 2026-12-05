@@ -251,9 +251,6 @@ def home(request):
 # ============================================================
 @login_required
 def novedad_nueva(request):
-    if request.user.perfil.solo_lectura:
-        messages.error(request, "Los consultores no pueden crear novedades.")
-        return redirect('home')
     """Formulario para reportar una nueva novedad (puede afectar varias camaras)."""
     if request.method == 'POST':
         # === GUARDADO MANUAL: tomamos los IDs de camaras del POST directamente ===

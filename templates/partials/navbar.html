@@ -1,0 +1,297 @@
+{% load static %}
+<!-- ========== NAVBAR UNIFICADO (CENTINELA) ========== -->
+<nav class="topbar navbar-expand-lg">
+    <div class="topbar-left">
+        <a class="brand text-decoration-none" href="{% url 'home' %}" style="text-decoration:none;">
+            <div class="mark">
+                <img src="{% static 'img/icono.png' %}" alt="Centinela" class="brand-icon">
+            </div>
+            <span>CENTINELA</span>
+        </a>
+
+        {% if is_ups_module %}
+        <div class="collapse navbar-collapse topbar-collapse" id="navMenu" x-show="isGlobalView">
+            <div class="nav-links">
+                <a class="nav-link" href="{% url 'home' %}" style="text-decoration:none;" title="Ir al módulo de Cámaras">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    <span>Cámaras</span>
+                </a>
+                <button type="button" class="nav-link active" id="upsMenuBtn" aria-expanded="false" aria-controls="upsSubNav">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>UPS y antenas</span>
+                    <svg class="sub-nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;margin-left:2px;"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <template x-if="!isGlobalView">
+            <div class="nav-device-context">
+                <button type="button" class="btn-back-fleet" @click="setView('panel')" title="Regresar al panel principal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Panel principal</span>
+                </button>
+                <div class="nav-device-info">
+                    <span class="dot" :class="{
+                        'pulse': activeDeviceStatus === 'online',
+                        'red pulse': activeDeviceStatus === 'battery',
+                        'amber pulse': activeDeviceStatus === 'offline'
+                    }"></span>
+                    <span class="nav-device-name" x-text="selectedDevice.name">UPS1</span>
+                    <span class="device-status-badge" :class="activeDeviceStatus" x-text="activeDeviceStatusLabel">En red</span>
+                </div>
+            </div>
+        </template>
+        {% else %}
+        <div class="collapse navbar-collapse topbar-collapse" id="navMenu">
+            <div class="nav-links">
+                <button type="button" class="nav-link active" id="camerasMenuBtn" aria-expanded="false" aria-controls="camerasSubNav">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    <span>Cámaras</span>
+                    <svg class="sub-nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;margin-left:2px;"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <a class="nav-link" href="{% url 'panel:dashboard' %}" style="text-decoration:none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>UPS y antenas</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="nav-right">
+        {% if is_ups_module %}
+        <div class="nav-links" x-show="!isGlobalView">
+            <button class="nav-link" :class="{ 'active': currentView === 'monitor' }" @click="setView('monitor')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                <span>Monitor</span>
+            </button>
+            <button class="nav-link" :class="{ 'active': currentView === 'historico' }" @click="setView('historico')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                <span>Histórico</span>
+            </button>
+            <button class="nav-link" :class="{ 'active': currentView === 'eventos' }" @click="setView('eventos')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Eventos</span>
+            </button>
+            <button class="nav-link admin-only" x-show="user && user.is_admin" :class="{ 'active': currentView === 'device-config' }" @click="setView('device-config')" id="navConfigBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+                <span>Configuración</span>
+            </button>
+        </div>
+        {% endif %}
+
+        {% if user.perfil.es_admin %}
+        <div style="position: relative;">
+            <button class="icon-btn" type="button" id="notiBell" onclick="toggleNotiPanel(event)" title="Notificaciones" aria-label="Notificaciones">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
+                    <span class="noti-bell-count">{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
+                {% endif %}
+            </button>
+            <div class="noti-panel" id="notiPanel">
+                <div class="noti-panel-header">
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red);"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        Notificaciones
+                    </span>
+                    <span>{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
+                </div>
+                {% if novedades_pendientes %}
+                    {% for n in novedades_pendientes %}
+                    <a href="{% url 'novedad_detalle' pk=n.pk %}" class="noti-item">
+                        <div class="noti-item-icon noti-icon-danger">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                        <div class="noti-item-body">
+                            <div class="noti-item-title">Hey, hay un segundo fallo</div>
+                            <div class="noti-item-desc">
+                                {{ n.planta.nombre|default:"Sin planta" }} —
+                                reportada por {{ n.reportado_por|default:"operador" }}
+                                <br><small class="mono">{{ n.fecha_creacion|date:"d M Y · h:i a" }}</small>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                {% endif %}
+                {% if mant_proximos %}
+                    {% for m in mant_proximos %}
+                    <a href="{% url 'mantenimiento_lista' %}" class="noti-item">
+                        <div class="noti-item-icon {% if m.esta_vencido %}noti-icon-danger{% else %}noti-icon-warning{% endif %}">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                        </div>
+                        <div class="noti-item-body">
+                            <div class="noti-item-title">
+                                {% if m.esta_vencido %}Mantenimiento vencido{% else %}Mantenimiento proximo{% endif %}
+                            </div>
+                            <div class="noti-item-desc">
+                                {{ m.objetivo_texto }} —
+                                {% if m.esta_vencido %}
+                                    vencido hace {{ m.dias_restantes|stringformat:"d"|cut:"-" }} dia{{ m.dias_restantes|pluralize }}
+                                {% else %}
+                                    en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                                {% endif %}
+                                <br><small class="mono">{{ m.fecha_mantenimiento|date:"d M Y" }}</small>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                {% endif %}
+                {% if not novedades_pendientes and not mant_proximos %}
+                    <div class="noti-empty">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto 8px;opacity:0.55;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Sin notificaciones pendientes
+                    </div>
+                {% endif %}
+                <div class="noti-panel-footer">
+                    <a href="{% url 'mantenimiento_lista' %}">Ver todos los mantenimientos</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="dropdown" style="position: relative;">
+            <button class="status-chip dropdown-toggle" type="button" id="userMenuBtn" onclick="toggleUserMenu(event)" aria-expanded="false" style="cursor:pointer;">
+                {% if user.perfil.es_admin %}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--red);">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue);">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                {% endif %}
+                <span class="d-none d-sm-inline">
+                    {% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}
+                    &middot;
+                    {% if user.perfil.es_admin %}Administrador{% elif user.perfil.es_consultor %}Consultor{% else %}Operador{% endif %}
+                </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end topbar-dropdown shadow-lg" id="userDropdownMenu">
+                {% if user.perfil.puede_ver_admin %}
+                <li>
+                    <a class="dropdown-item" href="{% url 'dashboard_admin' %}">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                        <span>Panel Admin</span>
+                    </a>
+                </li>
+                {% endif %}
+                {% if user.perfil.es_admin %}
+                <li>
+                    <a class="dropdown-item" href="/admin/">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                        <span>Panel Django Admin</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{% url 'usuarios_lista' %}">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Gestionar usuarios</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        {% if is_ups_module %}
+        <button class="icon-btn theme-toggle-btn" id="themeToggle" aria-label="Cambiar tema" :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'" @click="toggleTheme()">
+            <svg x-show="isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg x-show="!isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+        </button>
+        {% else %}
+        <button type="button" class="icon-btn theme-toggle-btn" id="appThemeBtn" aria-label="Cambiar tema" title="Cambiar tema">
+            <i class="bi bi-sun" id="appIconSun" style="display:none;"></i>
+            <i class="bi bi-moon" id="appIconMoon" style="display:none;"></i>
+        </button>
+        {% endif %}
+
+        <form method="post" action="{% url 'logout' %}" class="m-0" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+            </button>
+        </form>
+
+        {% if not is_ups_module %}
+        <button class="icon-btn d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menú">
+            <i class="bi bi-list"></i>
+        </button>
+        {% endif %}
+    </div>
+</nav>
+
+{% if is_ups_module %}
+<nav class="sub-topbar" id="upsSubNav" x-show="isGlobalView" aria-label="Opciones de UPS y antenas">
+    <div class="sub-topbar-links">
+        <button type="button" class="sub-nav-link" :class="{ 'active': currentView === 'panel' }" @click="setView('panel'); document.getElementById('upsSubNav')?.classList.remove('open')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Panel principal</span>
+        </button>
+        <button type="button" class="sub-nav-link admin-only" x-show="user && user.is_admin" :class="{ 'active': currentView === 'config' }" @click="setView('config'); document.getElementById('upsSubNav')?.classList.remove('open')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+            <span>Configuración</span>
+        </button>
+        <button type="button" class="sub-nav-link" :class="{ 'active': currentView === 'Radioenlaces' }" @click="setView('Radioenlaces'); document.getElementById('upsSubNav')?.classList.remove('open')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+            <span>Radioenlaces</span>
+            <span x-show="radioKpis.offline > 0" x-text="radioKpis.offline" style="background:var(--red); color:#fff; font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px; margin-left:4px;"></span>
+        </button>
+    </div>
+</nav>
+{% else %}
+<nav class="sub-topbar" id="camerasSubNav" aria-label="Opciones de Cámaras">
+    <div class="sub-topbar-links">
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+            <i class="bi bi-grid-1x2"></i>
+            <span>Panel principal</span>
+        </a>
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'novedad_nueva' %}active{% endif %}" href="{% url 'novedad_nueva' %}">
+            <i class="bi bi-plus-circle"></i>
+            <span>Reportar</span>
+        </a>
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'novedad_lista' %}active{% endif %}" href="{% url 'novedad_lista' %}">
+            <i class="bi bi-card-list"></i>
+            <span>Novedades</span>
+        </a>
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'camaras_fuera_servicio' %}active{% endif %}" href="{% url 'camaras_fuera_servicio' %}">
+            <i class="bi bi-exclamation-octagon"></i>
+            <span>Fuera / Servicio</span>
+        </a>
+        {% if not user.perfil.solo_lectura %}
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'grabacion_lista' or request.resolver_match.url_name == 'grabacion_detalle' or request.resolver_match.url_name == 'grabacion_iniciar' %}active{% endif %}" href="{% url 'grabacion_lista' %}">
+            <i class="bi bi-record-circle"></i>
+            <span>Grabación</span>
+        </a>
+        {% endif %}
+        {% if user.perfil.es_admin %}
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
+            <i class="bi bi-clock-history"></i>
+            <span>Bitácora</span>
+        </a>
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'camara_gestion' %}active{% endif %}" href="{% url 'camara_gestion' %}">
+            <i class="bi bi-camera-video"></i>
+            <span>Cámaras</span>
+        </a>
+        <a class="sub-nav-link {% if request.resolver_match.url_name == 'mantenimiento_lista' %}active{% endif %}" href="{% url 'mantenimiento_lista' %}">
+            <i class="bi bi-tools"></i>
+            <span>Mantenimiento</span>
+            {% if mant_proximos_count > 0 %}
+                <span class="topbar-badge">{{ mant_proximos_count }}</span>
+            {% endif %}
+        </a>
+        {% endif %}
+    </div>
+</nav>
+{% endif %}

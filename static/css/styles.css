@@ -5544,3 +5544,31 @@ table.table-novedades td.col-item {
     color: var(--purple) !important;
     border: 1px solid rgba(185, 140, 224, 0.28);
 }
+
+
+/* ============================================================
+   TOOLTIP PERSONALIZADO CENTINELA (Reemplaza title nativo)
+   ============================================================ */
+.centinela-tooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    max-width: 280px;
+    overflow-wrap: anywhere;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .14s ease, transform .14s ease;
+}
+.centinela-tooltip.show {
+    opacity: 1;
+    transform: translateY(0);
+}

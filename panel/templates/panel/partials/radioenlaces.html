@@ -1,0 +1,160 @@
+    <!-- ===================== RADIOENLACES (ANTENAS) ===================== -->
+    <section class="view" id="view-radioenlaces" x-show="currentView === 'Radioenlaces'" x-cloak>
+      <div class="page-head">
+        <div>
+          <h1>Radioenlaces</h1>
+          <p>Control de antenas, direccionamiento público y registro de observaciones</p>
+        </div>
+        <div class="page-head-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-ghost admin-only" x-show="user && user.is_admin" @click="openBulkPasswordModal()" data-tip="Cambiar la contraseña guardada de todas las antenas">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:-2px;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <span>Clave masiva</span>
+          </button>
+          <button type="button" class="btn-ghost" @click="openRadioEventsModal()" data-tip="Ver historial de caídas de los radioenlaces">
+            <span>Historial</span>
+          </button>
+          <button type="button" class="btn-ghost" :disabled="radioChecking" @click="verifyRadioenlaces()" data-tip="Comprobar conexión de todas las antenas">
+            <span x-text="radioChecking ? 'Verificando…' : 'Verificar estado'">Verificar estado</span>
+          </button>
+          <button type="button" class="btn-primary-action admin-only" x-show="user && user.is_admin" @click="openRadioModal()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Registrar radioenlace</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-row kpi-row-3">
+        <div class="kpi-card">
+          <div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/></svg></div>
+          <div><div class="kpi-num mono" x-text="radioKpis.total">0</div><div class="kpi-label">Total radioenlaces</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div><div class="kpi-num mono" x-text="radioKpis.online">0</div><div class="kpi-label">En línea</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+          <div><div class="kpi-num mono" x-text="radioKpis.offline">0</div><div class="kpi-label">Desconectados</div></div>
+        </div>
+      </div>
+
+      <!-- TOOLBAR BUSCADOR Y FILTROS -->
+      <div class="fleet-toolbar">
+        <input placeholder="Buscar por zona, planta, área o IP pública..." x-model="radioSearch">
+        <div class="custom-select" :class="{ open }" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+          <button type="button" class="custom-select-btn" @click="open = !open" aria-label="Filtrar por zona">
+            <span x-text="radioZoneFilter === 'all' ? 'Todas las zonas' : radioZoneFilter"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="custom-select-menu" x-show="open" x-transition.opacity.duration.120ms x-cloak>
+            <button type="button" class="custom-select-opt" :class="{ active: radioZoneFilter === 'all' }" @click="radioZoneFilter = 'all'; radioPlantFilter = 'all'; open = false">
+              <span>Todas las zonas</span>
+            </button>
+            <template x-for="z in radioZones" :key="z">
+              <button type="button" class="custom-select-opt" :class="{ active: radioZoneFilter === z }" @click="radioZoneFilter = z; radioPlantFilter = 'all'; open = false">
+                <span x-text="z"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="custom-select" :class="{ open }" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+          <button type="button" class="custom-select-btn" @click="open = !open" aria-label="Filtrar por planta">
+            <span x-text="radioPlantFilter === 'all' ? 'Todas las plantas' : radioPlantFilter"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="custom-select-menu" x-show="open" x-transition.opacity.duration.120ms x-cloak>
+            <button type="button" class="custom-select-opt" :class="{ active: radioPlantFilter === 'all' }" @click="radioPlantFilter = 'all'; open = false">
+              <span>Todas las plantas</span>
+            </button>
+            <template x-for="p in radioPlants" :key="p">
+              <button type="button" class="custom-select-opt" :class="{ active: radioPlantFilter === p }" @click="radioPlantFilter = p; open = false">
+                <span x-text="p"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+        <div class="seg">
+          <button type="button" :class="{ active: radioFilter === 'all' }" @click="radioFilter = 'all'">Todos</button>
+          <button type="button" :class="{ active: radioFilter === 'Online' }" @click="radioFilter = 'Online'">En línea</button>
+          <button type="button" :class="{ active: radioFilter === 'Offline' }" @click="radioFilter = 'Offline'">Desconectados</button>
+        </div>
+      </div>
+
+      <!-- TABLA DE RADIOENLACES -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Antenas registradas</h3>
+            <span class="sub" x-text="filteredRadioenlaces.length + ' de ' + radioenlaces.length + ' radioenlaces'"></span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th>Ítem</th>
+                  <th>Zona</th>
+                  <th>Planta/mina/horno</th>
+                  <th>Área</th>
+                  <th>Dirección (IP:Puerto)</th>
+                  <th>Estado</th>
+                  <th>Última observación</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr x-show="filteredRadioenlaces.length === 0">
+                  <td colspan="8" style="text-align:center; color:var(--text-faint); padding:26px;">No hay radioenlaces que coincidan con la búsqueda.</td>
+                </tr>
+                <template x-for="(r, idx) in filteredRadioenlaces" :key="r.id">
+                  <tr>
+                    <td class="mono" x-text="idx + 1"></td>
+                    <td><b x-text="r.zone"></b></td>
+                    <td x-text="r.plants"></td>
+                    <td x-text="r.area"></td>
+                    <td>
+                      <template x-if="r.url">
+                        <a :href="r.url" target="_blank" rel="noopener noreferrer" class="mono" style="color:var(--accent); text-decoration:none; font-weight:600;" x-text="r.url" data-tip="Abrir interfaz web de la antena"></a>
+                      </template>
+                      <template x-if="!r.url">
+                        <span class="mono" style="color:var(--text-faint);">Sin IP</span>
+                      </template>
+                    </td>
+                    <td>
+                      <div style="display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
+                        <span class="device-status-badge" :class="r.state === 'Online' ? 'online' : 'offline'" x-text="r.state === 'Online' ? 'En línea' : 'Desconectado'"></span>
+                        <span class="mono" style="font-size:11px; color:var(--text-dim); white-space:nowrap;" x-show="r.state_changed_at" x-text="getRadioDuration(r)"></span>
+                      </div>
+                    </td>
+                    <td style="max-width:220px; cursor:pointer;" @click="openObsModal(r)" :data-tip="r.last_observation || 'Sin observaciones'">
+                      <div style="display:flex; flex-direction:column; gap:2px; max-width:220px;">
+                        <span x-text="r.last_observation || 'Sin observaciones'" :style="(r.last_observation ? '' : 'color:var(--text-faint);') + 'display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;'"></span>
+                        <span class="mono" style="font-size:11px; color:var(--text-dim); white-space:nowrap;" x-show="r.observations_count > 0" x-text="r.observations_count + ' reg. · ' + r.last_observation_at"></span>
+                      </div>
+                    </td>
+                    <td style="white-space:nowrap;">
+                      <div style="display:inline-flex; gap:6px; flex-wrap:nowrap;">
+                        <button type="button" class="btn-table-action" @click="openAirosModal(r)" data-tip="Ver métricas en vivo (airOS)" aria-label="Métricas airOS">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </button>
+                        <button type="button" class="btn-table-action" @click="openObsModal(r)" :data-tip="(user && user.is_admin) ? 'Ver y agregar observaciones' : 'Ver observaciones'" aria-label="Observaciones">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </button>
+                        <button type="button" class="btn-table-action admin-only" x-show="user && user.is_admin" @click="openRadioModal(r)" data-tip="Editar radioenlace" aria-label="Editar">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button type="button" class="btn-table-action btn-table-danger admin-only" x-show="user && user.is_admin" @click="deleteRadioenlace(r)" data-tip="Eliminar radioenlace" aria-label="Eliminar">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
