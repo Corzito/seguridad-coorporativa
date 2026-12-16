@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Mantenimientos - Seguridad Corporativa y Riesgos{% endblock %}
 
 {% block content %}
@@ -22,7 +23,7 @@
         <div class="kpi-mini">
             <div class="kpi-mini-icon kpi-mini-icon-total"><i class="bi bi-calendar-check"></i></div>
             <div class="kpi-mini-body">
-                <div class="kpi-mini-value">{{ total }}</div>
+                <div class="kpi-mini-value" id="kpiMantTotal">{{ total }}</div>
                 <div class="kpi-mini-label">Total</div>
             </div>
         </div>
@@ -31,7 +32,7 @@
         <div class="kpi-mini">
             <div class="kpi-mini-icon kpi-mini-icon-warning"><i class="bi bi-clock"></i></div>
             <div class="kpi-mini-body">
-                <div class="kpi-mini-value">{{ total_proximos }}</div>
+                <div class="kpi-mini-value" id="kpiMantProximos">{{ total_proximos }}</div>
                 <div class="kpi-mini-label">Proximos</div>
             </div>
         </div>
@@ -40,7 +41,7 @@
         <div class="kpi-mini">
             <div class="kpi-mini-icon kpi-mini-icon-danger"><i class="bi bi-exclamation-triangle"></i></div>
             <div class="kpi-mini-body">
-                <div class="kpi-mini-value">{{ total_vencidos }}</div>
+                <div class="kpi-mini-value" id="kpiMantVencidos">{{ total_vencidos }}</div>
                 <div class="kpi-mini-label">Vencidos</div>
             </div>
         </div>
@@ -49,7 +50,7 @@
         <div class="kpi-mini">
             <div class="kpi-mini-icon kpi-mini-icon-success"><i class="bi bi-check-circle"></i></div>
             <div class="kpi-mini-body">
-                <div class="kpi-mini-value">{{ total_completados }}</div>
+                <div class="kpi-mini-value" id="kpiMantCompletados">{{ total_completados }}</div>
                 <div class="kpi-mini-label">Completados</div>
             </div>
         </div>
@@ -101,7 +102,7 @@
                         <td>
                             <div class="d-flex gap-1 justify-content-center">
                                 {% if m.estado != 'COMPLETADO' %}
-                                <form method="post" action="{% url 'mantenimiento_completar' m.id %}" class="d-inline">
+                                <form method="post" action="{% url 'mantenimiento_completar' m.id %}" class="d-inline mant-complete-form">
                                     {% csrf_token %}
                                     <input type="hidden" name="reprogramar" value="on">
                                     <button type="submit" class="table-action-btn is-green" title="Completar y reprogramar +3 meses">
@@ -109,7 +110,7 @@
                                     </button>
                                 </form>
                                 {% endif %}
-                                <form method="post" action="{% url 'mantenimiento_eliminar' m.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar este mantenimiento?');">
+                                <form method="post" action="{% url 'mantenimiento_eliminar' m.id %}" class="d-inline" data-confirm="¿Eliminar este mantenimiento?" data-confirm-title="Eliminar mantenimiento" data-confirm-btn="Sí, eliminar">
                                     {% csrf_token %}
                                     <button type="submit" class="table-action-btn is-red" title="Eliminar">
                                         <i class="bi bi-trash"></i>
@@ -131,4 +132,6 @@
         {% endif %}
     </div>
 </div>
+
+<script src="{% static 'js/mantenimientos_lista.js' %}"></script>
 {% endblock %}

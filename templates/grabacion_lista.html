@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Grabacion de Camaras{% endblock %}
 
 {% block content %}
@@ -117,6 +118,11 @@
             <table class="table table-novedades table-grabacion mb-0" data-paginate="10">
                 <thead>
                     <tr>
+                        {% if not user.perfil.solo_lectura %}
+                        <th style="width:42px;" class="text-center">
+                            <input type="checkbox" class="form-check-input" id="grabSelectAll" title="Seleccionar todas las disponibles">
+                        </th>
+                        {% endif %}
                         <th>Canal</th>
                         <th>Camara / Ubicacion</th>
                         <th>Planta</th>
@@ -129,6 +135,17 @@
                 <tbody>
                     {% for item in camaras_con_estado %}
                     <tr>
+                        {% if not user.perfil.solo_lectura %}
+                        <td class="text-center">
+                            <input type="checkbox"
+                                   class="form-check-input grab-select-check"
+                                   value="{{ item.camara.id }}"
+                                   data-group="{% if item.registro and item.estado != 'vencido' %}grabando{% else %}inactivo{% endif %}"
+                                   data-startable="{% if not item.registro or item.estado == 'vencido' %}1{% else %}0{% endif %}"
+                                   data-closable="{% if item.registro %}1{% else %}0{% endif %}"
+                                   aria-label="Seleccionar {{ item.camara.canal }}">
+                        </td>
+                        {% endif %}
                         <td><span class="badge-canal">{{ item.camara.canal|default:"-" }}</span></td>
                         <td>
                             <div class="fw-semibold">{{ item.camara.nombre|truncatechars:40 }}</div>
@@ -187,4 +204,72 @@
         {% endif %}
     </div>
 </div>
+
+{% if not user.perfil.solo_lectura %}
+<div id="grabFloatingBar" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:1040; background:var(--surface-2); border:1.5px solid var(--red); border-radius:14px; padding:10px 16px; box-shadow:var(--shadow-lg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); align-items:center; gap:12px; flex-wrap:wrap;">
+    <div class="d-flex align-items-center gap-2 small fw-semibold">
+        <i class="bi bi-check2-square text-danger"></i>
+        <span><strong id="grabSelectedCount">0</strong> cámara(s) seleccionada(s)</span>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearGrabSelection()">
+        <i class="bi bi-x-circle me-1"></i>Limpiar
+    </button>
+    <button type="button" id="grabStartBtn" class="btn btn-sm btn-danger" style="display:none;" onclick="openGrabMultipleModal()">
+        <i class="bi bi-plus-circle-fill me-1"></i>Iniciar grabación (<span id="grabStartCount">0</span>)
+    </button>
+    <button type="button" id="grabCloseBtn" class="btn btn-sm btn-outline-warning" style="display:none;" onclick="closeGrabMultiple()">
+        <i class="bi bi-stop-circle me-1"></i>Cerrar grabaciones (<span id="grabCloseCount">0</span>)
+    </button>
+</div>
+<form id="grabCloseMultipleForm" method="post" action="{% url 'grabacion_cerrar_multiple' %}" style="display:none;">
+    {% csrf_token %}
+    <div id="grabCloseMultipleInputs"></div>
+</form>
+
+<div class="modal fade" id="modalGrabMultiple" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="{% url 'grabacion_iniciar_multiple' %}" id="grabMultipleForm">
+                {% csrf_token %}
+                <div id="grabMultipleInputs"></div>
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-plus-circle-fill me-2 text-danger"></i>Iniciar grabación múltiple
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-app-mute mb-3">
+                        Vas a iniciar un registro de grabación para <strong id="modalGrabCount" style="color:var(--text);">0</strong> cámara(s).
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label-sm">
+                            <i class="bi bi-calendar-event me-1"></i>Fecha de inicio <span class="text-danger">*</span>
+                        </label>
+                        <input type="date" name="fecha_inicio" id="grabMultipleFecha" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-sm">
+                            <i class="bi bi-chat-left-text me-1"></i>Observaciones (se aplican a todas)
+                        </label>
+                        <textarea name="observaciones" class="form-control" rows="2" placeholder="Opcional..."></textarea>
+                    </div>
+                    <div class="p-3 rounded-3 d-flex align-items-start gap-2 small" style="background:var(--amber-soft); border-left:3px solid var(--amber); color:var(--text);">
+                        <i class="bi bi-info-circle-fill mt-1" style="color:var(--amber);"></i>
+                        <span>Se iniciará un registro para cada cámara seleccionada con la misma fecha y observaciones.</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-check-circle-fill me-1"></i>Iniciar todas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'js/grabacion_lista.js' %}"></script>
+{% endif %}
 {% endblock %}

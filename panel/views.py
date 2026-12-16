@@ -1009,10 +1009,16 @@ def api_usuarios(request):
         return JsonResponse({'ok': False, 'error': 'Acceso no autorizado. Se requieren privilegios de Administrador.'}, status=403)
 
     if request.method == 'GET':
+        meses_es = ('Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic')
         users = User.objects.all().order_by('id')
         data = []
         for u in users:
             is_adm = bool(u.is_superuser or u.is_staff)
+            if u.last_login:
+                dt_local = timezone.localtime(u.last_login)
+                last_login_fmt = f"{dt_local.day:02d} {meses_es[dt_local.month - 1]} {dt_local.year} · {dt_local.strftime('%H:%M')}"
+            else:
+                last_login_fmt = 'Nunca'
             data.append({
                 'id': u.id,
                 'username': u.username,
@@ -1020,7 +1026,7 @@ def api_usuarios(request):
                 'is_admin': is_adm,
                 'role': 'Administrador' if is_adm else 'Supervisor',
                 'is_active': u.is_active,
-                'last_login': timezone.localtime(u.last_login).strftime('%Y-%m-%d %H:%M') if u.last_login else 'Nunca',
+                'last_login': last_login_fmt,
             })
         return JsonResponse({'ok': True, 'users': data})
 
@@ -1447,8 +1453,8 @@ def api_RadioAirosStatus(request, radio_id):
     para un radioenlace sin guardar en base de datos.
     - GET /api/radioenlaces/<id>/airos/
     """
-    if not request.user.is_authenticated:
-        return JsonResponse({'ok': False, 'error': 'Autenticación requerida.'}, status=401)
+    if not _is_panel_admin(request.user):
+        return JsonResponse({'ok': False, 'error': 'Solo administradores pueden consultar métricas en vivo.'}, status=403)
 
     if request.method != 'GET':
         return JsonResponse({'ok': False, 'error': f'Método {request.method} no permitido.'}, status=405)

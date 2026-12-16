@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from .models import Novedad, Ubicacion, Planta, Camara
 
 
@@ -65,6 +66,7 @@ class NovedadForm(forms.ModelForm):
             'hora_falla': forms.TimeInput(attrs={
                 'type': 'time',
                 'class': 'form-control form-control-lg',
+                'disabled': 'disabled',
             }),
             'hora_restablecimiento': forms.TimeInput(attrs={
                 'type': 'time',
@@ -93,6 +95,10 @@ class NovedadForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        self.fields['hora_falla'].disabled = True
+        self.fields['hora_falla'].required = False
+        self.fields['fecha'].widget.attrs['min'] = timezone.localdate().isoformat()
+
         # Por defecto, las plantas vienen vacias (cascada con JS)
         self.fields['planta'].queryset = Planta.objects.none()
         self.fields['planta'].empty_label = "Primero selecciona una ubicacion"
@@ -102,6 +108,12 @@ class NovedadForm(forms.ModelForm):
             ubi = self.instance.planta.ubicacion
             self.fields['ubicacion'].initial = ubi
             self.fields['planta'].queryset = Planta.objects.filter(ubicacion=ubi, activo=True).order_by('nombre')
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data.get('fecha')
+        if fecha and fecha < timezone.localdate():
+            raise forms.ValidationError("No puedes seleccionar una fecha anterior al día actual.")
+        return fecha
 
         # Si llega POST con ubicacion, validar correctamente
         if 'ubicacion' in self.data:
