@@ -144,12 +144,14 @@ def home(request):
     )
     mapa_por_dia = {item['fecha']: item['total'] for item in novedades_por_dia_qs}
 
+    meses_cortos = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
     serie_dias = []
     for i in range(14):
         d = hace_14_dias + timedelta(days=i)
+        mes_txt = meses_cortos[d.month - 1]
         serie_dias.append({
-            'fecha': d.strftime('%d/%m'),
-            'fecha_full': d.strftime('%Y-%m-%d'),
+            'fecha': f"{d.day:02d} {mes_txt}",
+            'fecha_full': f"{d.day:02d} {mes_txt} {d.year}",
             'total': mapa_por_dia.get(d, 0),
         })
     max_serie = max((d['total'] for d in serie_dias), default=0) or 1
@@ -249,9 +251,6 @@ def home(request):
 # ============================================================
 @login_required
 def novedad_nueva(request):
-    if request.user.perfil.solo_lectura:
-        messages.error(request, "Los consultores no pueden crear novedades.")
-        return redirect('home')
     """Formulario para reportar una nueva novedad (puede afectar varias camaras)."""
     if request.method == 'POST':
         # === GUARDADO MANUAL: tomamos los IDs de camaras del POST directamente ===
@@ -260,6 +259,7 @@ def novedad_nueva(request):
         form = NovedadForm(request.POST)
         if form.is_valid() and camaras_ids:
             novedad = form.save(commit=False)
+            novedad.hora_falla = timezone.localtime().time().replace(microsecond=0)
             if not novedad.reportado_por:
                 novedad.reportado_por = request.user.username
             novedad.save()
@@ -299,6 +299,7 @@ def novedad_nueva(request):
     else:
         form = NovedadForm(initial={
             'fecha': timezone.localdate(),
+            'hora_falla': timezone.localtime().strftime('%H:%M'),
             'reportado_por': request.user.username,
         })
 
@@ -738,30 +739,21 @@ def novedad_detalle(request, pk):
             return redirect('novedad_detalle', pk=novedad.pk)
         elif accion == 'restablecer_parcial':
             from Coorporativa.models import NovedadCamara
-            from datetime import datetime
-            hora_str = request.POST.get('hora_restablecimiento', '').strip()
             camaras_ids = request.POST.getlist('camaras_restablecidas')
             categoria_modal = request.POST.get('categoria', '').strip()
             subcategoria_modal = request.POST.get('subcategoria', '').strip()
-            if not hora_str:
-                messages.error(request, "Debes especificar la hora de restablecimiento.")
-                return redirect('novedad_detalle', pk=novedad.pk)
             if not camaras_ids:
                 messages.error(request, "Debes seleccionar al menos una camara.")
                 return redirect('novedad_detalle', pk=novedad.pk)
             if not categoria_modal or not subcategoria_modal:
                 messages.error(request, "Debes seleccionar la categoría y subcategoría de la falla.")
                 return redirect('novedad_detalle', pk=novedad.pk)
-            try:
-                hora_obj = datetime.strptime(hora_str, '%H:%M').time()
-            except ValueError:
-                messages.error(request, "Formato de hora invalido.")
-                return redirect('novedad_detalle', pk=novedad.pk)
             # Guardar categoria y subcategoria en la novedad
             novedad.categoria = categoria_modal
             novedad.subcategoria = subcategoria_modal
             novedad.save(update_fields=['categoria', 'subcategoria'])
             ahora = timezone.localtime()
+            hora_obj = ahora.time().replace(microsecond=0)
             actualizadas = 0
             for cam_id in camaras_ids:
                 nc = NovedadCamara.objects.filter(
@@ -1778,7 +1770,7 @@ def camara_gestion(request):
     total_inactivas = total_camaras - total_activas
 
     # Paginacion
-    paginator = Paginator(qs, 50)
+    paginator = Paginator(qs, 15)
     page = request.GET.get('page', 1)
     camaras_pag = paginator.get_page(page)
 
@@ -1905,6 +1897,14 @@ def camara_toggle(request, pk):
         camara.save()
         estado = "activada" if camara.activo else "desactivada"
         registrar_auditoria(request, 'OTRO', f'Camara #{camara.id} ({camara.canal}) {estado}')
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'ok': True,
+                'activo': camara.activo,
+                'total_activas': Camara.objects.filter(activo=True).count(),
+                'total_inactivas': Camara.objects.filter(activo=False).count(),
+                'message': f"Camara '{camara.canal} - {camara.nombre}' {estado}.",
+            })
         messages.success(request, f"Camara '{camara.canal} - {camara.nombre}' {estado}.")
     return redirect('camara_gestion')
 
@@ -1922,6 +1922,39 @@ def camara_eliminar(request, pk):
         return redirect('camara_gestion')
 
     return render(request, 'camaras/eliminar.html', {'camara': camara})
+
+
+@admin_required
+def camara_accion_masiva(request):
+    """Aplica acciones masivas (activar, desactivar, eliminar) a camaras seleccionadas."""
+    if request.method != 'POST':
+        return redirect('camara_gestion')
+
+    ids = request.POST.getlist('camaras_ids')
+    accion = request.POST.get('accion', '').strip()
+    qs = Camara.objects.filter(id__in=ids)
+    total = qs.count()
+
+    if total == 0:
+        messages.warning(request, "No seleccionaste ninguna camara.")
+        return redirect('camara_gestion')
+
+    if accion == 'activar':
+        qs.update(activo=True)
+        registrar_auditoria(request, 'OTRO', f'Activacion masiva de {total} camara(s)')
+        messages.success(request, f"{total} camara{'s' if total != 1 else ''} activada{'s' if total != 1 else ''}.")
+    elif accion == 'desactivar':
+        qs.update(activo=False)
+        registrar_auditoria(request, 'OTRO', f'Desactivacion masiva de {total} camara(s)')
+        messages.success(request, f"{total} camara{'s' if total != 1 else ''} desactivada{'s' if total != 1 else ''}.")
+    elif accion == 'eliminar':
+        qs.delete()
+        registrar_auditoria(request, 'OTRO', f'Eliminacion masiva de {total} camara(s)')
+        messages.success(request, f"{total} camara{'s' if total != 1 else ''} eliminada{'s' if total != 1 else ''} definitivamente.")
+    else:
+        messages.error(request, "Accion masiva no valida.")
+
+    return redirect('camara_gestion')
 
 
 @admin_required
@@ -2118,8 +2151,8 @@ def mantenimiento_completar(request, pk):
         m.fecha_completado = timezone.localdate()
         m.save()
         registrar_auditoria(request, 'OTRO', f'Completo mantenimiento #{m.id}')
-        messages.success(request, "Mantenimiento marcado como completado.")
 
+        nuevo = None
         if reprogramar:
             from dateutil.relativedelta import relativedelta
             try:
@@ -2136,7 +2169,40 @@ def mantenimiento_completar(request, pk):
                 descripcion=m.descripcion,
                 creado_por=request.user.username,
             )
-            messages.info(request, f"Se reprogramo el siguiente mantenimiento para el {nueva_fecha.strftime('%d/%m/%Y')}.")
+
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            from django.urls import reverse
+            from django.utils import formats
+            todos = list(Mantenimiento.objects.all())
+            nuevo_data = None
+            if nuevo:
+                nuevo_data = {
+                    'id': nuevo.id,
+                    'alcance_display': nuevo.get_alcance_display(),
+                    'objetivo_texto': nuevo.objetivo_texto,
+                    'descripcion': nuevo.descripcion or '',
+                    'fecha_display': formats.date_format(nuevo.fecha_mantenimiento, 'd M Y'),
+                    'completar_url': reverse('mantenimiento_completar', args=[nuevo.id]),
+                    'eliminar_url': reverse('mantenimiento_eliminar', args=[nuevo.id]),
+                }
+            return JsonResponse({
+                'ok': True,
+                'nuevo': nuevo_data,
+                'message': (
+                    f"Completado y reprogramado para el {formats.date_format(nuevo.fecha_mantenimiento, 'd M Y')}."
+                    if nuevo else "Mantenimiento marcado como completado."
+                ),
+                'kpis': {
+                    'total': len(todos),
+                    'proximos': sum(1 for x in todos if x.esta_proximo),
+                    'vencidos': sum(1 for x in todos if x.esta_vencido),
+                    'completados': sum(1 for x in todos if x.estado == 'COMPLETADO'),
+                },
+            })
+
+        messages.success(request, "Mantenimiento marcado como completado.")
+        if nuevo:
+            messages.info(request, f"Se reprogramo el siguiente mantenimiento para el {nuevo.fecha_mantenimiento.strftime('%d/%m/%Y')}.")
 
         return redirect('mantenimiento_lista')
 
@@ -2333,6 +2399,72 @@ def grabacion_iniciar(request, camara_id):
 
 
 @login_required
+def grabacion_iniciar_multiple(request):
+    """Inicia un nuevo registro de grabacion para multiples camaras seleccionadas."""
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "No tienes permiso para iniciar registros.")
+        return redirect('home')
+
+    if request.method != 'POST':
+        return redirect('grabacion_lista')
+
+    from Coorporativa.models import RegistroGrabacion
+    from datetime import datetime
+
+    next_url = request.POST.get('next', '').strip()
+    destino = next_url if (next_url and next_url.startswith('/')) else 'grabacion_lista'
+
+    camaras_ids = request.POST.getlist('camaras_ids')
+    fecha_inicio_str = request.POST.get('fecha_inicio', '').strip()
+    observaciones = request.POST.get('observaciones', '').strip()
+
+    if not camaras_ids:
+        messages.warning(request, "No seleccionaste ninguna camara.")
+        return redirect(destino)
+
+    if not fecha_inicio_str:
+        messages.error(request, "Debes especificar la fecha de inicio.")
+        return redirect(destino)
+
+    try:
+        fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%d').date()
+    except ValueError:
+        messages.error(request, "Formato de fecha invalido.")
+        return redirect(destino)
+
+    camaras = Camara.objects.filter(id__in=camaras_ids, activo=True)
+    creados = 0
+    omitidos = 0
+    hoy = timezone.localdate()
+    for cam in camaras:
+        activo_reg = RegistroGrabacion.objects.filter(camara=cam, activo=True).first()
+        if activo_reg:
+            if activo_reg.dias_restantes <= 0:
+                activo_reg.activo = False
+                activo_reg.fecha_cierre = hoy
+                activo_reg.save(update_fields=['activo', 'fecha_cierre'])
+            else:
+                omitidos += 1
+                continue
+        RegistroGrabacion.objects.create(
+            camara=cam,
+            fecha_inicio=fecha_inicio,
+            observaciones=observaciones,
+            usuario_registro=request.user,
+            activo=True,
+        )
+        creados += 1
+
+    if creados > 0:
+        registrar_auditoria(request, 'OTRO', f'Inicio registro de grabacion multiple para {creados} camara(s)')
+        messages.success(request, f"Se iniciaron {creados} registro{'s' if creados != 1 else ''} de grabacion.")
+    if omitidos > 0:
+        messages.info(request, f"{omitidos} camara{'s' if omitidos != 1 else ''} ya tenian un registro activo y se omitieron.")
+
+    return redirect(destino)
+
+
+@login_required
 def grabacion_cerrar(request, registro_id):
     """Cerrar un registro de grabacion activo."""
     if request.user.perfil.solo_lectura:
@@ -2354,3 +2486,33 @@ def grabacion_cerrar(request, registro_id):
         return redirect('grabacion_detalle', camara_id=registro.camara.id)
     
     return redirect('grabacion_detalle', camara_id=registro.camara.id)
+
+
+@login_required
+def grabacion_cerrar_multiple(request):
+    """Cerrar registros de grabacion activos para multiples camaras seleccionadas."""
+    if request.user.perfil.solo_lectura:
+        messages.error(request, "No tienes permiso para cerrar registros.")
+        return redirect('home')
+
+    if request.method != 'POST':
+        return redirect('grabacion_lista')
+
+    from Coorporativa.models import RegistroGrabacion
+
+    camaras_ids = [cid for cid in request.POST.getlist('camaras_ids') if cid.isdigit()]
+    if not camaras_ids:
+        messages.warning(request, "Selecciona al menos una camara con grabacion activa.")
+        return redirect('grabacion_lista')
+
+    hoy = timezone.localdate()
+    activos = RegistroGrabacion.objects.filter(camara_id__in=camaras_ids, activo=True)
+    cerrados = activos.update(activo=False, fecha_cierre=hoy)
+
+    if cerrados > 0:
+        registrar_auditoria(request, 'OTRO', f'Cerro {cerrados} registro(s) de grabacion de forma multiple')
+        messages.success(request, f"Se cerraron {cerrados} registro{'s' if cerrados != 1 else ''} de grabacion.")
+    else:
+        messages.info(request, "Ninguna de las camaras seleccionadas tenia una grabacion activa.")
+
+    return redirect('grabacion_lista')

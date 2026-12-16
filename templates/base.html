@@ -9,8 +9,11 @@
 
     <title>{% block title %}Seguridad Corporativa y Riesgos{% endblock %}</title>
 
-    <!-- Favicon vectorial (escudo azul) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23A01818'/%3E%3Cpath fill='white' d='M3.5 4.5h6l1.5 1.5v5l-1.5 1.5h-6l-1.5-1.5v-5zM12 6l1.5-1v6L12 10z'/%3E%3C/svg%3E">
+    <!-- Favicon -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="{% static 'img/icono.png' %}">
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -19,6 +22,17 @@
     <!-- CSS propio -->
     <link href="{% static 'css/styles.css' %}" rel="stylesheet">
 
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('centinela-theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     {% block extra_css %}{% endblock %}
     <!-- PWA -->
     <link rel="manifest" href="{% static 'manifest.json' %}">
@@ -26,8 +40,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SC Cámaras">
-    <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/icon-192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'img/icono.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/icono.png' %}">
 
     <!-- Service Worker -->
     <script>
@@ -41,204 +55,27 @@
     </script>
 </head>
 <body>
+    <div id="bgfx"><span></span><span></span><span></span></div>
 
     {% if user.is_authenticated %}
-    <!-- ========== NAVBAR ========== -->
-    <nav class="navbar navbar-expand-lg navbar-dark fixed-top app-navbar">
-        <div class="container-fluid container-xxl">
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'home' %}">
-                <i class="bi bi-shield-lock-fill me-2"></i>
-                <span class="d-none d-sm-inline" style="line-height:1.1;">Seguridad Corporativa<br>y Riesgos</span>
-                <span class="d-inline d-sm-none">SC</span>
-            </a>
-
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menu">
-                <i class="bi bi-list fs-3 text-white"></i>
-            </button>
-
-            <div class="collapse navbar-collapse" id="navMenu">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
-                            <i class="bi bi-grid-1x2-fill me-1"></i>Inicio
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'novedad_nueva' %}active{% endif %}" href="{% url 'novedad_nueva' %}">
-                            <i class="bi bi-plus-circle-fill me-1"></i>Reportar
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'novedad_lista' %}active{% endif %}" href="{% url 'novedad_lista' %}">
-                            <i class="bi bi-card-list me-1"></i>Novedades
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'camaras_fuera_servicio' %}active{% endif %}" href="{% url 'camaras_fuera_servicio' %}">
-                            <i class="bi bi-exclamation-octagon-fill me-1"></i>Fuera / Servicio
-                        </a>
-                    </li>
-                    {% if not user.perfil.solo_lectura %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'grabacion_lista' or request.resolver_match.url_name == 'grabacion_detalle' or request.resolver_match.url_name == 'grabacion_iniciar' %}active{% endif %}" href="{% url 'grabacion_lista' %}">
-                            <i class="bi bi-record-circle-fill me-1"></i>Grabación
-                        </a>
-                    </li>
-                    {% endif %}
-                    {% if user.perfil.es_admin %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'bitacora' %}active{% endif %}" href="{% url 'bitacora' %}">
-                            <i class="bi bi-clock-history me-1"></i>Bitácora
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'camara_gestion' %}active{% endif %}" href="{% url 'camara_gestion' %}">
-                            <i class="bi bi-camera-video-fill me-1"></i>Cámaras
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'mantenimiento_lista' %}active{% endif %}" href="{% url 'mantenimiento_lista' %}">
-                            <i class="bi bi-tools me-1"></i>Mantenimiento
-                            {% if mant_proximos_count > 0 %}
-                                <span class="badge rounded-pill bg-danger ms-1">{{ mant_proximos_count }}</span>
-                            {% endif %}
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-                <ul class="navbar-nav">
-                    {% if user.perfil.es_admin %}
-                    <li class="nav-item dropdown d-flex align-items-center" style="position: relative;">
-                        <button class="noti-bell" type="button" id="notiBell" onclick="toggleNotiPanel(event)">
-                            <i class="bi bi-bell-fill"></i>
-                            {% if mant_proximos_count > 0 or novedades_pendientes_count > 0 %}
-                                <span class="noti-bell-count">{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
-                            {% endif %}
-                        </button>
-                        <div class="noti-panel" id="notiPanel">
-                            <div class="noti-panel-header">
-                                <span><i class="bi bi-bell me-1"></i>Notificaciones</span>
-                                <span>{{ mant_proximos_count|add:novedades_pendientes_count }}</span>
-                            </div>
-                            {% if novedades_pendientes %}
-                                {% for n in novedades_pendientes %}
-                                <a href="{% url 'novedad_detalle' pk=n.pk %}" class="noti-item">
-                                    <div class="noti-item-icon noti-icon-danger">
-                                        <i class="bi bi-exclamation-triangle-fill"></i>
-                                    </div>
-                                    <div class="noti-item-body">
-                                        <div class="noti-item-title">Hey, hay un segundo fallo</div>
-                                        <div class="noti-item-desc">
-                                            {{ n.planta.nombre|default:"Sin planta" }} —
-                                            reportada por {{ n.reportado_por|default:"operador" }}
-                                            <br><small>{{ n.fecha_creacion|date:"d/m/Y H:i" }}</small>
-                                        </div>
-                                    </div>
-                                </a>
-                                {% endfor %}
-                            {% endif %}
-                            {% if mant_proximos %}
-                                {% for m in mant_proximos %}
-                                <a href="{% url 'mantenimiento_lista' %}" class="noti-item">
-                                    <div class="noti-item-icon {% if m.esta_vencido %}noti-icon-danger{% else %}noti-icon-warning{% endif %}">
-                                        <i class="bi bi-tools"></i>
-                                    </div>
-                                    <div class="noti-item-body">
-                                        <div class="noti-item-title">
-                                            {% if m.esta_vencido %}Mantenimiento vencido{% else %}Mantenimiento proximo{% endif %}
-                                        </div>
-                                        <div class="noti-item-desc">
-                                            {{ m.objetivo_texto }} —
-                                            {% if m.esta_vencido %}
-                                                vencido hace {{ m.dias_restantes|stringformat:"d"|cut:"-" }} dia{{ m.dias_restantes|pluralize }}
-                                            {% else %}
-                                                en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
-                                            {% endif %}
-                                            <br><small>{{ m.fecha_mantenimiento|date:"d/m/Y" }}</small>
-                                        </div>
-                                    </div>
-                                </a>
-                                {% endfor %}
-                            {% endif %}
-                            {% if not novedades_pendientes and not mant_proximos %}
-                                <div class="noti-empty">
-                                    <i class="bi bi-check2-circle"></i>
-                                    Sin notificaciones pendientes
-                                </div>
-                            {% endif %}
-                            <div class="noti-panel-footer">
-                                <a href="{% url 'mantenimiento_lista' %}">Ver todos los mantenimientos</a>
-                            </div>
-                        </div>
-                    </li>
-                    {% endif %}
-                   <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle nav-user-toggle" href="#" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle me-1"></i>
-                            <span>{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}</span>
-                            {% if user.perfil.es_admin %}
-                                <span class="badge-role badge-role-admin"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
-                            {% elif user.perfil.es_consultor %}
-                                <span class="badge-role badge-role-consultor"><i class="bi bi-eye-fill me-1"></i>Consultor</span>
-                            {% else %}
-                                <span class="badge-role badge-role-operador"><i class="bi bi-person-badge me-1"></i>Operador</span>
-                            {% endif %}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-lg">
-                            {% if user.perfil.puede_ver_admin %}
-                            <li>
-                                <a class="dropdown-item" href="{% url 'dashboard_admin' %}">
-                                    <i class="bi bi-graph-up-arrow me-2"></i>Panel Admin
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if user.perfil.es_admin %}
-                            <li>
-                                <a class="dropdown-item" href="/admin/">
-                                    <i class="bi bi-sliders me-2"></i>Panel Django Admin
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if user.perfil.es_admin %}
-                            <li>
-                                <a class="dropdown-item" href="{% url 'usuarios_lista' %}">
-                                    <i class="bi bi-people-fill me-2"></i>Gestionar usuarios
-                                </a>
-                            </li>
-                            {% endif %}
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <form method="post" action="{% url 'logout' %}" class="m-0">
-                                    {% csrf_token %}
-                                    <button type="submit" class="dropdown-item text-danger logout-btn">
-                                        <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión
-                                    </button>
-                                </form>
-                            </li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
+        {% include 'partials/navbar.html' %}
     {% endif %}
 
     <!-- ========== CONTENIDO ========== -->
     <main class="{% if user.is_authenticated %}app-main{% else %}app-main-noauth{% endif %}">
-        <div class="container-fluid container-xxl py-3 py-md-4 px-3 px-md-4">
-
-            <!-- Mensajes flash -->
+        <!-- ========== NOTIFICACIONES FLOTANTES (ESQUINA SUPERIOR DERECHA) ========== -->
+        {% if messages or mant_proximos_count > 0 %}
+        <div class="centinela-toast-stack" id="toastStack">
             {% if messages %}
-                <div class="messages-area mb-3">
                 {% for message in messages %}
                     {% if message.tags == 'error' %}
-                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
+                        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-0" role="alert">
                             <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-                            <div>{{ message }}</div>
-                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                            <div class="flex-grow-1">{{ message }}</div>
+                            <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                         </div>
                     {% else %}
-                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center" role="alert">
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center mb-0" role="alert">
                             {% if message.tags == 'success' %}
                                 <i class="bi bi-check-circle-fill me-2 fs-5"></i>
                             {% elif message.tags == 'warning' %}
@@ -246,40 +83,43 @@
                             {% else %}
                                 <i class="bi bi-info-circle-fill me-2 fs-5"></i>
                             {% endif %}
-                            <div>{{ message }}</div>
-                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                            <div class="flex-grow-1">{{ message }}</div>
+                            <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                         </div>
                     {% endif %}
                 {% endfor %}
-                </div>
             {% endif %}
 
             {% if mant_proximos_count > 0 %}
-            <div class="container py-2">
                 {% for m in mant_proximos %}
-                <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                    <div>
-                        <i class="bi bi-tools me-2"></i>
+                <div class="alert {% if m.esta_vencido %}alert-danger{% else %}alert-warning{% endif %} alert-dismissible fade show d-flex align-items-start justify-content-between gap-2 mb-0" role="alert">
+                    <div class="small">
+                        <i class="bi bi-tools me-1"></i>
                         {% if m.esta_vencido %}
-                            <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} dias)
+                            <strong>Mantenimiento VENCIDO</strong> ({{ m.dias_restantes|stringformat:"d" }} días)
                         {% else %}
-                            <strong>Mantenimiento proximo</strong> en {{ m.dias_restantes }} dia{{ m.dias_restantes|pluralize }}
+                            <strong>Mantenimiento próximo</strong> en {{ m.dias_restantes }} día{{ m.dias_restantes|pluralize }}
                         {% endif %}
                         — {{ m.objetivo_texto }}
-                        <small class="text-app-mute">({{ m.fecha_mantenimiento|date:"d/m/Y" }})</small>
+                        <span class="text-app-mute mono">({{ m.fecha_mantenimiento|date:"d M Y" }})</span>
                     </div>
-                    <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <a href="{% url 'mantenimiento_lista' %}" class="btn btn-sm btn-outline-dark">Ver</a>
+                        <button type="button" class="btn-close position-static p-1" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
                 </div>
                 {% endfor %}
-            </div>
             {% endif %}
+        </div>
+        {% endif %}
 
+        <div class="container-fluid container-xxl py-3 py-md-4 px-3 px-md-4">
             {% block content %}{% endblock %}
         </div>
 
         {% if user.is_authenticated %}
         <!-- ========== FOOTER ========== -->
-        <footer class="app-footer text-center py-3 mt-4">
+        <footer class="app-footer text-center py-3 mt-0">
             <small class="text-app-mute">
                 <i class="bi bi-shield-check me-1"></i>
                 Seguridad Corporativa y Riesgos &middot; Gestion de Cámaras
@@ -288,36 +128,33 @@
         {% endif %}
     </main>
 
+    <div class="modal fade" id="centinelaConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title d-flex align-items-center gap-2" id="centinelaConfirmTitle">
+                        <i class="bi bi-exclamation-triangle-fill text-danger" id="centinelaConfirmIcon"></i>
+                        <span>Confirmar acción</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="centinelaConfirmMsg" style="color:var(--text-dim); line-height:1.55;"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="centinelaConfirmCancel">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="centinelaConfirmOk">Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JS Bundle (con Popper) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Auto-cerrar alertas de exito despues de 4s -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const alertasExito = document.querySelectorAll('.alert-success');
-            alertasExito.forEach(function(alerta) {
-                setTimeout(function() {
-                    const bsAlert = bootstrap.Alert.getOrCreateInstance(alerta);
-                    bsAlert.close();
-                }, 4000);
-            });
-        });
+    <script src="{% static 'js/ui.js' %}"></script>
 
-        function toggleNotiPanel(e) {
-            e.stopPropagation();
-            const panel = document.getElementById('notiPanel');
-            if (panel) panel.classList.toggle('show');
-        }
-        // Cerrar al hacer clic afuera
-        document.addEventListener('click', function(e) {
-            const panel = document.getElementById('notiPanel');
-            const bell = document.getElementById('notiBell');
-            if (panel && bell && !panel.contains(e.target) && !bell.contains(e.target)) {
-                panel.classList.remove('show');
-            }
-        });
-    </script>
-
+    <script src="{% static 'js/tables.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

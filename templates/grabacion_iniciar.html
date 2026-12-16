@@ -54,20 +54,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label"><i class="bi bi-person-fill me-1"></i>Registrado por</label>
-                        <input type="text" class="form-control bg-light" readonly value="{% if user.first_name %}{{ user.first_name }} {{ user.last_name }}{% else %}{{ user.username }}{% endif %}">
-                        <small class="text-app-mute">Este campo se llena automaticamente y no se puede editar.</small>
-                    </div>
-
-                    <div class="mb-3">
                         <label class="form-label"><i class="bi bi-chat-text me-1"></i>Observaciones</label>
                         <textarea name="observaciones" class="form-control" rows="4" placeholder="Ejemplo: Se instalo disco nuevo, configuracion revisada..."></textarea>
                         <small class="text-app-mute">Notas adicionales sobre el inicio de este registro (opcional).</small>
-                    </div>
-
-                    <div class="alert alert-warning">
-                        <i class="bi bi-info-circle-fill me-2"></i>
-                        Una vez guardado, el nombre del usuario <strong>NO se puede editar</strong>. El registro quedara guardado permanentemente en el sistema.
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">

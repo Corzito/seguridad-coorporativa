@@ -1,0 +1,300 @@
+<!-- modal crear/editar radioenlace -->
+<div class="modal-backdrop" id="modalRadioBackdrop" x-show="modalRadioOpen" x-cloak @keydown.escape.window="closeRadioModal()">
+  <div class="modal" @click.outside="closeRadioModal()">
+    <div class="modal-head">
+      <h3 x-text="radioForm.id ? 'Editar Radioenlace' : 'Registrar Radioenlace'">Registrar Radioenlace</h3>
+      <button type="button" class="modal-close" @click="closeRadioModal()" aria-label="Cerrar modal">&times;</button>
+    </div>
+    <form @submit.prevent="saveRadioenlace()">
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Zona planta</label>
+          <input type="text" x-model="radioForm.zone" required placeholder="Milpa 1">
+        </div>
+        <div class="form-field">
+          <label>Planta</label>
+          <input type="text" x-model="radioForm.plants" required placeholder="Sin planta">
+        </div>
+        <div class="form-field">
+          <label>Área del radioenlace</label>
+          <input type="text" x-model="radioForm.area" required placeholder="Torre Norte">
+        </div>
+        <div class="form-field">
+          <label>Protocolo</label>
+          <select x-model="radioForm.protocol">
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>IP Pública</label>
+          <input type="text" x-model="radioForm.publicIP" placeholder="191.102.86.90">
+        </div>
+        <div class="form-field">
+          <label>Puerto</label>
+          <input type="number" x-model="radioForm.port" placeholder="8246">
+        </div>
+        <div class="form-field">
+          <label>Usuario antena</label>
+          <input type="text" x-model="radioForm.username" placeholder="ubnt">
+        </div>
+        <div class="form-field" x-data="{ showPass: false }">
+          <label>Contraseña antena</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input :type="showPass ? 'text' : 'password'" x-model="radioForm.password" :placeholder="radioForm.id ? '(Opcional)' : '••••••••'" style="width:100%; padding-right:36px;">
+            <button type="button" @click="showPass = !showPass" :title="showPass ? 'Ocultar contraseña' : 'Ver contraseña'" :aria-label="showPass ? 'Ocultar contraseña' : 'Ver contraseña'" style="position:absolute; right:8px; background:none; border:none; padding:4px; cursor:pointer; color:var(--text-dim); display:inline-flex; align-items:center;">
+              <svg x-show="!showPass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg x-show="showPass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top: 16px;">
+        <button type="button" class="btn-ghost" @click="closeRadioModal()">Cancelar</button>
+        <button type="submit" class="btn-solid" :disabled="radioSaving" x-text="radioSaving ? 'Guardando…' : 'Guardar'">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- modal observaciones de radioenlace -->
+<div class="modal-backdrop" id="modalObsBackdrop" x-show="modalObsOpen" x-cloak @keydown.escape.window="closeObsModal()">
+  <div class="modal" @click.outside="closeObsModal()">
+    <div class="modal-head">
+      <div>
+        <h3 x-text="obsTarget ? ('Observaciones · ' + obsTarget.zone + ' - ' + obsTarget.area) : 'Observaciones'">Observaciones</h3>
+      </div>
+      <button type="button" class="modal-close" @click="closeObsModal()" aria-label="Cerrar modal">&times;</button>
+    </div>
+
+    <form x-show="user && user.is_admin" @submit.prevent="addObservation()" style="display:flex; gap:8px; margin-bottom:14px;">
+      <input type="text" x-model="newObservationText" maxlength="200" required placeholder="Escribir nueva observación (máx. 200 caracteres)..." style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);">
+      <button type="submit" class="btn-solid" :disabled="obsSaving" x-text="obsSaving ? 'Guardando…' : 'Agregar'">Agregar</button>
+    </form>
+
+    <div style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;">
+      <template x-if="obsList.length === 0">
+        <p style="text-align:center; color:var(--text-faint); padding:18px 0;">No hay observaciones registradas para este radioenlace.</p>
+      </template>
+      <template x-for="o in obsList" :key="o.id">
+        <div style="padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2);">
+          <div class="mono" style="font-size:11px; color:var(--text-dim); margin-bottom:4px;" x-text="o.created_at"></div>
+          <div style="font-size:13px; overflow-wrap:anywhere; word-break:break-word;" x-text="o.observation"></div>
+        </div>
+      </template>
+    </div>
+
+    <div class="form-actions" style="margin-top: 14px;">
+      <button type="button" class="btn-ghost" @click="closeObsModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal cambio de contraseña masiva de radioenlaces -->
+<div class="modal-backdrop" id="modalBulkPassBackdrop" x-show="modalBulkPassOpen" x-cloak @keydown.escape.window="closeBulkPasswordModal()">
+  <div class="modal" @click.outside="closeBulkPasswordModal()">
+    <div class="modal-head">
+      <h3>Cambiar contraseña a todas las antenas</h3>
+      <button type="button" class="modal-close" @click="closeBulkPasswordModal()" aria-label="Cerrar modal">&times;</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-dim); margin-bottom:14px;">
+      Se actualizará la contraseña guardada en el sistema para los <b x-text="radioenlaces.length">0</b> radioenlaces registrados.
+    </p>
+    <form @submit.prevent="saveBulkPassword()">
+      <div class="form-grid">
+        <div class="form-field" style="grid-column: 1 / -1;" x-data="{ showPass: false }">
+          <label>Nueva contraseña</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input :type="showPass ? 'text' : 'password'" x-model="bulkPassForm.password" required placeholder="Ingresa la nueva contraseña..." style="width:100%; padding-right:36px;">
+            <button type="button" @click="showPass = !showPass" :title="showPass ? 'Ocultar contraseña' : 'Ver contraseña'" style="position:absolute; right:8px; background:none; border:none; padding:4px; cursor:pointer; color:var(--text-dim); display:inline-flex; align-items:center;">
+              <svg x-show="!showPass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg x-show="showPass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-field" style="grid-column: 1 / -1;" x-data="{ showPass: false }">
+          <label>Confirmar nueva contraseña</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input :type="showPass ? 'text' : 'password'" x-model="bulkPassForm.password_confirm" required placeholder="Repite la nueva contraseña..." style="width:100%; padding-right:36px;">
+            <button type="button" @click="showPass = !showPass" :title="showPass ? 'Ocultar contraseña' : 'Ver contraseña'" style="position:absolute; right:8px; background:none; border:none; padding:4px; cursor:pointer; color:var(--text-dim); display:inline-flex; align-items:center;">
+              <svg x-show="!showPass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg x-show="showPass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top: 16px;">
+        <button type="button" class="btn-ghost" @click="closeBulkPasswordModal()">Cancelar</button>
+        <button type="submit" class="btn-solid" :disabled="bulkPassSaving" x-text="bulkPassSaving ? 'Actualizando…' : 'Actualizar todas'">Actualizar todas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- modal historial de caídas de radioenlaces -->
+<div class="modal-backdrop" id="modalRadioEventsBackdrop" x-show="modalRadioEventsOpen" x-cloak @keydown.escape.window="closeRadioEventsModal()">
+  <div class="modal" style="max-width:760px; width:95vw;" @click.outside="closeRadioEventsModal()">
+    <div class="modal-head">
+      <h3>Historial de caídas · Radioenlaces</h3>
+      <button type="button" class="modal-close" @click="closeRadioEventsModal()" aria-label="Cerrar modal">&times;</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+      <div class="seg">
+        <button type="button" :class="{ active: radioEventsFilter === 'all' }" @click="radioEventsFilter = 'all'; fetchRadioEvents()">Todas</button>
+        <button type="button" :class="{ active: radioEventsFilter === 'open' }" @click="radioEventsFilter = 'open'; fetchRadioEvents()">En curso</button>
+        <button type="button" :class="{ active: radioEventsFilter === 'closed' }" @click="radioEventsFilter = 'closed'; fetchRadioEvents()">Resueltas</button>
+      </div>
+      <button type="button" class="btn-ghost" @click="exportRadioEventsCsv()" :disabled="radioEventsList.length === 0">Exportar CSV</button>
+    </div>
+
+    <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+      <table class="config-table">
+        <thead>
+          <tr>
+            <th>Radioenlace</th>
+            <th>Inicio</th>
+            <th>Fin</th>
+            <th>Duración</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr x-show="radioEventsLoading">
+            <td colspan="4" style="text-align:center; color:var(--text-faint); padding:22px;">Cargando historial…</td>
+          </tr>
+          <tr x-show="!radioEventsLoading && radioEventsList.length === 0">
+            <td colspan="4" style="text-align:center; color:var(--text-faint); padding:22px;">No hay caídas registradas en el historial.</td>
+          </tr>
+          <template x-for="ev in radioEventsList" :key="ev.id">
+            <tr>
+              <td>
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                  <b x-text="ev.zone + ' · ' + ev.area"></b>
+                  <span class="mono" style="font-size:11px; color:var(--text-dim);" x-text="ev.plants + ' · ' + ev.endpoint"></span>
+                </div>
+              </td>
+              <td class="mono" style="font-size:12px;" x-text="ev.started_at"></td>
+              <td class="mono" style="font-size:12px;">
+                <span :class="ev.is_open ? 'device-status-badge offline' : ''" x-text="ev.ended_at"></span>
+              </td>
+              <td class="mono" style="font-size:12px; font-weight:600;" x-text="ev.duration_text"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="form-actions" style="margin-top: 14px;">
+      <button type="button" class="btn-ghost" @click="closeRadioEventsModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal métricas en vivo airOS -->
+<div class="modal-backdrop" id="modalAirosBackdrop" x-show="modalAirosOpen" x-cloak @keydown.escape.window="closeAirosModal()">
+  <div class="modal" style="max-width:860px; width:96vw;" @click.outside="closeAirosModal()">
+    <div class="modal-head">
+      <div>
+        <h3 x-text="airosTarget ? ('Métricas airOS · ' + airosTarget.zone + ' - ' + airosTarget.area) : 'Métricas airOS'">Métricas airOS</h3>
+        <span class="mono" style="font-size:11.5px; color:var(--text-dim);" x-show="airosTarget && airosTarget.url" x-text="airosTarget ? airosTarget.url : ''"></span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--green); font-weight:600;">
+          <span class="dot pulse" style="width:6px; height:6px;"></span> En vivo
+        </span>
+        <button type="button" class="btn-ghost" style="padding:6px 12px; font-size:12px;" :disabled="airosLoading" @click="refreshAirosStatus(false)">
+          <span x-text="airosLoading ? 'Consultando…' : 'Actualizar'">Actualizar</span>
+        </button>
+        <button type="button" class="modal-close" @click="closeAirosModal()" aria-label="Cerrar modal">&times;</button>
+      </div>
+    </div>
+
+    <div x-show="airosLoading" style="text-align:center; padding:28px; color:var(--text-dim);">
+      Conectando con la antena…
+    </div>
+
+    <div x-show="!airosLoading && airosError" style="padding:14px; border-radius:8px; background:var(--red-soft); color:var(--red-text); border:1px solid var(--red); font-size:13px;" x-text="airosError"></div>
+
+    <template x-if="!airosLoading && !airosError && airosData && airosData.summary">
+      <div>
+        <div class="kpi-row" style="grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div class="kpi-card" style="padding:12px;">
+            <div>
+              <div class="kpi-label">Equipo / Firmware</div>
+              <div style="font-weight:700; font-size:13px; margin-top:2px;" x-text="airosData.summary.hostname"></div>
+              <div class="mono" style="font-size:11px; color:var(--text-dim);" x-text="airosData.summary.model + ' · ' + airosData.summary.firmware"></div>
+            </div>
+          </div>
+          <div class="kpi-card" style="padding:12px;">
+            <div>
+              <div class="kpi-label">SSID / Frecuencia</div>
+              <div style="font-weight:700; font-size:13px; margin-top:2px;" x-text="airosData.summary.ssid"></div>
+              <div class="mono" style="font-size:11px; color:var(--text-dim);" x-text="airosData.summary.frequency + ' · ' + airosData.summary.chanbw"></div>
+            </div>
+          </div>
+          <div class="kpi-card" style="padding:12px;">
+            <div>
+              <div class="kpi-label">Distancia / TX Power</div>
+              <div class="mono" style="font-weight:700; font-size:13px; margin-top:2px;" x-text="airosData.summary.distance"></div>
+              <div class="mono" style="font-size:11px; color:var(--text-dim);" x-text="'TX ' + airosData.summary.txpower + ' · Ruido ' + airosData.summary.noise"></div>
+            </div>
+          </div>
+          <div class="kpi-card" style="padding:12px;">
+            <div>
+              <div class="kpi-label">Uptime / Estaciones</div>
+              <div class="mono" style="font-weight:700; font-size:13px; margin-top:2px;" x-text="airosData.summary.uptime"></div>
+              <div class="mono" style="font-size:11px; color:var(--text-dim);" x-text="airosData.summary.stations_count + ' conectadas'"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
+          <table class="config-table">
+            <thead>
+              <tr>
+                <th>Estación</th>
+                <th>IP / MAC</th>
+                <th>Señal (Local / Remota)</th>
+                <th>Capacidad (DL / UL)</th>
+                <th>Conexión</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr x-show="!airosData.stations || airosData.stations.length === 0">
+                <td colspan="5" style="text-align:center; color:var(--text-faint); padding:18px;">Sin estaciones remotas reportadas.</td>
+              </tr>
+              <template x-for="st in (airosData.stations || [])" :key="st.mac + st.lastip">
+                <tr>
+                  <td>
+                    <div style="display:flex; flex-direction:column; gap:2px;">
+                      <b x-text="st.name"></b>
+                      <span class="mono" style="font-size:11px; color:var(--text-dim);" x-text="st.model"></span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:flex; flex-direction:column; gap:2px;">
+                      <span class="mono" style="font-size:12px;" x-text="st.lastip"></span>
+                      <span class="mono" style="font-size:11px; color:var(--text-dim);" x-text="st.mac"></span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:inline-flex; gap:6px; align-items:center;">
+                      <span class="device-status-badge" :class="signalBadgeClass(st.signal)" x-text="st.signal !== null && st.signal !== undefined ? (st.signal + ' dBm') : '—'"></span>
+                      <span class="mono" style="font-size:11.5px; color:var(--text-dim);" x-text="st.remote_signal !== null && st.remote_signal !== undefined ? ('/ ' + st.remote_signal + ' dBm') : ''"></span>
+                    </div>
+                  </td>
+                  <td class="mono" style="font-size:12px;" x-text="st.dl_capacity + ' / ' + st.ul_capacity"></td>
+                  <td class="mono" style="font-size:12px;" x-text="st.uptime"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
+
+    <div class="form-actions" style="margin-top: 14px;">
+      <button type="button" class="btn-ghost" @click="closeAirosModal()">Cerrar</button>
+    </div>
+  </div>
+</div>

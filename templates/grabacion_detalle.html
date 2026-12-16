@@ -65,20 +65,20 @@
                 </div>
             </div>
         </div>
-        <div class="progress mt-3" style="height: 20px;">
+        <div class="progress mt-3" style="height: 22px;">
             {% if registro_activo.estado_visual == 'ok' %}
-                <div class="progress-bar bg-success" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+                <div class="progress-bar bg-success" style="width: {% widthratio registro_activo.dias_grabados 90 100 %}%;">{{ registro_activo.porcentaje_avance }}%</div>
             {% elif registro_activo.estado_visual == 'por_vencer' %}
-                <div class="progress-bar bg-warning" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+                <div class="progress-bar bg-warning text-dark fw-bold" style="width: {% widthratio registro_activo.dias_grabados 90 100 %}%;">{{ registro_activo.porcentaje_avance }}%</div>
             {% else %}
-                <div class="progress-bar bg-danger" style="width: {{ registro_activo.porcentaje_avance }}%">{{ registro_activo.porcentaje_avance }}%</div>
+                <div class="progress-bar bg-danger" style="width: {% widthratio registro_activo.dias_grabados 90 100 %}%;">{{ registro_activo.porcentaje_avance }}%</div>
             {% endif %}
         </div>
         <hr>
         <div class="row g-3">
             <div class="col-md-4">
                 <label class="form-label-sm text-app-mute"><i class="bi bi-calendar-event me-1"></i>Fecha de inicio</label>
-                <div class="fw-semibold">{{ registro_activo.fecha_inicio|date:"d/m/Y" }}</div>
+                <div class="fw-semibold mono">{{ registro_activo.fecha_inicio|date:"d M Y" }}</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label-sm text-app-mute"><i class="bi bi-person-fill me-1"></i>Registrado por</label>
@@ -92,7 +92,7 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label-sm text-app-mute"><i class="bi bi-clock-history me-1"></i>Fecha de registro</label>
-                <div class="fw-semibold">{{ registro_activo.fecha_creacion|date:"d/m/Y H:i" }}</div>
+                <div class="fw-semibold mono">{{ registro_activo.fecha_creacion|date:"d M Y · h:i a" }}</div>
             </div>
             {% if registro_activo.observaciones %}
             <div class="col-12">
@@ -103,7 +103,7 @@
         </div>
         {% if not request.user.perfil.solo_lectura %}
         <hr>
-        <form method="post" action="{% url 'grabacion_cerrar' registro_activo.id %}" onsubmit="return confirm('Cerrar este registro? No podras editarlo despues.');">
+        <form method="post" action="{% url 'grabacion_cerrar' registro_activo.id %}" data-confirm="¿Cerrar este registro de grabación? No podrás editarlo después." data-confirm-title="Cerrar registro" data-confirm-btn="Sí, cerrar registro">
             {% csrf_token %}
             <button type="submit" class="btn btn-danger">
                 <i class="bi bi-x-circle-fill me-1"></i>Cerrar este registro
@@ -137,23 +137,23 @@
     <div class="card-app-body p-0">
         {% if historial %}
         <div class="table-responsive">
-            <table class="table table-novedades mb-0">
+            <table class="table table-novedades align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Fecha inicio</th>
-                        <th>Fecha cierre</th>
-                        <th>Dias grabados</th>
-                        <th>Registrado por</th>
-                        <th>Observaciones</th>
+                        <th class="text-center">Fecha inicio</th>
+                        <th class="text-center">Fecha cierre</th>
+                        <th class="text-center">Dias grabados</th>
+                        <th class="text-center">Registrado por</th>
+                        <th class="text-center" style="width: 300px; max-width: 300px;">Observaciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for reg in historial %}
                     <tr>
-                        <td><strong>{{ reg.fecha_inicio|date:"d/m/Y" }}</strong></td>
-                        <td>{{ reg.fecha_cierre|date:"d/m/Y"|default:"-" }}</td>
-                        <td>{{ reg.dias_grabados }} / 90</td>
-                        <td>
+                        <td class="text-center mono"><strong>{{ reg.fecha_inicio|date:"d M Y" }}</strong></td>
+                        <td class="text-center mono">{{ reg.fecha_cierre|date:"d M Y"|default:"-" }}</td>
+                        <td class="text-center mono">{{ reg.dias_grabados }} / 90</td>
+                        <td class="text-center">
                             <small>
                                 {% if reg.usuario_registro.first_name %}
                                     {{ reg.usuario_registro.first_name }} {{ reg.usuario_registro.last_name }}
@@ -162,7 +162,9 @@
                                 {% endif %}
                             </small>
                         </td>
-                        <td><small>{{ reg.observaciones|truncatechars:60|default:"-" }}</small></td>
+                        <td class="text-center" style="max-width: 300px; white-space: normal; overflow-wrap: anywhere; word-break: break-word;">
+                            <small>{{ reg.observaciones|default:"-" }}</small>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
