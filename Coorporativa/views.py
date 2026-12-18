@@ -77,6 +77,22 @@ def admin_o_consultor_required(view_func):
             return redirect('home')
     return wrapper
 
+def admin_o_operador_required(view_func):
+    """Permite acceso a ADMIN y OPERADOR (excluye CONSULTOR solo lectura)."""
+    @wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        try:
+            if request.user.perfil.es_admin or request.user.perfil.es_operador:
+                return view_func(request, *args, **kwargs)
+            else:
+                messages.error(request, "Acceso denegado. No tienes permiso para acceder a esta seccion.")
+                return redirect('home')
+        except Exception:
+            messages.error(request, "Tu usuario no tiene un perfil configurado. Contacta al administrador.")
+            return redirect('home')
+    return wrapper
+
 # ============================================================
 # AUTENTICACION
 # ============================================================
@@ -2040,9 +2056,9 @@ def camara_carga_masiva(request):
     return render(request, 'camaras/carga_masiva.html')
 
 # ============================================================
-# MANTENIMIENTOS PROGRAMADOS (solo ADMIN)
+# MANTENIMIENTOS PROGRAMADOS (ADMIN y OPERADOR)
 # ============================================================
-@admin_required
+@admin_o_operador_required
 def mantenimiento_lista(request):
     """Lista todos los mantenimientos con filtros."""
     from django.core.paginator import Paginator
@@ -2080,7 +2096,7 @@ def mantenimiento_lista(request):
     return render(request, 'mantenimientos/lista.html', contexto)
 
 
-@admin_required
+@admin_o_operador_required
 def mantenimiento_crear(request):
     """Programar un nuevo mantenimiento."""
     from Coorporativa.models import Mantenimiento
@@ -2142,7 +2158,7 @@ def mantenimiento_crear(request):
     return render(request, 'mantenimientos/form.html', contexto)
 
 
-@admin_required
+@admin_o_operador_required
 def mantenimiento_completar(request, pk):
     """Marca un mantenimiento como completado y opcionalmente reprograma +3 meses."""
     from Coorporativa.models import Mantenimiento
@@ -2212,7 +2228,7 @@ def mantenimiento_completar(request, pk):
     return redirect('mantenimiento_lista')
 
 
-@admin_required
+@admin_o_operador_required
 def mantenimiento_eliminar(request, pk):
     """Elimina un mantenimiento."""
     from Coorporativa.models import Mantenimiento
