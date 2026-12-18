@@ -364,17 +364,29 @@ nav.topbar{
 }
 @media (max-width:768px){
   nav.topbar{
-    padding:10px 14px;
-    margin:10px 12px 18px;
+    padding:10px 12px;
+    margin:10px 10px 16px;
     height:auto;
     flex-wrap:wrap;
-    gap:10px;
+    gap:8px;
     border-radius:14px;
   }
   .topbar-left{ display:contents; }
-  .brand{ order:1; }
-  .nav-right{ order:2; margin-left:auto; }
-  .status-chip{ display:none; }
+  .brand{ order:1; gap:8px; }
+  .nav-right{ order:2; margin-left:auto; gap:6px; }
+  .icon-btn{ width:34px; height:34px; }
+  .icon-btn svg{ width:15px; height:15px; }
+  .status-chip{
+    display:inline-flex;
+    width:34px;
+    height:34px;
+    padding:0;
+    justify-content:center;
+    border-radius:50%;
+  }
+  .status-chip > span{ display:none !important; }
+  .topbar-dropdown{ max-width:calc(100vw - 24px); }
+  .topbar-left > .topbar-collapse,
   .topbar-left > .nav-links,
   .topbar-left > .nav-device-context,
   nav.topbar > .nav-links{
@@ -385,6 +397,16 @@ nav.topbar{
     gap:4px;
     overflow-x:auto;
     scrollbar-width:none;
+  }
+  .topbar-left > .topbar-collapse{
+    display:flex;
+    align-items:center;
+  }
+  .topbar-left > .topbar-collapse .nav-links{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:6px;
   }
   .nav-links::-webkit-scrollbar{ display:none; }
   .nav-link{ padding:7px 10px; font-size:12.5px; flex-shrink:0; }
@@ -397,6 +419,13 @@ nav.topbar{
   #view-radioenlaces .fleet-toolbar .custom-select{ flex:1 1 calc(50% - 5px); min-width:0; }
   #view-radioenlaces .fleet-toolbar .seg{ width:100%; display:flex; }
   #view-radioenlaces .fleet-toolbar .seg button{ flex:1; text-align:center; }
+}
+@media (max-width:380px){
+  .brand{ gap:6px; }
+  .brand .mark{ width:24px; height:24px; }
+  .brand span{ font-size:13px; }
+  .nav-right{ gap:5px; }
+  .icon-btn, .status-chip{ width:31px; height:31px; }
 }
 
 /* ============================================================
@@ -1189,6 +1218,7 @@ input:checked + .slider::before{ transform:translateX(17px); background:#fff; }
    SUB-NAVBAR FIJO Y DESPLEGABLE (UPS y antenas)
    ============================================================ */
 .sub-nav-caret{ transition: transform .18s ease; }
+#camerasMenuBtn.menu-open .sub-nav-caret,
 #upsMenuBtn.menu-open .sub-nav-caret{ transform: rotate(180deg); }
 
 nav.sub-topbar{
@@ -1196,7 +1226,7 @@ nav.sub-topbar{
   top: 82px;
   left: 22px;
   right: 22px;
-  z-index: 29;
+  z-index: 45;
   padding: 8px 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -1239,6 +1269,7 @@ nav.sub-topbar.open{
   border: none;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition: color .18s ease, background .18s ease;
 }
 .sub-nav-link svg{ width: 14px; height: 14px; opacity: .85; flex-shrink: 0; }
@@ -1248,12 +1279,36 @@ nav.sub-topbar.open{
   background: var(--red-soft);
   font-weight: 600;
 }
+.topbar-badge{
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 2px;
+  line-height: 1.4;
+}
 @media (max-width: 991.98px){
   nav.sub-topbar{
     top: 76px;
     left: 12px;
     right: 12px;
-    padding: 6px 10px;
+    padding: 8px 10px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 768px){
+  .sub-topbar-links{
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px;
+  }
+  .sub-nav-link{
+    flex: 1 1 calc(50% - 6px);
+    justify-content: flex-start;
+    padding: 9px 12px;
   }
 }
 
@@ -1353,6 +1408,39 @@ nav.sub-topbar.open{
   text-align: center;
   background: var(--surface-2);
   border-top: 1px solid var(--border);
+}
+.noti-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.85rem;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  gap: 8px;
+}
+.noti-page-btn {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, opacity 0.15s;
+}
+.noti-page-btn:hover:not(:disabled) {
+  background: var(--red-soft);
+  color: var(--red-text);
+  border-color: transparent;
+}
+.noti-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.noti-page-info {
+  font-size: 0.74rem;
+  color: var(--text-dim);
 }
 .noti-panel-footer a { font-size: 0.8rem; color: var(--red-text); font-weight: 600; text-decoration: none; }
 .noti-panel-footer a:hover { text-decoration: underline; }

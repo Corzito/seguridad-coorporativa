@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.views.decorators.csrf import ensure_csrf_cookie, csrf_exempt
 from django.utils import timezone
+from django.db import connection
 from django.db.models import Q
 from .models import UPSDevice, TelemetryLog, PowerEvent, AlertConfig, Radioenlaces, observations, RadioEvent
 from .radio_utils import check_radioenlace_status, encrypt_password, update_radioenlace_state, fetch_airos_status
@@ -1009,10 +1010,16 @@ def api_usuarios(request):
         return JsonResponse({'ok': False, 'error': 'Acceso no autorizado. Se requieren privilegios de Administrador.'}, status=403)
 
     if request.method == 'GET':
+        meses_es = ('Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic')
         users = User.objects.all().order_by('id')
         data = []
         for u in users:
             is_adm = bool(u.is_superuser or u.is_staff)
+            if u.last_login:
+                dt_local = timezone.localtime(u.last_login)
+                last_login_fmt = f"{dt_local.day:02d} {meses_es[dt_local.month - 1]} {dt_local.year} · {dt_local.strftime('%H:%M')}"
+            else:
+                last_login_fmt = 'Nunca'
             data.append({
                 'id': u.id,
                 'username': u.username,
@@ -1020,7 +1027,7 @@ def api_usuarios(request):
                 'is_admin': is_adm,
                 'role': 'Administrador' if is_adm else 'Supervisor',
                 'is_active': u.is_active,
-                'last_login': timezone.localtime(u.last_login).strftime('%Y-%m-%d %H:%M') if u.last_login else 'Nunca',
+                'last_login': last_login_fmt,
             })
         return JsonResponse({'ok': True, 'users': data})
 
@@ -1104,7 +1111,8 @@ def format_local_datetime(dt):
 
 def serialize_radioenlace(radio):
     """Serializa un objeto Radioenlaces para la API sin exponer su contraseña."""
-    last_obs = radio.observaciones.order_by('-created_at').first()
+    obs_all = list(radio.observaciones.all())
+    last_obs = max(obs_all, key=lambda o: o.created_at) if obs_all else None
     ip_str = radio.publicIP or ''
     if ip_str and radio.port:
         url = f"{radio.protocol}://{ip_str}:{radio.port}"
@@ -1126,7 +1134,7 @@ def serialize_radioenlace(radio):
         'username': radio.username,
         'has_password': bool(radio.password),
         'url': url,
-        'observations_count': radio.observaciones.count(),
+        'observations_count': len(obs_all),
         'last_observation': last_obs.observation if last_obs else '',
         'last_observation_at': format_local_datetime(last_obs.created_at) if last_obs else '',
     }
@@ -1326,9 +1334,12 @@ def api_RadioenlacesVerificar(request, radio_id=None):
         radios = list(Radioenlaces.objects.prefetch_related('observaciones').all().order_by('zone', 'area', 'id'))
 
     def _probe(r):
-        new_state = check_radioenlace_status(r)
-        update_radioenlace_state(r, new_state, notify=True)
-        return serialize_radioenlace(r)
+        try:
+            new_state = check_radioenlace_status(r)
+            update_radioenlace_state(r, new_state, notify=True)
+            return serialize_radioenlace(r)
+        finally:
+            connection.close()
 
     if radios:
         with ThreadPoolExecutor(max_workers=min(10, len(radios))) as pool:
@@ -1412,9 +1423,9 @@ def api_RadioEventos(request, radio_id=None):
         if is_open and ev.started_at:
             dur_secs = max(0, int((now - ev.started_at).total_seconds()))
 
-        dur_text = format_duration(dur_secs, ev.event_type, ev.ended_at)
+        dur_text = format_event_duration(dur_secs, ev.event_type, ev.ended_at)
         if is_open and dur_secs is not None:
-            dur_text = f"En curso ({format_duration(dur_secs, 'online', now)})"
+            dur_text = f"En curso ({format_event_duration(dur_secs, 'online', now)})"
 
         ip_port = f"{r.publicIP}:{r.port}" if r.publicIP and r.port else (r.publicIP or 'Sin IP')
         events.append({
@@ -1447,8 +1458,8 @@ def api_RadioAirosStatus(request, radio_id):
     para un radioenlace sin guardar en base de datos.
     - GET /api/radioenlaces/<id>/airos/
     """
-    if not request.user.is_authenticated:
-        return JsonResponse({'ok': False, 'error': 'Autenticación requerida.'}, status=401)
+    if not _is_panel_admin(request.user):
+        return JsonResponse({'ok': False, 'error': 'Solo administradores pueden consultar métricas en vivo.'}, status=403)
 
     if request.method != 'GET':
         return JsonResponse({'ok': False, 'error': f'Método {request.method} no permitido.'}, status=405)

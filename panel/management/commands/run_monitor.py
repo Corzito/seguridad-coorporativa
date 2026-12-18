@@ -284,6 +284,8 @@ class UPSWorker(threading.Thread):
                         device.save(update_fields=["last_seen"])
                 except Exception:
                     pass
+                finally:
+                    connection.close()
 
                 # Saludo inicial al ESP32
                 try:
@@ -520,11 +522,14 @@ def run_radioenlaces_loop(stop_event=None, interval=15):
                 radios = list(Radioenlaces.objects.all())
                 if radios:
                     def _check(radio):
-                        new_state = check_radioenlace_status(radio)
-                        prev_state = radio.state
-                        if update_radioenlace_state(radio, new_state, notify=True):
-                            ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-                            print(f"[{ts}] [RADIOENLACE] {radio.zone} - {radio.area} ({radio.publicIP}:{radio.port}): {prev_state} -> {new_state}")
+                        try:
+                            new_state = check_radioenlace_status(radio)
+                            prev_state = radio.state
+                            if update_radioenlace_state(radio, new_state, notify=True):
+                                ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                                print(f"[{ts}] [RADIOENLACE] {radio.zone} - {radio.area} ({radio.publicIP}:{radio.port}): {prev_state} -> {new_state}")
+                        finally:
+                            connection.close()
 
                     with ThreadPoolExecutor(max_workers=min(10, len(radios))) as pool:
                         list(pool.map(_check, radios))

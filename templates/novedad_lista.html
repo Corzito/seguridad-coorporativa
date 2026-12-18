@@ -255,46 +255,27 @@
 
         <!-- ============ PAGINACION ============ -->
         {% if page_obj.has_other_pages %}
-        <div class="pagination-wrap">
-            <nav>
-                <ul class="pagination mb-0">
-                    {% if page_obj.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link" href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page=1">
-                                <i class="bi bi-chevron-double-left"></i>
-                            </a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">
-                                <i class="bi bi-chevron-left"></i>
-                            </a>
-                        </li>
+        <div class="centinela-pagination rounded-bottom mt-0">
+            <div class="centinela-page-info">
+                Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }}
+            </div>
+            <div class="centinela-page-controls">
+                {% if page_obj.has_previous %}
+                    <a href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page=1" class="centinela-page-btn text-decoration-none" title="Primera página"><i class="bi bi-chevron-double-left"></i></a>
+                    <a href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}" class="centinela-page-btn text-decoration-none" title="Anterior"><i class="bi bi-chevron-left"></i></a>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <span class="centinela-page-btn active">{{ num }}</span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <a href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ num }}" class="centinela-page-btn text-decoration-none">{{ num }}</a>
                     {% endif %}
-
-                    {% for num in page_obj.paginator.page_range %}
-                        {% if page_obj.number == num %}
-                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                            <li class="page-item">
-                                <a class="page-link" href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ num }}">{{ num }}</a>
-                            </li>
-                        {% endif %}
-                    {% endfor %}
-
-                    {% if page_obj.has_next %}
-                        <li class="page-item">
-                            <a class="page-link" href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">
-                                <i class="bi bi-chevron-right"></i>
-                            </a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link" href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.paginator.num_pages }}">
-                                <i class="bi bi-chevron-double-right"></i>
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </nav>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <a href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}" class="centinela-page-btn text-decoration-none" title="Siguiente"><i class="bi bi-chevron-right"></i></a>
+                    <a href="?{% for k,v in filtros.items %}{% if v %}{{ k }}={{ v }}&{% endif %}{% endfor %}page={{ page_obj.paginator.num_pages }}" class="centinela-page-btn text-decoration-none" title="Última página"><i class="bi bi-chevron-double-right"></i></a>
+                {% endif %}
+            </div>
         </div>
         {% endif %}
 
