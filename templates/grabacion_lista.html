@@ -115,7 +115,7 @@
     <div class="card-app-body p-0">
         {% if camaras_con_estado %}
         <div class="table-responsive">
-            <table class="table table-novedades table-grabacion mb-0" data-paginate="10">
+            <table class="table table-novedades table-grabacion mb-0" data-start-index="{{ camaras_con_estado.start_index|default:1 }}">
                 <thead>
                     <tr>
                         {% if not user.perfil.solo_lectura %}
@@ -204,6 +204,23 @@
         {% endif %}
     </div>
 </div>
+
+{% if camaras_con_estado.has_other_pages %}
+<div class="centinela-pagination rounded-bottom mt-0">
+    <div class="centinela-page-info">
+        Mostrando {{ camaras_con_estado.start_index }}–{{ camaras_con_estado.end_index }} de {{ camaras_con_estado.paginator.count }}
+    </div>
+    <div class="centinela-page-controls">
+        {% if camaras_con_estado.has_previous %}
+            <a href="?page={{ camaras_con_estado.previous_page_number }}{% if filtros.ubicacion %}&ubicacion={{ filtros.ubicacion }}{% endif %}{% if filtros.planta %}&planta={{ filtros.planta }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.q %}&q={{ filtros.q }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-left"></i></a>
+        {% endif %}
+        <span class="centinela-page-btn active">Página {{ camaras_con_estado.number }} de {{ camaras_con_estado.paginator.num_pages }}</span>
+        {% if camaras_con_estado.has_next %}
+            <a href="?page={{ camaras_con_estado.next_page_number }}{% if filtros.ubicacion %}&ubicacion={{ filtros.ubicacion }}{% endif %}{% if filtros.planta %}&planta={{ filtros.planta }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.q %}&q={{ filtros.q }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-right"></i></a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 
 {% if not user.perfil.solo_lectura %}
 <div id="grabFloatingBar" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:1040; background:var(--surface-2); border:1.5px solid var(--red); border-radius:14px; padding:10px 16px; box-shadow:var(--shadow-lg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); align-items:center; gap:12px; flex-wrap:wrap;">

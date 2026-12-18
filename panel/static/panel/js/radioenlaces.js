@@ -16,6 +16,9 @@
       radioFilter: 'all',
       radioZoneFilter: 'all',
       radioPlantFilter: 'all',
+      radioPage: 1,
+      radioPageSize: 15,
+      radioPageSizes: [10, 15, 25, 50],
       radioChecking: false,
       modalRadioOpen: false,
       radioSaving: false,
@@ -94,6 +97,65 @@
             (r.publicIP || '').toLowerCase().includes(q)
           );
         });
+      },
+
+      get totalRadioPages() {
+        return Math.max(1, Math.ceil(this.filteredRadioenlaces.length / this.radioPageSize));
+      },
+
+      get paginatedRadioenlaces() {
+        const total = this.filteredRadioenlaces.length;
+        if (total === 0) return [];
+        if (this.radioPage > this.totalRadioPages) {
+          this.radioPage = this.totalRadioPages;
+        }
+        const start = (this.radioPage - 1) * this.radioPageSize;
+        return this.filteredRadioenlaces.slice(start, start + this.radioPageSize);
+      },
+
+      get radioPaginationText() {
+        const total = this.filteredRadioenlaces.length;
+        if (total === 0) return '0 radioenlaces';
+        const start = (this.radioPage - 1) * this.radioPageSize + 1;
+        const end = Math.min(this.radioPage * this.radioPageSize, total);
+        return `Mostrando ${start}–${end} de ${total} radioenlaces`;
+      },
+
+      get radioPageNumbers() {
+        const total = this.totalRadioPages;
+        const current = this.radioPage;
+        if (total <= 7) {
+          return Array.from({ length: total }, (_, i) => i + 1);
+        }
+        const pages = [1];
+        if (current > 3) pages.push('...');
+        const start = Math.max(2, current - 1);
+        const end = Math.min(total - 1, current + 1);
+        for (let i = start; i <= end; i++) pages.push(i);
+        if (current < total - 2) pages.push('...');
+        pages.push(total);
+        return pages;
+      },
+
+      goToRadioPage(p) {
+        if (p === '...' || p === this.radioPage) return;
+        const pageNum = Number(p);
+        if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= this.totalRadioPages) {
+          this.radioPage = pageNum;
+        }
+      },
+
+      nextRadioPage() {
+        if (this.radioPage < this.totalRadioPages) this.radioPage++;
+      },
+
+      prevRadioPage() {
+        if (this.radioPage > 1) this.radioPage--;
+      },
+
+      changeRadioPageSize(sz) {
+        this.radioPageSize = Number(sz) || 15;
+        this.radioPage = 1;
       },
 
       async fetchRadioenlaces(notifyChanges = false) {
