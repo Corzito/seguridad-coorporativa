@@ -24,14 +24,11 @@ urlpatterns = [
     path('camaras/<int:pk>/editar/', views.camara_editar, name='camara_editar'),
     path('camaras/<int:pk>/toggle/', views.camara_toggle, name='camara_toggle'),
     path('camaras/<int:pk>/eliminar/', views.camara_eliminar, name='camara_eliminar'),
-    path('camaras/accion-masiva/', views.camara_accion_masiva, name='camara_accion_masiva'),
     path('camaras/carga-masiva/', views.camara_carga_masiva, name='camara_carga_masiva'),
     # URLs de grabacion de camaras (90 dias)
     path('grabacion/', views.grabacion_lista, name='grabacion_lista'),
     path('grabacion/camara/<int:camara_id>/', views.grabacion_detalle, name='grabacion_detalle'),
     path('grabacion/camara/<int:camara_id>/iniciar/', views.grabacion_iniciar, name='grabacion_iniciar'),
-    path('grabacion/iniciar-multiple/', views.grabacion_iniciar_multiple, name='grabacion_iniciar_multiple'),
-    path('grabacion/cerrar-multiple/', views.grabacion_cerrar_multiple, name='grabacion_cerrar_multiple'),
     path('grabacion/registro/<int:registro_id>/cerrar/', views.grabacion_cerrar, name='grabacion_cerrar'),
    
     

@@ -1239,7 +1239,6 @@ nav.sub-topbar.open{
   border: none;
   cursor: pointer;
   white-space: nowrap;
-  text-decoration: none;
   transition: color .18s ease, background .18s ease;
 }
 .sub-nav-link svg{ width: 14px; height: 14px; opacity: .85; flex-shrink: 0; }
@@ -1248,16 +1247,6 @@ nav.sub-topbar.open{
   color: var(--red-text);
   background: var(--red-soft);
   font-weight: 600;
-}
-.topbar-badge{
-  background: var(--red);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
-  margin-left: 2px;
-  line-height: 1.4;
 }
 @media (max-width: 991.98px){
   nav.sub-topbar{
@@ -1364,39 +1353,6 @@ nav.sub-topbar.open{
   text-align: center;
   background: var(--surface-2);
   border-top: 1px solid var(--border);
-}
-.noti-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.85rem;
-  background: var(--surface-2);
-  border-top: 1px solid var(--border);
-  gap: 8px;
-}
-.noti-page-btn {
-  background: var(--surface-3);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 7px;
-  padding: 3px 10px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, opacity 0.15s;
-}
-.noti-page-btn:hover:not(:disabled) {
-  background: var(--red-soft);
-  color: var(--red-text);
-  border-color: transparent;
-}
-.noti-page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.noti-page-info {
-  font-size: 0.74rem;
-  color: var(--text-dim);
 }
 .noti-panel-footer a { font-size: 0.8rem; color: var(--red-text); font-weight: 600; text-decoration: none; }
 .noti-panel-footer a:hover { text-decoration: underline; }

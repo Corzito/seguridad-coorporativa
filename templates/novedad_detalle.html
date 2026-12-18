@@ -13,7 +13,7 @@
             <span>Reporte #{{ novedad.id|stringformat:"06d" }}</span>
         </div>
         <h1 class="page-title">Detalle de <span>Novedad</span></h1>
-        <small class="text-app-mute">Creada el {{ novedad.fecha_creacion|date:"d M Y" }} · {{ novedad.fecha_creacion|time:"h:i a" }}</small>
+        <small class="text-app-mute">Creada el {{ novedad.fecha_creacion|date:"d/m/Y" }} a las {{ novedad.fecha_creacion|time:"H:i" }}</small>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <a href="javascript:history.back()" class="btn btn-outline-secondary">
@@ -50,7 +50,7 @@
             Tiempo transcurrido: <strong>{{ tiempo_actual }}</strong> — Las camaras siguen fuera de servicio
         </div>
     </div>
-    <form method="post" data-confirm="¿Estás seguro de marcar esta novedad como RESUELTA? Se registrará la hora actual como restablecimiento." data-confirm-title="Resolver novedad" data-confirm-btn="Sí, resolver" class="status-banner-action">
+    <form method="post" onsubmit="return confirm('Estas seguro de marcar esta novedad como RESUELTA? Se registrara la hora actual como restablecimiento.');" class="status-banner-action">
         {% csrf_token %}
         <input type="hidden" name="accion" value="resolver">
         <button type="submit" class="btn-resolver">
@@ -66,10 +66,10 @@
     <div class="status-banner-body">
         <div class="status-banner-title">Novedad RESUELTA</div>
         <div class="status-banner-text">
-            Duracion total: <strong>{{ novedad.duracion_formateada }}</strong> — Restablecida el {{ novedad.fecha|date:"d M Y" }} · {{ novedad.hora_restablecimiento|time:"h:i a" }}
+            Duracion total: <strong>{{ novedad.duracion_formateada }}</strong> — Restablecida el {{ novedad.fecha|date:"d/m/Y" }} a las {{ novedad.hora_restablecimiento|time:"H:i" }}
         </div>
     </div>
-    <form method="post" data-confirm="¿Reabrir esta novedad como ACTIVA? El tiempo volverá a correr." data-confirm-title="Reabrir novedad" data-confirm-btn="Sí, reabrir" data-confirm-danger="0" class="status-banner-action">
+    <form method="post" onsubmit="return confirm('Reabrir esta novedad como ACTIVA? El tiempo volvera a correr.');" class="status-banner-action">
         {% csrf_token %}
         <input type="hidden" name="accion" value="reabrir">
         <button type="submit" class="btn-reabrir">
@@ -89,7 +89,7 @@
             <div class="card-app-body">
                 <div class="detail-row">
                     <div class="detail-label"><i class="bi bi-calendar-event"></i> Día</div>
-                    <div class="detail-value">{{ novedad.fecha|date:"d M Y" }}</div>
+                    <div class="detail-value">{{ novedad.fecha|date:"d/m/Y" }}</div>
                 </div>
                 <div class="detail-row">
                     <div class="detail-label"><i class="bi bi-geo-alt"></i> Ubicación</div>
@@ -122,13 +122,13 @@
             <div class="card-app-body">
                 <div class="detail-row">
                     <div class="detail-label"><i class="bi bi-clock-history"></i> Hora falla</div>
-                    <div class="detail-value">{{ novedad.hora_falla|time:"h:i a" }}</div>
+                    <div class="detail-value">{{ novedad.hora_falla|time:"H:i" }}</div>
                 </div>
                 <div class="detail-row">
                     <div class="detail-label"><i class="bi bi-check-circle"></i> Hora restablecimiento</div>
                     <div class="detail-value">
                         {% if novedad.hora_restablecimiento %}
-                            {{ novedad.hora_restablecimiento|time:"h:i a" }}
+                            {{ novedad.hora_restablecimiento|time:"H:i" }}
                         {% else %}
                             <span class="text-app-mute">En curso</span>
                         {% endif %}
@@ -187,8 +187,8 @@
         {% if camaras_con_estado %}
             {% for grupo in camaras_por_planta %}
             <div class="px-3 pt-3">
-                <div class="d-flex justify-content-between align-items-center mb-2 px-3 py-2" style="background:var(--surface-3); border:1px solid var(--border); border-radius:8px;">
-                    <strong style="color:var(--red-text);">
+                <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-2" style="background:#f1f5f9;border-radius:6px;">
+                    <strong style="color:#A01818;">
                         <i class="bi bi-geo-alt-fill me-1"></i>{{ grupo.nombre }}
                     </strong>
                     <small class="text-app-mute">
@@ -200,30 +200,32 @@
                 </div>
             </div>
             <div class="table-responsive mb-2">
-                <table class="table table-novedades align-middle mb-0">
+                <table class="table table-novedades mb-0">
                     <thead>
                         <tr>
-                            <th class="text-center" style="width: 140px;">Canal</th>
-                            <th class="text-center">Nombre / Ubicación física</th>
-                            <th class="d-none d-md-table-cell text-center" style="width: 150px;">Estado</th>
-                            <th class="d-none d-md-table-cell text-center" style="width: 130px;">Hora rest.</th>
+                            <th style="width: 50px;">#</th>
+                            <th style="width: 120px;">Canal</th>
+                            <th>Nombre / Ubicación física</th>
+                            <th class="d-none d-md-table-cell" style="width: 140px;">Estado</th>
+                            <th class="d-none d-md-table-cell" style="width: 120px;">Hora rest.</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for nc in grupo.camaras %}
                         <tr>
-                            <td class="text-center"><span class="badge-canal" style="white-space:nowrap;">{{ nc.camara.canal|default:"—" }}</span></td>
-                            <td class="text-center"><strong>{{ nc.camara.nombre }}</strong></td>
-                            <td class="d-none d-md-table-cell text-center">
+                            <td><small class="text-app-mute">{{ forloop.counter }}</small></td>
+                            <td><span class="badge-canal">{{ nc.camara.canal|default:"—" }}</span></td>
+                            <td><strong>{{ nc.camara.nombre }}</strong></td>
+                            <td class="d-none d-md-table-cell">
                                 {% if nc.hora_restablecimiento %}
                                     <span class="badge-soft-success badge"><i class="bi bi-check-circle-fill me-1"></i>Restablecida</span>
                                 {% else %}
                                     <span class="badge-soft-danger badge"><i class="bi bi-x-circle-fill me-1"></i>Caída</span>
                                 {% endif %}
                             </td>
-                            <td class="d-none d-md-table-cell text-center">
+                            <td class="d-none d-md-table-cell">
                                 {% if nc.hora_restablecimiento %}
-                                    <small>{{ nc.hora_restablecimiento|time:"h:i a" }}</small>
+                                    <small>{{ nc.hora_restablecimiento|time:"H:i" }}</small>
                                 {% else %}
                                     <small class="text-app-mute">—</small>
                                 {% endif %}
@@ -257,7 +259,7 @@
 <!-- ============ MODAL: Restablecer cámaras pendientes ============ -->
 {% if camaras_pendientes > 0 and not request.user.perfil.solo_lectura %}
 <div class="modal fade" id="modalRestablecerParcial" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <form method="post" action="{% url 'novedad_detalle' novedad.id %}">
                 {% csrf_token %}
@@ -269,6 +271,12 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label-sm">
+                            <i class="bi bi-clock-history me-1"></i>Hora del restablecimiento
+                        </label>
+                        <input type="time" name="hora_restablecimiento" class="form-control" required>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label-sm">
                             <i class="bi bi-tag-fill me-1"></i>Categoría de la falla <span class="text-danger">*</span>
@@ -304,8 +312,8 @@
                         {% for grupo in camaras_por_planta %}
                             {% if grupo.pendientes > 0 %}
                             <div class="mb-3">
-                                <div class="d-flex justify-content-between align-items-center mb-2 px-3 py-2" style="background:var(--surface-3); border:1px solid var(--border); border-radius:8px;">
-                                    <strong style="color:var(--red-text);">
+                                <div class="d-flex justify-content-between align-items-center mb-2 px-2 py-1" style="background:#f1f5f9;border-radius:6px;">
+                                    <strong style="color:#A01818;">
                                         <i class="bi bi-geo-alt-fill me-1"></i>{{ grupo.nombre }}
                                     </strong>
                                     <div class="d-flex gap-1">
@@ -360,7 +368,7 @@
         <div class="obs-historial-item obs-inicial">
             <div class="obs-historial-head">
                 <span class="obs-historial-badge"><i class="bi bi-flag-fill me-1"></i>Observacion inicial</span>
-                <small class="text-app-mute"><i class="bi bi-person me-1"></i>{{ novedad.reportado_por|default:"—" }} · {{ novedad.fecha_creacion|date:"d M Y · h:i a" }}</small>
+                <small class="text-app-mute"><i class="bi bi-person me-1"></i>{{ novedad.reportado_por|default:"—" }} · {{ novedad.fecha_creacion|date:"d/m/Y H:i" }}</small>
             </div>
             <p class="obs-text mb-0">{{ novedad.observaciones }}</p>
         </div>
@@ -370,7 +378,7 @@
         <div class="obs-historial-item">
             <div class="obs-historial-head">
                 <span class="obs-historial-badge obs-badge-add"><i class="bi bi-plus-circle me-1"></i>Observacion agregada</span>
-                <small class="text-app-mute"><i class="bi bi-person me-1"></i>{{ obs.autor|default:"—" }} · {{ obs.fecha_hora|date:"d M Y · h:i a" }}</small>
+                <small class="text-app-mute"><i class="bi bi-person me-1"></i>{{ obs.autor|default:"—" }} · {{ obs.fecha_hora|date:"d/m/Y H:i" }}</small>
             </div>
             <p class="obs-text mb-0">{{ obs.texto }}</p>
         </div>

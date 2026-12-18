@@ -14,6 +14,7 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = ['*']  # En produccion Render lo restringe
 
 INSTALLED_APPS = [
+    'panel',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -21,7 +22,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'Coorporativa',
-    'panel',
 ]
 
 MIDDLEWARE = [

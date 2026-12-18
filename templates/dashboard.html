@@ -139,6 +139,115 @@
     </div>
 </div>
 
+<!-- ============ FILA 3: Alertas activas + Top plantas ============ -->
+<div class="row g-3 g-md-4 mb-4">
+
+    <!-- Alertas activas -->
+    <div class="col-12 col-xl-7">
+        <div class="dash-card h-100">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-bell-fill me-2"></i>Alertas activas
+                    </h3>
+                    <small class="text-app-mute">Cámaras sin restablecer</small>
+                </div>
+                <span class="kpi-pulse {% if not alertas_activas %}d-none{% endif %}">
+                    <span class="pulse-dot"></span>{{ alertas_activas|length }} activa{{ alertas_activas|length|pluralize:'s' }}
+                </span>
+            </div>
+            <div class="dash-card-body p-0">
+                {% if alertas_activas %}
+                    <ul class="alert-list">
+                        {% for n in alertas_activas %}
+                            {% with cam=n.camaras.first total_c=n.camaras.count %}
+                            <li class="alert-item" onclick="window.location.href='{% url 'novedad_detalle' n.id %}'">
+                                <div class="alert-item-icon">
+                                    <i class="bi bi-camera-video-off"></i>
+                                </div>
+                                <div class="alert-item-body">
+                                    <div class="alert-item-title">
+                                        {% if cam %}
+                                            {{ cam.canal|default:"-" }} &middot; {{ cam.nombre }}{% if total_c > 1 %} <small class="text-app-mute">(+{{ total_c|add:"-1" }})</small>{% endif %}
+                                        {% else %}
+                                            Novedad #{{ n.id|stringformat:"04d" }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="alert-item-meta">
+                                        <span>
+                                            <i class="bi bi-geo-alt me-1"></i>
+                                            {% if n.planta %}
+                                                {{ n.planta.ubicacion.nombre }} / {{ n.planta.nombre }}
+                                            {% elif cam %}
+                                                {{ cam.planta.ubicacion.nombre }} / {{ cam.planta.nombre }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </span>
+                                        <span class="cat-pill cat-pill-{{ n.categoria|lower }}">{{ n.get_categoria_display }}</span>
+                                    </div>
+                                </div>
+                                <div class="alert-item-time">
+                                    <div class="alert-item-time-value mono">{{ n.hora_falla|time:"h:i a" }}</div>
+                                    <small class="text-app-mute mono">{{ n.fecha|date:"d M" }}</small>
+                                </div>
+                            </li>
+                            {% endwith %}
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon empty-success">
+                            <i class="bi bi-check2-circle"></i>
+                        </div>
+                        <h5>Todo en orden</h5>
+                        <p>No hay camaras fuera de servicio en este momento.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Top plantas -->
+    <div class="col-12 col-xl-5">
+        <div class="dash-card h-100">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-bar-chart-line-fill me-2"></i>Top plantas afectadas
+                    </h3>
+                    <small class="text-app-mute">Mas incidencias ultimos 30 dias</small>
+                </div>
+            </div>
+            <div class="dash-card-body">
+                {% if top_plantas %}
+                    {% for p in top_plantas %}
+                    <div class="top-row">
+                        <div class="top-rank">#{{ forloop.counter }}</div>
+                        <div class="top-info">
+                            <div class="top-name">{{ p.nombre }}</div>
+                            <small class="text-app-mute"><i class="bi bi-geo-alt me-1"></i>{{ p.ubicacion }}</small>
+                            <div class="top-bar">
+                                <div class="top-bar-fill" style="width: {% widthratio p.total max_top_plantas 100 %}%;"></div>
+                            </div>
+                        </div>
+                        <div class="top-count">{{ p.total }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <i class="bi bi-clipboard-x"></i>
+                        </div>
+                        <h5>Sin datos</h5>
+                        <p>Aun no se han reportado novedades en los ultimos 30 dias.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- ============ FILA 4: Ultimas novedades ============ -->
 <div class="row g-3 g-md-4 mb-4">
     <div class="col-12">

@@ -39,7 +39,7 @@
         <div class="kpi-mini">
             <div class="kpi-mini-icon kpi-mini-icon-success"><i class="bi bi-check-circle"></i></div>
             <div class="kpi-mini-body">
-                <div class="kpi-mini-value" id="kpiActivas">{{ total_activas }}</div>
+                <div class="kpi-mini-value">{{ total_activas }}</div>
                 <div class="kpi-mini-label">Operativas</div>
             </div>
         </div>
@@ -48,7 +48,7 @@
         <div class="kpi-mini">
             <div class="kpi-mini-icon kpi-mini-icon-danger"><i class="bi bi-slash-circle"></i></div>
             <div class="kpi-mini-body">
-                <div class="kpi-mini-value" id="kpiInactivas">{{ total_inactivas }}</div>
+                <div class="kpi-mini-value">{{ total_inactivas }}</div>
                 <div class="kpi-mini-label">Desactivadas</div>
             </div>
         </div>
@@ -98,9 +98,6 @@
             <table class="table table-novedades table-grabacion mb-0" data-start-index="{{ camaras.start_index|default:1 }}">
                 <thead>
                     <tr>
-                        <th style="width:36px;" class="text-center">
-                            <input type="checkbox" id="camSelectAll" class="form-check-input" title="Seleccionar todas" aria-label="Seleccionar todas">
-                        </th>
                         <th>Canal</th>
                         <th>Nombre</th>
                         <th class="d-none d-md-table-cell">Ubicación / Planta</th>
@@ -112,9 +109,6 @@
                 <tbody>
                     {% for cam in camaras %}
                     <tr>
-                        <td class="text-center">
-                            <input type="checkbox" class="form-check-input cam-select-check" value="{{ cam.id }}" data-activo="{% if cam.activo %}1{% else %}0{% endif %}" aria-label="Seleccionar {{ cam.canal }}">
-                        </td>
                         <td><span class="fw-semibold">{{ cam.canal }}</span></td>
                         <td>{{ cam.nombre }}</td>
                         <td class="d-none d-md-table-cell">
@@ -123,23 +117,29 @@
                         </td>
                         <td class="d-none d-lg-table-cell"><small>{{ cam.get_tipo_display }}</small></td>
                         <td>
-                            <button type="button"
-                                class="audit-badge cam-status-toggle {% if cam.activo %}audit-LOGIN{% else %}audit-ELIMINAR_USUARIO{% endif %}"
-                                data-url="{% url 'camara_toggle' cam.id %}"
-                                title="{% if cam.activo %}Clic para desactivar{% else %}Clic para activar{% endif %}"
-                                style="border:none; cursor:pointer;">
-                                {% if cam.activo %}
-                                    <i class="bi bi-check-circle"></i> Operativa
-                                {% else %}
-                                    <i class="bi bi-slash-circle"></i> Desactivada
-                                {% endif %}
-                            </button>
+                            {% if cam.activo %}
+                                <span class="audit-badge audit-LOGIN"><i class="bi bi-check-circle"></i> Operativa</span>
+                            {% else %}
+                                <span class="audit-badge audit-ELIMINAR_USUARIO"><i class="bi bi-slash-circle"></i> Desactivada</span>
+                            {% endif %}
                         </td>
                         <td>
                             <div class="d-flex gap-1 justify-content-center">
                                 <a href="{% url 'camara_editar' cam.id %}" class="table-action-btn" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                <form method="post" action="{% url 'camara_toggle' cam.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    {% if cam.activo %}
+                                        <button type="submit" class="table-action-btn is-amber" title="Desactivar">
+                                            <i class="bi bi-toggle-on"></i>
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="table-action-btn is-green" title="Activar">
+                                            <i class="bi bi-toggle-off"></i>
+                                        </button>
+                                    {% endif %}
+                                </form>
                                 <a href="{% url 'camara_eliminar' cam.id %}" class="table-action-btn is-red" title="Eliminar">
                                     <i class="bi bi-trash"></i>
                                 </a>
@@ -179,31 +179,5 @@
 </div>
 {% endif %}
 </div>
-
-<div id="camFloatingBar" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:1040; background:var(--surface-2); border:1.5px solid var(--red); border-radius:14px; padding:10px 16px; box-shadow:var(--shadow-lg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); align-items:center; gap:10px; flex-wrap:wrap;">
-    <div class="d-flex align-items-center gap-2 small fw-semibold">
-        <i class="bi bi-check2-square text-danger"></i>
-        <span><strong id="camSelectedCount">0</strong> cámara(s) seleccionada(s)</span>
-    </div>
-    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearCamSelection()">
-        <i class="bi bi-x-circle me-1"></i>Limpiar
-    </button>
-    <button type="button" id="camActivateBtn" class="btn btn-sm btn-outline-success" style="display:none;" onclick="submitCamBulkAction('activar')">
-        <i class="bi bi-check-circle me-1"></i>Activar (<span id="camActivateCount">0</span>)
-    </button>
-    <button type="button" id="camDeactivateBtn" class="btn btn-sm btn-outline-warning" style="display:none;" onclick="submitCamBulkAction('desactivar')">
-        <i class="bi bi-slash-circle me-1"></i>Desactivar (<span id="camDeactivateCount">0</span>)
-    </button>
-    <button type="button" id="camDeleteBtn" class="btn btn-sm btn-danger" onclick="submitCamBulkAction('eliminar')">
-        <i class="bi bi-trash me-1"></i>Eliminar (<span id="camDeleteCount">0</span>)
-    </button>
-</div>
-<form id="camBulkForm" method="post" action="{% url 'camara_accion_masiva' %}" style="display:none;">
-    {% csrf_token %}
-    <input type="hidden" name="accion" id="camBulkAccion" value="">
-    <div id="camBulkInputs"></div>
-</form>
-
-<script src="{% static 'js/camaras_gestion.js' %}"></script>
 
 {% endblock %}

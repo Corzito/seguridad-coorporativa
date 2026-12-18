@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-{% load static %}
 {% block title %}Grabacion de Camaras{% endblock %}
 
 {% block content %}
@@ -118,11 +117,6 @@
             <table class="table table-novedades table-grabacion mb-0" data-start-index="{{ camaras_con_estado.start_index|default:1 }}">
                 <thead>
                     <tr>
-                        {% if not user.perfil.solo_lectura %}
-                        <th style="width:42px;" class="text-center">
-                            <input type="checkbox" class="form-check-input" id="grabSelectAll" title="Seleccionar todas las disponibles">
-                        </th>
-                        {% endif %}
                         <th>Canal</th>
                         <th>Camara / Ubicacion</th>
                         <th>Planta</th>
@@ -135,17 +129,6 @@
                 <tbody>
                     {% for item in camaras_con_estado %}
                     <tr>
-                        {% if not user.perfil.solo_lectura %}
-                        <td class="text-center">
-                            <input type="checkbox"
-                                   class="form-check-input grab-select-check"
-                                   value="{{ item.camara.id }}"
-                                   data-group="{% if item.registro and item.estado != 'vencido' %}grabando{% else %}inactivo{% endif %}"
-                                   data-startable="{% if not item.registro or item.estado == 'vencido' %}1{% else %}0{% endif %}"
-                                   data-closable="{% if item.registro %}1{% else %}0{% endif %}"
-                                   aria-label="Seleccionar {{ item.camara.canal }}">
-                        </td>
-                        {% endif %}
                         <td><span class="badge-canal">{{ item.camara.canal|default:"-" }}</span></td>
                         <td>
                             <div class="fw-semibold">{{ item.camara.nombre|truncatechars:40 }}</div>
