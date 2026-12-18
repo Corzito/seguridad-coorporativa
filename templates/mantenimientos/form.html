@@ -26,10 +26,10 @@
                     </select>
                 </div>
 
-                <!-- Selector de ubicación (para UBICACIÓN y para cascada) -->
-                <div class="col-12 col-md-6 campo-ubicación">
+                <!-- Selector de ubicacion (para UBICACION y para cascada) -->
+                <div class="col-12 col-md-6 campo-ubicacion">
                     <label class="form-label-sm"><i class="bi bi-geo-alt me-1"></i>Ubicación</label>
-                    <select name="ubicación" id="ubicaciónSelect" class="form-select">
+                    <select name="ubicacion" id="ubicacionSelect" class="form-select">
                         <option value="">Selecciona...</option>
                         {% for u in ubicaciones %}
                             <option value="{{ u.id }}">{{ u.nombre }}</option>
@@ -77,23 +77,23 @@
 {% block extra_js %}
 <script>
 const alcanceSelect = document.getElementById('alcanceSelect');
-const campoUbicación = document.querySelector('.campo-ubicación');
+const campoUbicacion = document.querySelector('.campo-ubicacion');
 const campoPlanta = document.querySelector('.campo-planta');
-const campoCámara = document.querySelector('.campo-camara');
-const ubicaciónSelect = document.getElementById('ubicaciónSelect');
+const campoCamara = document.querySelector('.campo-camara');
+const ubicacionSelect = document.getElementById('ubicacionSelect');
 const plantaSelect = document.getElementById('plantaSelect');
 const camaraSelect = document.getElementById('camaraSelect');
 
 function actualizarCampos() {
     const v = alcanceSelect.value;
-    campoUbicación.style.display = (v === 'UBICACIÓN' || v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
+    campoUbicacion.style.display = (v === 'UBICACION' || v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
     campoPlanta.style.display = (v === 'PLANTA' || v === 'CAMARA') ? 'block' : 'none';
-    campoCámara.style.display = (v === 'CAMARA') ? 'block' : 'none';
+    campoCamara.style.display = (v === 'CAMARA') ? 'block' : 'none';
 }
 alcanceSelect.addEventListener('change', actualizarCampos);
 actualizarCampos();
 
-ubicaciónSelect.addEventListener('change', async function() {
+ubicacionSelect.addEventListener('change', async function() {
     const id = this.value;
     plantaSelect.innerHTML = '<option value="">Cargando...</option>';
     if (!id) { plantaSelect.innerHTML = '<option value="">Primero elige ubicación...</option>'; return; }

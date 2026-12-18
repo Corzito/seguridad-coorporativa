@@ -97,6 +97,7 @@ LOGOUT_REDIRECT_URL = '/login/'
 # Configuracion para produccion
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+WHITENOISE_MANIFEST_STRICT = False
 
 # Base de datos en produccion (Render)
 import dj_database_url
