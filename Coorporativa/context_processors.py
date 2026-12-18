@@ -1,10 +1,13 @@
 from django.utils import timezone
 def mantenimientos_proximos(request):
-    """Inyecta mantenimientos proximos y avisos de segundo fallo en todas las plantillas (solo admin)."""
+    """Inyecta mantenimientos proximos (admin y operador) y avisos de segundo fallo (solo admin)."""
     if not request.user.is_authenticated:
         return {}
     try:
-        if not request.user.perfil.es_admin:
+        perfil = request.user.perfil
+        es_admin = perfil.es_admin
+        es_operador = perfil.es_operador
+        if not (es_admin or es_operador):
             return {}
     except Exception:
         return {}
@@ -15,12 +18,14 @@ def mantenimientos_proximos(request):
     proximos = [m for m in todos if m.esta_proximo or m.esta_vencido]
     proximos.sort(key=lambda m: m.fecha_mantenimiento)
 
-    # Avisos de segundo fallo que el admin aun no ha visto
-    avisos_segundo_fallo = list(
-        Novedad.objects.filter(es_segundo_fallo=True, aviso_visto=False)
-        .select_related('planta__ubicacion')
-        .order_by('-fecha_creacion')[:10]
-    )
+    # Avisos de segundo fallo que el admin aun no ha visto (solo admin)
+    avisos_segundo_fallo = []
+    if es_admin:
+        avisos_segundo_fallo = list(
+            Novedad.objects.filter(es_segundo_fallo=True, aviso_visto=False)
+            .select_related('planta__ubicacion')
+            .order_by('-fecha_creacion')[:10]
+        )
 
     return {
         'mant_proximos': proximos,
