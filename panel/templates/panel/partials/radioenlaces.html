@@ -136,7 +136,7 @@
                     </td>
                     <td style="white-space:nowrap;">
                       <div style="display:inline-flex; gap:6px; flex-wrap:nowrap;">
-                        <button type="button" class="btn-table-action" @click="openAirosModal(r)" data-tip="Ver métricas en vivo (airOS)" aria-label="Métricas airOS">
+                        <button type="button" class="btn-table-action admin-only" x-show="user && user.is_admin" @click="openAirosModal(r)" data-tip="Ver métricas en vivo (airOS)" aria-label="Métricas airOS">
                           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                         </button>
                         <button type="button" class="btn-table-action" @click="openObsModal(r)" :data-tip="(user && user.is_admin) ? 'Ver y agregar observaciones' : 'Ver observaciones'" aria-label="Observaciones">

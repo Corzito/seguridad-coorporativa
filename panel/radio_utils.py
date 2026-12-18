@@ -41,23 +41,16 @@ def decrypt_password(stored_password):
         return ''
 
 
-def check_radioenlace_status(radio, timeout=4):
-   
+def check_radioenlace_status(radio, timeout=3):
+    """
+    Verifica si el radioenlace responde mediante conexión TCP directa a su IP y puerto.
+    Evita handshakes HTTP/TLS innecesarios y el doble timeout en antenas caídas.
+    """
     ip = (radio.publicIP or '').strip()
     port = int(radio.port or 0)
     if not ip or port <= 0:
         return 'Offline'
 
-    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-    url = f"{radio.protocol}://{ip}:{port}/"
-    try:
-        resp = requests.get(url, timeout=timeout, verify=False, allow_redirects=True)
-        if resp.status_code < 500:
-            return 'Online'
-    except Exception:
-        pass
-
-    # Fallback a verificación TCP directa si HTTP falla (ej. puerto no web o TLS estricto)
     try:
         with socket.create_connection((ip, port), timeout=timeout):
             return 'Online'
