@@ -1284,13 +1284,6 @@ document.addEventListener('alpine:init', () => {
 
         if(this.theme) root.setAttribute('data-theme', this.theme);
 
-        try {
-          const initialView = new URLSearchParams(window.location.search).get('view');
-          if (initialView && ['panel', 'config', 'Radioenlaces'].includes(initialView)) {
-            this.currentView = initialView;
-          }
-        } catch(e) {}
-
         // Prellenar nombre de usuario recordado
         try {
           const rememberedUser = localStorage.getItem('centinela_remember_username');
@@ -1403,10 +1396,6 @@ document.addEventListener('alpine:init', () => {
       initAppServices() {
         if(this._servicesStarted) return;
         this._servicesStarted = true;
-
-        if(this.currentView && this.currentView !== 'panel' && typeof this.setView === 'function'){
-          this.setView(this.currentView);
-        }
 
         // Segundero en tiempo real para cronómetros reactivos (1s)
         setInterval(() => {

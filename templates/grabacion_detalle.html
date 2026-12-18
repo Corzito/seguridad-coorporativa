@@ -103,7 +103,7 @@
         </div>
         {% if not request.user.perfil.solo_lectura %}
         <hr>
-        <form method="post" action="{% url 'grabacion_cerrar' registro_activo.id %}" data-confirm="¿Cerrar este registro de grabación? No podrás editarlo después." data-confirm-title="Cerrar registro" data-confirm-btn="Sí, cerrar registro">
+        <form method="post" action="{% url 'grabacion_cerrar' registro_activo.id %}" onsubmit="return confirm('Cerrar este registro? No podras editarlo despues.');">
             {% csrf_token %}
             <button type="submit" class="btn btn-danger">
                 <i class="bi bi-x-circle-fill me-1"></i>Cerrar este registro
@@ -137,23 +137,23 @@
     <div class="card-app-body p-0">
         {% if historial %}
         <div class="table-responsive">
-            <table class="table table-novedades align-middle mb-0">
+            <table class="table table-novedades mb-0">
                 <thead>
                     <tr>
-                        <th class="text-center">Fecha inicio</th>
-                        <th class="text-center">Fecha cierre</th>
-                        <th class="text-center">Dias grabados</th>
-                        <th class="text-center">Registrado por</th>
-                        <th class="text-center" style="width: 300px; max-width: 300px;">Observaciones</th>
+                        <th>Fecha inicio</th>
+                        <th>Fecha cierre</th>
+                        <th>Dias grabados</th>
+                        <th>Registrado por</th>
+                        <th>Observaciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for reg in historial %}
                     <tr>
-                        <td class="text-center mono"><strong>{{ reg.fecha_inicio|date:"d M Y" }}</strong></td>
-                        <td class="text-center mono">{{ reg.fecha_cierre|date:"d M Y"|default:"-" }}</td>
-                        <td class="text-center mono">{{ reg.dias_grabados }} / 90</td>
-                        <td class="text-center">
+                        <td><strong>{{ reg.fecha_inicio|date:"d/m/Y" }}</strong></td>
+                        <td>{{ reg.fecha_cierre|date:"d/m/Y"|default:"-" }}</td>
+                        <td>{{ reg.dias_grabados }} / 90</td>
+                        <td>
                             <small>
                                 {% if reg.usuario_registro.first_name %}
                                     {{ reg.usuario_registro.first_name }} {{ reg.usuario_registro.last_name }}
@@ -162,9 +162,7 @@
                                 {% endif %}
                             </small>
                         </td>
-                        <td class="text-center" style="max-width: 300px; white-space: normal; overflow-wrap: anywhere; word-break: break-word;">
-                            <small>{{ reg.observaciones|default:"-" }}</small>
-                        </td>
+                        <td><small>{{ reg.observaciones|truncatechars:60|default:"-" }}</small></td>
                     </tr>
                     {% endfor %}
                 </tbody>
