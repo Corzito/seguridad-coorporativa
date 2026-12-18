@@ -2011,6 +2011,7 @@ def camara_carga_masiva(request):
 @admin_required
 def mantenimiento_lista(request):
     """Lista todos los mantenimientos con filtros."""
+    from django.core.paginator import Paginator
     from Coorporativa.models import Mantenimiento
 
     qs = Mantenimiento.objects.select_related('camara', 'planta__ubicacion', 'ubicacion').all()
@@ -2025,15 +2026,17 @@ def mantenimiento_lista(request):
     elif filtro_estado:
         qs = qs.filter(estado=filtro_estado)
 
-    # KPIs
-    todos = Mantenimiento.objects.all()
-    total = todos.count()
+    todos = list(Mantenimiento.objects.all())
+    total = len(todos)
     total_proximos = sum(1 for m in todos if m.esta_proximo)
     total_vencidos = sum(1 for m in todos if m.esta_vencido)
-    total_completados = todos.filter(estado='COMPLETADO').count()
+    total_completados = sum(1 for m in todos if m.estado == 'COMPLETADO')
+
+    paginator = Paginator(qs, 15)
+    mantenimientos_pag = paginator.get_page(request.GET.get('page', 1))
 
     contexto = {
-        'mantenimientos': qs,
+        'mantenimientos': mantenimientos_pag,
         'total': total,
         'total_proximos': total_proximos,
         'total_vencidos': total_vencidos,
@@ -2198,44 +2201,53 @@ def grabacion_lista(request):
             Q(planta__nombre__icontains=filtro_busqueda)
         )
     
-    qs = qs.order_by('planta__ubicacion__nombre', 'planta__nombre', 'canal')
-    
-    # Enriquecer cada camara con su registro activo (si tiene)
+    from django.core.paginator import Paginator
+    camaras = list(qs.order_by('planta__ubicacion__nombre', 'planta__nombre', 'canal'))
+    activos_map = {}
+    if camaras:
+        registros_activos = (
+            RegistroGrabacion.objects
+            .filter(camara_id__in=[c.id for c in camaras], activo=True)
+            .select_related('usuario_registro')
+            .order_by('-id')
+        )
+        for reg in registros_activos:
+            if reg.camara_id not in activos_map:
+                activos_map[reg.camara_id] = reg
+
     camaras_con_estado = []
-    for cam in qs:
-        registro_activo = RegistroGrabacion.objects.filter(
-            camara=cam,
-            activo=True
-        ).select_related('usuario_registro').first()
-        
+    for cam in camaras:
+        registro_activo = activos_map.get(cam.id)
+
         estado = 'sin_registro'
         if registro_activo:
             estado = registro_activo.estado_visual
-        
-        # Filtro por estado
+
         if filtro_estado and estado != filtro_estado:
             continue
-        
+
         camaras_con_estado.append({
             'camara': cam,
             'registro': registro_activo,
             'estado': estado,
         })
-    
-    # Estadisticas
+
     total = len(camaras_con_estado)
     con_registro = sum(1 for c in camaras_con_estado if c['registro'])
     sin_registro = total - con_registro
     por_vencer = sum(1 for c in camaras_con_estado if c['estado'] == 'por_vencer')
     vencidos = sum(1 for c in camaras_con_estado if c['estado'] == 'vencido')
-    
+
+    paginator = Paginator(camaras_con_estado, 15)
+    camaras_pag = paginator.get_page(request.GET.get('page', 1))
+
     ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
     plantas = Planta.objects.filter(activo=True).select_related('ubicacion').order_by('ubicacion__nombre', 'nombre')
     if filtro_ubicacion:
         plantas = plantas.filter(ubicacion_id=filtro_ubicacion)
-    
+
     contexto = {
-        'camaras_con_estado': camaras_con_estado,
+        'camaras_con_estado': camaras_pag,
         'total': total,
         'con_registro': con_registro,
         'sin_registro': sin_registro,

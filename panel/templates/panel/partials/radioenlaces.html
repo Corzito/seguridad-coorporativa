@@ -41,18 +41,18 @@
 
       <!-- TOOLBAR BUSCADOR Y FILTROS -->
       <div class="fleet-toolbar">
-        <input placeholder="Buscar por zona, planta, área o IP pública..." x-model="radioSearch">
+        <input placeholder="Buscar por zona, planta, área o IP pública..." x-model="radioSearch" @input="radioPage = 1">
         <div class="custom-select" :class="{ open }" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
           <button type="button" class="custom-select-btn" @click="open = !open" aria-label="Filtrar por zona">
             <span x-text="radioZoneFilter === 'all' ? 'Todas las zonas' : radioZoneFilter"></span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           <div class="custom-select-menu" x-show="open" x-transition.opacity.duration.120ms x-cloak>
-            <button type="button" class="custom-select-opt" :class="{ active: radioZoneFilter === 'all' }" @click="radioZoneFilter = 'all'; radioPlantFilter = 'all'; open = false">
+            <button type="button" class="custom-select-opt" :class="{ active: radioZoneFilter === 'all' }" @click="radioZoneFilter = 'all'; radioPlantFilter = 'all'; radioPage = 1; open = false">
               <span>Todas las zonas</span>
             </button>
             <template x-for="z in radioZones" :key="z">
-              <button type="button" class="custom-select-opt" :class="{ active: radioZoneFilter === z }" @click="radioZoneFilter = z; radioPlantFilter = 'all'; open = false">
+              <button type="button" class="custom-select-opt" :class="{ active: radioZoneFilter === z }" @click="radioZoneFilter = z; radioPlantFilter = 'all'; radioPage = 1; open = false">
                 <span x-text="z"></span>
               </button>
             </template>
@@ -64,20 +64,20 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           <div class="custom-select-menu" x-show="open" x-transition.opacity.duration.120ms x-cloak>
-            <button type="button" class="custom-select-opt" :class="{ active: radioPlantFilter === 'all' }" @click="radioPlantFilter = 'all'; open = false">
+            <button type="button" class="custom-select-opt" :class="{ active: radioPlantFilter === 'all' }" @click="radioPlantFilter = 'all'; radioPage = 1; open = false">
               <span>Todas las plantas</span>
             </button>
             <template x-for="p in radioPlants" :key="p">
-              <button type="button" class="custom-select-opt" :class="{ active: radioPlantFilter === p }" @click="radioPlantFilter = p; open = false">
+              <button type="button" class="custom-select-opt" :class="{ active: radioPlantFilter === p }" @click="radioPlantFilter = p; radioPage = 1; open = false">
                 <span x-text="p"></span>
               </button>
             </template>
           </div>
         </div>
         <div class="seg">
-          <button type="button" :class="{ active: radioFilter === 'all' }" @click="radioFilter = 'all'">Todos</button>
-          <button type="button" :class="{ active: radioFilter === 'Online' }" @click="radioFilter = 'Online'">En línea</button>
-          <button type="button" :class="{ active: radioFilter === 'Offline' }" @click="radioFilter = 'Offline'">Desconectados</button>
+          <button type="button" :class="{ active: radioFilter === 'all' }" @click="radioFilter = 'all'; radioPage = 1">Todos</button>
+          <button type="button" :class="{ active: radioFilter === 'Online' }" @click="radioFilter = 'Online'; radioPage = 1">En línea</button>
+          <button type="button" :class="{ active: radioFilter === 'Offline' }" @click="radioFilter = 'Offline'; radioPage = 1">Desconectados</button>
         </div>
       </div>
 
@@ -108,9 +108,9 @@
                 <tr x-show="filteredRadioenlaces.length === 0">
                   <td colspan="8" style="text-align:center; color:var(--text-faint); padding:26px;">No hay radioenlaces que coincidan con la búsqueda.</td>
                 </tr>
-                <template x-for="(r, idx) in filteredRadioenlaces" :key="r.id">
+                <template x-for="(r, idx) in paginatedRadioenlaces" :key="r.id">
                   <tr>
-                    <td class="mono" x-text="idx + 1"></td>
+                    <td class="mono" x-text="((radioPage - 1) * radioPageSize) + idx + 1"></td>
                     <td><b x-text="r.zone"></b></td>
                     <td x-text="r.plants"></td>
                     <td x-text="r.area"></td>
@@ -154,6 +154,43 @@
                 </template>
               </tbody>
             </table>
+          </div>
+          <div class="table-pagination no-print" x-show="filteredRadioenlaces.length > 0">
+            <div class="pagination-info">
+              <span class="pagination-summary mono" x-text="radioPaginationText"></span>
+              <div class="pagination-size">
+                <label for="radioPageSize">Mostrar:</label>
+                <select id="radioPageSize" :value="radioPageSize" @change="changeRadioPageSize($event.target.value)">
+                  <template x-for="sz in radioPageSizes" :key="sz">
+                    <option :value="sz" :selected="sz === radioPageSize" x-text="sz + ' por pág.'"></option>
+                  </template>
+                </select>
+              </div>
+            </div>
+            <div class="pagination-actions" x-show="totalRadioPages > 1">
+              <button type="button" class="btn-page nav-btn" :disabled="radioPage <= 1" @click="goToRadioPage(1)" title="Primera página" aria-label="Primera página">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+              </button>
+              <button type="button" class="btn-page nav-btn" :disabled="radioPage <= 1" @click="prevRadioPage()" title="Página anterior" aria-label="Página anterior">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <div class="page-numbers">
+                <template x-for="(p, pIdx) in radioPageNumbers" :key="pIdx">
+                  <button type="button"
+                          class="btn-page btn-page-num"
+                          :class="{ 'active': radioPage === p, 'dots': p === '...' }"
+                          :disabled="p === '...'"
+                          @click="goToRadioPage(p)"
+                          x-text="p"></button>
+                </template>
+              </div>
+              <button type="button" class="btn-page nav-btn" :disabled="radioPage >= totalRadioPages" @click="nextRadioPage()" title="Página siguiente" aria-label="Página siguiente">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button type="button" class="btn-page nav-btn" :disabled="radioPage >= totalRadioPages" @click="goToRadioPage(totalRadioPages)" title="Última página" aria-label="Última página">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -69,7 +69,7 @@
     <div class="card-app-body p-0">
         {% if mantenimientos %}
         <div class="table-responsive">
-            <table class="table table-novedades table-grabacion mb-0" data-paginate="10">
+            <table class="table table-novedades table-grabacion mb-0" data-start-index="{{ mantenimientos.start_index|default:1 }}">
                 <thead>
                     <tr>
                         <th>Alcance</th>
@@ -131,4 +131,23 @@
         {% endif %}
     </div>
 </div>
+
+{% if mantenimientos.has_other_pages %}
+<div class="centinela-pagination rounded-bottom mt-0">
+    <div class="centinela-page-info">
+        Mostrando {{ mantenimientos.start_index }}–{{ mantenimientos.end_index }} de {{ mantenimientos.paginator.count }}
+    </div>
+    <div class="centinela-page-controls">
+        {% if mantenimientos.has_previous %}
+            <a href="?page={{ mantenimientos.previous_page_number }}{% if filtro_estado %}&estado={{ filtro_estado }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-left"></i></a>
+        {% endif %}
+        <span class="centinela-page-btn active">Página {{ mantenimientos.number }} de {{ mantenimientos.paginator.num_pages }}</span>
+        {% if mantenimientos.has_next %}
+            <a href="?page={{ mantenimientos.next_page_number }}{% if filtro_estado %}&estado={{ filtro_estado }}{% endif %}" class="centinela-page-btn text-decoration-none"><i class="bi bi-chevron-right"></i></a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<script src="{% static 'js/mantenimientos_lista.js' %}"></script>
 {% endblock %}
