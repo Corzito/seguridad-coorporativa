@@ -2,10 +2,14 @@
 Django settings para my_tennis_club - Sistema de Gestion de Camaras
 """
 from pathlib import Path
+import os
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-import os
+# Cargar variables de entorno desde .env si existe
+load_dotenv(BASE_DIR / '.env', override=True)
+
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-key-change-me')
 
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
@@ -78,11 +82,11 @@ TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-MEDIA_URL = 'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -99,8 +103,22 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 WHITENOISE_MANIFEST_STRICT = False
 
-# Base de datos en produccion (Render)
+# Base de datos en produccion (Render o SQL Server via .env)
 import dj_database_url
 DATABASE_URL = os.environ.get('DATABASE_URL')
+DB_ENGINE = os.environ.get('DB_ENGINE', '')
 if DATABASE_URL:
     DATABASES['default'] = dj_database_url.parse(DATABASE_URL)
+elif DB_ENGINE:
+    DATABASES['default'] = {
+        'ENGINE': DB_ENGINE,
+        'NAME': os.environ.get('DB_NAME', str(BASE_DIR / 'db.sqlite3')),
+        'HOST': os.environ.get('DB_HOST', ''),
+        'OPTIONS': {
+            'driver': os.environ.get('DB_DRIVER', 'ODBC Driver 17 for SQL Server'),
+            'trusted_connection': 'yes',
+        } if DB_ENGINE == 'mssql' else {},
+    }
+    if os.environ.get('DB_USER'):
+        DATABASES['default']['USER'] = os.environ.get('DB_USER')
+        DATABASES['default']['PASSWORD'] = os.environ.get('DB_PASSWORD', '')
