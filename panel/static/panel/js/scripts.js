@@ -191,6 +191,14 @@ document.addEventListener('alpine:init', () => {
       loginLoading: false,
       user: null, // { username, name, role, is_admin }
 
+      modalConsoleOpen: false,
+      consoleLines: [],
+      consoleActive: false,
+      consoleLastUpdate: '',
+      consoleStatusMsg: '',
+      consoleAutoRefresh: true,
+      _consoleTimer: null,
+
       /**
        * Procesa el login enviando las credenciales al backend Django.
        */
@@ -1021,6 +1029,52 @@ document.addEventListener('alpine:init', () => {
       closeDeviceModal() {
         this.modalDeviceOpen = false;
         this.newDevice = { name: '', loc: '', ip: '', port: '7660' };
+      },
+
+      async fetchConsoleLogs() {
+        if(!this.user?.is_admin) return;
+        try {
+          const res = await fetch('/api/monitor/logs/?limit=200');
+          const data = await res.json();
+          if(data.ok) {
+            this.consoleLines = Array.isArray(data.lines) ? data.lines : [];
+            this.consoleActive = !!data.active;
+            this.consoleLastUpdate = data.last_updated || '';
+            this.consoleStatusMsg = data.message || '';
+            this.$nextTick(() => {
+              const box = this.$refs.consoleLogBox;
+              if(box) box.scrollTop = box.scrollHeight;
+            });
+          } else {
+            this.consoleStatusMsg = data.error || 'Error al cargar consola.';
+          }
+        } catch(e) {
+          this.consoleStatusMsg = 'Error de red consultando /api/monitor/logs/.';
+        }
+      },
+
+      toggleConsoleAutoRefresh() {
+        if(this._consoleTimer) {
+          clearInterval(this._consoleTimer);
+          this._consoleTimer = null;
+        }
+        if(this.modalConsoleOpen && this.consoleAutoRefresh) {
+          this._consoleTimer = setInterval(() => this.fetchConsoleLogs(), 2500);
+        }
+      },
+
+      openConsoleModal() {
+        this.modalConsoleOpen = true;
+        this.fetchConsoleLogs();
+        this.toggleConsoleAutoRefresh();
+      },
+
+      closeConsoleModal() {
+        this.modalConsoleOpen = false;
+        if(this._consoleTimer) {
+          clearInterval(this._consoleTimer);
+          this._consoleTimer = null;
+        }
       },
 
       async fetchUsers() {

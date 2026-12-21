@@ -196,6 +196,7 @@ def _airos_login(base_url, username, password, timeout=6):
         json={'username': username, 'password': password},
         timeout=timeout,
         verify=False,
+        allow_redirects=False,
     )
     if auth_resp.status_code in (400, 415):
         auth_resp = session.post(
@@ -203,19 +204,49 @@ def _airos_login(base_url, username, password, timeout=6):
             data={'username': username, 'password': password},
             timeout=timeout,
             verify=False,
+            allow_redirects=False,
         )
 
-    if auth_resp.status_code == 404:
+    if auth_resp.status_code in (301, 302, 303, 307, 308, 404, 405):
+        # airOS 5/6: requiere cookie inicial de /login.cgi y POST multipart/form-data
         session.get(f"{base_url}/login.cgi", timeout=timeout, verify=False)
         auth_resp = session.post(
             f"{base_url}/login.cgi",
-            data={'username': username, 'password': password, 'uri': '/status.cgi'},
+            files={
+                'username': (None, username),
+                'password': (None, password),
+                'uri': (None, '/status.cgi'),
+            },
             timeout=timeout,
             verify=False,
             allow_redirects=True,
         )
         if auth_resp.status_code in (401, 403):
             return None, None, 'Usuario o contraseña incorrectos en la antena.'
+
+        # Si el firmware no aceptó multipart, reintentar con form urlencoded
+        is_json = False
+        try:
+            auth_resp.json()
+            is_json = True
+        except ValueError:
+            probe = session.get(f"{base_url}/status.cgi", timeout=timeout, verify=False)
+            try:
+                probe.json()
+                is_json = True
+            except ValueError:
+                is_json = False
+
+        if not is_json:
+            auth_resp = session.post(
+                f"{base_url}/login.cgi",
+                data={'username': username, 'password': password, 'uri': '/status.cgi'},
+                timeout=timeout,
+                verify=False,
+                allow_redirects=True,
+            )
+            if auth_resp.status_code in (401, 403):
+                return None, None, 'Usuario o contraseña incorrectos en la antena.'
     elif auth_resp.status_code in (401, 403):
         return None, None, 'Usuario o contraseña incorrectos en la antena.'
     elif auth_resp.status_code >= 400:
@@ -251,6 +282,8 @@ def fetch_airos_status(radio, timeout=6):
         cached = _AIROS_SESSIONS.get(radio.id)
 
     raw = None
+    active_session = None
+    active_headers = {}
     try:
         # 1. Intentar reutilizar sesión existente si las credenciales no han cambiado
         if cached and cached.get('sig') == cred_sig:
@@ -263,6 +296,8 @@ def fetch_airos_status(radio, timeout=6):
                 )
                 if resp.status_code == 200:
                     raw = resp.json()
+                    active_session = cached['session']
+                    active_headers = cached['headers']
             except Exception:
                 raw = None
 
@@ -290,12 +325,33 @@ def fetch_airos_status(radio, timeout=6):
             except ValueError:
                 return {'ok': False, 'error': 'No fue posible ingresar a la antena (nombre de usuario o contraseña incorrectos).'}
 
+            active_session = session
+            active_headers = headers
             with _AIROS_SESSION_LOCK:
                 _AIROS_SESSIONS[radio.id] = {
                     'session': session,
                     'headers': headers,
                     'sig': cred_sig,
                 }
+
+        # 3. En airOS 5/6 (ej. LiteBeam M5 v6.x), las estaciones no vienen en /status.cgi sino en /sta.cgi
+        raw_stations = (raw.get('wireless', {}) or {}).get('sta') or []
+        if not raw_stations and active_session is not None:
+            try:
+                sta_resp = active_session.get(
+                    f"{base_url}/sta.cgi",
+                    headers=active_headers,
+                    timeout=timeout,
+                    verify=False,
+                )
+                if sta_resp.status_code == 200:
+                    sta_data = sta_resp.json()
+                    if isinstance(sta_data, list):
+                        raw_stations = sta_data
+                    elif isinstance(sta_data, dict) and isinstance(sta_data.get('sta'), list):
+                        raw_stations = sta_data['sta']
+            except Exception:
+                pass
 
     except requests.exceptions.Timeout:
         return {'ok': False, 'error': f'Tiempo de espera agotado ({timeout}s) conectando a la antena.'}
@@ -317,7 +373,7 @@ def fetch_airos_status(radio, timeout=6):
         distance_str = '—'
 
     stations = []
-    for s in (wireless.get('sta') or []):
+    for s in raw_stations:
         rem = s.get('remote', {}) or {}
         airmax = s.get('airmax', {}) or {}
         rem_airmax = rem.get('airmax', {}) or {}
@@ -353,6 +409,29 @@ def fetch_airos_status(radio, timeout=6):
             'lastip': s.get('lastip') or '—',
         })
 
+    if not stations and wireless.get('apmac') and wireless.get('signal') is not None:
+        stations.append({
+            'mac': wireless.get('apmac', '—'),
+            'name': f"AP · {wireless.get('essid') or 'Enlace'}",
+            'model': 'Access Point',
+            'signal': wireless.get('signal'),
+            'remote_signal': None,
+            'dl_capacity': _format_capacity_mbps(wireless.get('rxrate')),
+            'ul_capacity': _format_capacity_mbps(wireless.get('txrate')),
+            'uptime': _format_uptime(host.get('uptime')),
+            'lastip': '—',
+        })
+
+    freq_val = wireless.get('frequency')
+    freq_str = str(freq_val).strip() if freq_val else '—'
+    if freq_str != '—' and 'mhz' not in freq_str.lower():
+        freq_str = f"{freq_str} MHz"
+
+    bw_val = wireless.get('chanbw')
+    bw_str = str(bw_val).strip() if bw_val else '—'
+    if bw_str != '—' and 'mhz' not in bw_str.lower():
+        bw_str = f"{bw_str} MHz"
+
     return {
         'ok': True,
         'summary': {
@@ -363,13 +442,13 @@ def fetch_airos_status(radio, timeout=6):
             'cpuload': host.get('cpuload'),
             'ssid': wireless.get('essid') or '—',
             'mode': wireless.get('mode') or '—',
-            'frequency': f"{wireless.get('frequency')} MHz" if wireless.get('frequency') else '—',
-            'chanbw': f"{wireless.get('chanbw')} MHz" if wireless.get('chanbw') else '—',
+            'frequency': freq_str,
+            'chanbw': bw_str,
             'txpower': f"{wireless.get('txpower')} dBm" if wireless.get('txpower') is not None else '—',
             'noise': f"{wireless.get('noisef')} dBm" if wireless.get('noisef') is not None else '—',
             'distance': distance_str,
-            'dl_capacity': _format_capacity_mbps(polling.get('dl_capacity')),
-            'ul_capacity': _format_capacity_mbps(polling.get('ul_capacity')),
+            'dl_capacity': _format_capacity_mbps(polling.get('dl_capacity') or wireless.get('rxrate')),
+            'ul_capacity': _format_capacity_mbps(polling.get('ul_capacity') or wireless.get('txrate')),
             'stations_count': len(stations),
         },
         'stations': stations,
