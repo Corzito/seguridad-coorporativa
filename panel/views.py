@@ -1473,6 +1473,55 @@ def api_RadioAirosStatus(request, radio_id):
     return JsonResponse(result, status=status_code)
 
 
+def api_MonitorLogs(request):
+    """
+    [API REST] Devuelve las últimas líneas del archivo logs/monitor.log
+    generado por `python manage.py run_monitor` (solo administradores).
+    - GET /api/monitor/logs/?limit=200
+    """
+    if not request.user.is_authenticated:
+        return JsonResponse({'ok': False, 'error': 'No autenticado.'}, status=401)
+    if not _is_panel_admin(request.user):
+        return JsonResponse({'ok': False, 'error': 'Solo administradores pueden ver la consola del monitor.'}, status=403)
+    if request.method != 'GET':
+        return JsonResponse({'ok': False, 'error': f'Método {request.method} no permitido.'}, status=405)
+
+    import os
+    from collections import deque
+    from django.conf import settings
+
+    try:
+        limit = min(max(int(request.GET.get('limit', 200)), 20), 500)
+    except (TypeError, ValueError):
+        limit = 200
+
+    log_path = os.path.join(settings.BASE_DIR, 'logs', 'monitor.log')
+    if not os.path.exists(log_path):
+        return JsonResponse({
+            'ok': True,
+            'active': False,
+            'last_updated': None,
+            'lines': [],
+            'message': 'Aún no existe logs/monitor.log. Ejecuta "python manage.py run_monitor" en el servidor.',
+        })
+
+    try:
+        mtime = os.path.getmtime(log_path)
+        seconds_ago = max(0, int(datetime.now().timestamp() - mtime))
+        last_updated = datetime.fromtimestamp(mtime).strftime('%Y-%m-%d %H:%M:%S')
+        with open(log_path, 'r', encoding='utf-8', errors='replace') as fh:
+            lines = [line.rstrip('\r\n') for line in deque(fh, maxlen=limit)]
+        return JsonResponse({
+            'ok': True,
+            'active': seconds_ago < 60,
+            'seconds_ago': seconds_ago,
+            'last_updated': last_updated,
+            'lines': lines,
+        })
+    except Exception as e:
+        return JsonResponse({'ok': False, 'error': f'No se pudo leer el log: {e}'}, status=500)
+
+
 
 
 

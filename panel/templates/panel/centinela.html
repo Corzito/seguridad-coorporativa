@@ -97,7 +97,11 @@
           <h1>Panel principal de UPS</h1>
           <p>Panorama general de las unidades registradas</p>
         </div>
-        <div class="page-head-actions">
+        <div class="page-head-actions" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn-ghost admin-only" x-show="user && user.is_admin" @click="openConsoleModal()" title="Ver salida de run_monitor en vivo">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:-2px;"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Consola UPS</span>
+          </button>
           <button type="button" class="btn-primary-action admin-only" x-show="user && user.is_admin" @click="openDeviceModal()">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
             <span>Registrar nueva UPS</span>
@@ -483,7 +487,11 @@
           <h1>Configuración del sistema</h1>
           <p>Dispositivos registrados en la red y control de direccionamiento</p>
         </div>
-        <div class="page-head-actions">
+        <div class="page-head-actions" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn-ghost admin-only" x-show="user && user.is_admin" @click="openConsoleModal()" title="Ver salida de run_monitor en vivo">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px; vertical-align:-2px;"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Consola UPS</span>
+          </button>
           <button type="button" class="btn-primary-action admin-only" x-show="user && user.is_admin" @click="openDeviceModal()">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
             <span>Registrar nueva UPS</span>
@@ -743,13 +751,39 @@
   </div>
 </div>
 
+<!-- modal de consola en vivo (run_monitor) -->
+<div class="modal-backdrop" id="modalConsoleBackdrop" x-show="modalConsoleOpen" x-cloak @keydown.escape.window="closeConsoleModal()">
+  <div class="modal" style="max-width:860px; width:95%;" @click.outside="closeConsoleModal()">
+    <div class="modal-head" style="gap:12px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h3 style="margin:0;">Consola del monitor (run_monitor)</h3>
+        <span class="mono" style="font-size:11px; padding:3px 8px; border-radius:999px;" :style="consoleActive ? 'background:rgba(16,185,129,0.16); color:#10b981;' : 'background:rgba(245,158,11,0.16); color:#f59e0b;'" x-text="consoleActive ? 'ACTIVO' : 'SIN ACTIVIDAD RECIENTE'"></span>
+      </div>
+      <button type="button" class="modal-close" @click="closeConsoleModal()" aria-label="Cerrar modal">&times;</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; font-size:12px; color:var(--text-dim);">
+      <span x-text="consoleLastUpdate ? ('Última escritura: ' + consoleLastUpdate) : (consoleStatusMsg || 'Esperando datos...')"></span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" x-model="consoleAutoRefresh" @change="toggleConsoleAutoRefresh()"> Auto-actualizar (2.5s)
+        </label>
+        <button type="button" class="btn-ghost" style="padding:4px 10px; font-size:12px;" @click="fetchConsoleLogs()">Actualizar</button>
+      </div>
+    </div>
+    <pre id="consoleLogBox" x-ref="consoleLogBox" class="mono" style="background:#0b1017; color:#d1d5db; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); height:380px; overflow:auto; font-size:12px; line-height:1.45; white-space:pre-wrap; word-break:break-word; margin:0;" x-text="consoleLines.length ? consoleLines.join('\n') : (consoleStatusMsg || 'Sin registros aún.')"></pre>
+    <div class="form-actions" style="margin-top:14px;">
+      <button type="button" class="btn-ghost" @click="closeConsoleModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <!-- modales de radioenlaces -->
 {% include 'panel/partials/radioenlaces_modals.html' %}
 
 <script src="{% static 'panel/js/chart.min.js' %}"></script>
 <script src="{% static 'panel/js/graficas.js' %}?v=3.1"></script>
 <script src="{% static 'panel/js/radioenlaces.js' %}?v=2.0"></script>
-<script src="{% static 'panel/js/scripts.js' %}?v=4.2"></script>
+<script src="{% static 'panel/js/scripts.js' %}?v=4.3"></script>
 <script defer src="{% static 'panel/js/alpine.min.js' %}"></script>
 <script src="{% static 'panel/js/centinela_navbar.js' %}?v=3.11"></script>
 </body>

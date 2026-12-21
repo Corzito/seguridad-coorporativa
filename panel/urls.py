@@ -35,4 +35,5 @@ urlpatterns = [
     path('api/radioenlaces/<int:radio_id>/observaciones/', views.api_RadioenlaceObservaciones, name='api_radioenlace_observaciones'),
     path('api/radioenlaces/<int:radio_id>/eventos/', views.api_RadioEventos, name='api_radioenlace_eventos'),
     path('api/radioenlaces/<int:radio_id>/airos/', views.api_RadioAirosStatus, name='api_radioenlace_airos'),
+    path('api/monitor/logs/', views.api_MonitorLogs, name='api_monitor_logs'),
 ]

@@ -1,11 +1,15 @@
 import socket
 import json
+import os
 import time
+import logging
 import threading
+from logging.handlers import RotatingFileHandler
 from datetime import datetime, timedelta
 
 from concurrent.futures import ThreadPoolExecutor
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from django.db import connection
@@ -19,6 +23,41 @@ PING_INTERVAL = 15          # Segundos entre PING al ESP32
 RESPONSE_TIMEOUT = 45       # Si el ESP32 no responde en este tiempo (ni PONG ni datos), reconectar
 RECONNECT_DELAY = 3         # Segundos antes de reintentar conexión
 
+_monitor_file_logger = None
+_monitor_logger_lock = threading.Lock()
+
+
+def _get_monitor_logger():
+    """Inicializa un logger rotativo hacia logs/monitor.log para lectura desde la web."""
+    global _monitor_file_logger
+    if _monitor_file_logger is not None:
+        return _monitor_file_logger
+    with _monitor_logger_lock:
+        if _monitor_file_logger is None:
+            log_dir = os.path.join(settings.BASE_DIR, 'logs')
+            os.makedirs(log_dir, exist_ok=True)
+            log_path = os.path.join(log_dir, 'monitor.log')
+            logger = logging.getLogger('centinela.run_monitor')
+            logger.setLevel(logging.INFO)
+            logger.propagate = False
+            if not logger.handlers:
+                handler = RotatingFileHandler(
+                    log_path, maxBytes=1_000_000, backupCount=2, encoding='utf-8'
+                )
+                handler.setFormatter(logging.Formatter('%(message)s'))
+                logger.addHandler(handler)
+            _monitor_file_logger = logger
+    return _monitor_file_logger
+
+
+def _monitor_log(message):
+    """Imprime en consola y escribe en logs/monitor.log."""
+    print(message, flush=True)
+    try:
+        _get_monitor_logger().info(message)
+    except Exception:
+        pass
+
 
 def purge_old_telemetry(hours=24):
     """
@@ -30,7 +69,7 @@ def purge_old_telemetry(hours=24):
         deleted, _ = TelemetryLog.objects.filter(timestamp__lt=cutoff).delete()
         return deleted
     except Exception as e:
-        print(f"[PURGE ERROR] No se pudo purgar telemetría antigua: {e}")
+        _monitor_log(f"[PURGE ERROR] No se pudo purgar telemetría antigua: {e}")
         return 0
     finally:
         connection.close()
@@ -68,7 +107,7 @@ class UPSWorker(threading.Thread):
 
     def log(self, message):
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        print(f"[{now}] [{self.name} @ {self.host}] {message}")
+        _monitor_log(f"[{now}] [{self.name} @ {self.host}] {message}")
 
     def batteryMode_DETECTED(self, data):
         """Revisa si el bit 7 del protocolo Megatec está en 1 o si el voltaje cayó."""
@@ -466,15 +505,15 @@ def run_supervisor_loop(log_interval=60, stop_event=None):
                 else:
                     current_worker, old_host, old_port = workers[ups.id]
                     if old_host != ups.host or old_port != int(ups.port):
-                        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Configuración cambiada para {ups.name}. Reiniciando worker...")
+                        _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Configuración cambiada para {ups.name}. Reiniciando worker...")
                         current_worker.stop()
                         needStart = True
                     elif not current_worker.is_alive():
-                        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Worker para {ups.name} detenido. Reiniciando...")
+                        _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Worker para {ups.name} detenido. Reiniciando...")
                         needStart = True
 
                 if needStart:
-                    print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Levantando worker para {ups.name} ({ups.host}:{ups.port})")
+                    _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Levantando worker para {ups.name} ({ups.host}:{ups.port})")
                     w = UPSWorker(
                         device_id=ups.id,
                         name=ups.name,
@@ -488,7 +527,7 @@ def run_supervisor_loop(log_interval=60, stop_event=None):
             ids_remove = [dev_id for dev_id in workers if dev_id not in ids_actives]
             for dev_id in ids_remove:
                 worker_delete, _, _ = workers.pop(dev_id)
-                print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] UPS #{dev_id} desactivada. Deteniendo worker...")
+                _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] UPS #{dev_id} desactivada. Deteniendo worker...")
                 worker_delete.stop()
 
             # Purgar periódicamente telemetrías con más de 24 horas de antigüedad
@@ -505,7 +544,7 @@ def run_supervisor_loop(log_interval=60, stop_event=None):
                 time.sleep(1)
 
     except Exception as e:
-        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Error en bucle supervisor: {e}")
+        _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [SUPERVISOR] Error en bucle supervisor: {e}")
     finally:
         for dev_id, (w, _, _) in workers.items():
             w.stop()
@@ -527,14 +566,14 @@ def run_radioenlaces_loop(stop_event=None, interval=15):
                             prev_state = radio.state
                             if update_radioenlace_state(radio, new_state, notify=True):
                                 ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-                                print(f"[{ts}] [RADIOENLACE] {radio.zone} - {radio.area} ({radio.publicIP}:{radio.port}): {prev_state} -> {new_state}")
+                                _monitor_log(f"[{ts}] [RADIOENLACE] {radio.zone} - {radio.area} ({radio.publicIP}:{radio.port}): {prev_state} -> {new_state}")
                         finally:
                             connection.close()
 
                     with ThreadPoolExecutor(max_workers=min(10, len(radios))) as pool:
                         list(pool.map(_check, radios))
             except Exception as e:
-                print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [RADIOENLACE] Error en verificación: {e}")
+                _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [RADIOENLACE] Error en verificación: {e}")
             finally:
                 connection.close()
 
@@ -543,7 +582,7 @@ def run_radioenlaces_loop(stop_event=None, interval=15):
                     break
                 time.sleep(1)
     except Exception as e:
-        print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [RADIOENLACE] Bucle detenido: {e}")
+        _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [RADIOENLACE] Bucle detenido: {e}")
 
 
 def start_monitor_in_background(log_interval=60):
@@ -604,7 +643,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         log_interval = options.get('interval', 60)
-        self.stdout.write(self.style.SUCCESS(f"=== INICIANDO SERVICIO MULTI-UPS (Guardado en BD cada {log_interval}s) ==="))
+        _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] === INICIANDO SERVICIO MULTI-UPS (Guardado en BD cada {log_interval}s) ===")
         stop_event = threading.Event()
         radio_thread = threading.Thread(
             target=run_radioenlaces_loop,
