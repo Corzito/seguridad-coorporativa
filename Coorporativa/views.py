@@ -2101,29 +2101,23 @@ def mantenimiento_crear(request):
     """Programar un nuevo mantenimiento."""
     from Coorporativa.models import Mantenimiento
 
+    fecha_actual = timezone.localdate()
+
     if request.method == 'POST':
         alcance = request.POST.get('alcance', 'PLANTA')
         camara_id = request.POST.get('camara', '')
         planta_id = request.POST.get('planta', '')
         ubicacion_id = request.POST.get('ubicacion', '')
-        fecha = request.POST.get('fecha_mantenimiento', '')
-        dias_aviso = request.POST.get('dias_aviso', '7')
+        fecha = fecha_actual
         descripcion = request.POST.get('descripcion', '').strip()
 
         errores = []
-        if not fecha:
-            errores.append("Debes indicar la fecha del mantenimiento.")
         if alcance == 'CAMARA' and not camara_id:
             errores.append("Debes seleccionar una camara.")
         if alcance == 'PLANTA' and not planta_id:
             errores.append("Debes seleccionar una planta.")
         if alcance == 'UBICACION' and not ubicacion_id:
             errores.append("Debes seleccionar una ubicacion.")
-
-        try:
-            dias_aviso = int(dias_aviso)
-        except ValueError:
-            dias_aviso = 7
 
         if errores:
             for e in errores:
@@ -2132,7 +2126,6 @@ def mantenimiento_crear(request):
             m = Mantenimiento(
                 alcance=alcance,
                 fecha_mantenimiento=fecha,
-                dias_aviso=dias_aviso,
                 descripcion=descripcion,
                 creado_por=request.user.username,
             )
@@ -2143,8 +2136,9 @@ def mantenimiento_crear(request):
             elif alcance == 'UBICACION' and ubicacion_id:
                 m.ubicacion = get_object_or_404(Ubicacion, pk=ubicacion_id)
             m.save()
-            registrar_auditoria(request, 'OTRO', f'Programo mantenimiento {m.get_alcance_display()} para {fecha}')
-            messages.success(request, f"Mantenimiento programado para el {fecha}.")
+            fecha_txt = fecha.strftime('%d/%m/%Y')
+            registrar_auditoria(request, 'OTRO', f'Programo mantenimiento {m.get_alcance_display()} para {fecha_txt}')
+            messages.success(request, f"Mantenimiento programado para el {fecha_txt}.")
             return redirect('mantenimiento_lista')
 
     ubicaciones = Ubicacion.objects.filter(activo=True).order_by('nombre')
@@ -2160,57 +2154,30 @@ def mantenimiento_crear(request):
 
 @admin_o_operador_required
 def mantenimiento_completar(request, pk):
-    """Marca un mantenimiento como completado y opcionalmente reprograma +3 meses."""
+    """Marca un mantenimiento como completado sin reprogramarlo."""
     from Coorporativa.models import Mantenimiento
     m = get_object_or_404(Mantenimiento, pk=pk)
 
     if request.method == 'POST':
-        reprogramar = request.POST.get('reprogramar') == 'on'
         m.estado = 'COMPLETADO'
         m.fecha_completado = timezone.localdate()
+        observacion = request.POST.get('observacion', '').strip()
+        if observacion:
+            actual = (m.descripcion or '').rstrip()
+            m.descripcion = f"{actual}\nObservación: {observacion}" if actual else observacion
         m.save()
         registrar_auditoria(request, 'OTRO', f'Completo mantenimiento #{m.id}')
 
-        nuevo = None
-        if reprogramar:
-            from dateutil.relativedelta import relativedelta
-            try:
-                nueva_fecha = m.fecha_mantenimiento + relativedelta(months=3)
-            except Exception:
-                nueva_fecha = m.fecha_mantenimiento + timedelta(days=90)
-            nuevo = Mantenimiento.objects.create(
-                alcance=m.alcance,
-                camara=m.camara,
-                planta=m.planta,
-                ubicacion=m.ubicacion,
-                fecha_mantenimiento=nueva_fecha,
-                dias_aviso=m.dias_aviso,
-                descripcion=m.descripcion,
-                creado_por=request.user.username,
-            )
-
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             from django.urls import reverse
-            from django.utils import formats
             todos = list(Mantenimiento.objects.all())
-            nuevo_data = None
-            if nuevo:
-                nuevo_data = {
-                    'id': nuevo.id,
-                    'alcance_display': nuevo.get_alcance_display(),
-                    'objetivo_texto': nuevo.objetivo_texto,
-                    'descripcion': nuevo.descripcion or '',
-                    'fecha_display': formats.date_format(nuevo.fecha_mantenimiento, 'd M Y'),
-                    'completar_url': reverse('mantenimiento_completar', args=[nuevo.id]),
-                    'eliminar_url': reverse('mantenimiento_eliminar', args=[nuevo.id]),
-                }
             return JsonResponse({
                 'ok': True,
-                'nuevo': nuevo_data,
-                'message': (
-                    f"Completado y reprogramado para el {formats.date_format(nuevo.fecha_mantenimiento, 'd M Y')}."
-                    if nuevo else "Mantenimiento marcado como completado."
-                ),
+                'id': m.id,
+                'objetivo_texto': m.objetivo_texto,
+                'descripcion': m.descripcion or '',
+                'observacion_url': reverse('mantenimiento_observacion', args=[m.id]),
+                'message': "Mantenimiento marcado como completado.",
                 'kpis': {
                     'total': len(todos),
                     'proximos': sum(1 for x in todos if x.esta_proximo),
@@ -2220,11 +2187,45 @@ def mantenimiento_completar(request, pk):
             })
 
         messages.success(request, "Mantenimiento marcado como completado.")
-        if nuevo:
-            messages.info(request, f"Se reprogramo el siguiente mantenimiento para el {nuevo.fecha_mantenimiento.strftime('%d/%m/%Y')}.")
-
         return redirect('mantenimiento_lista')
 
+    return redirect('mantenimiento_lista')
+
+
+@admin_o_operador_required
+def mantenimiento_observacion(request, pk):
+    """Agrega una observacion a un mantenimiento existente (por ejemplo al completarlo)."""
+    from Coorporativa.models import Mantenimiento
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    m = get_object_or_404(Mantenimiento, pk=pk)
+
+    if request.method != 'POST':
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': 'Metodo no permitido.'}, status=405)
+        return redirect('mantenimiento_lista')
+
+    observacion = request.POST.get('observacion', '').strip()
+    if not observacion:
+        if is_ajax:
+            return JsonResponse({'ok': False, 'error': 'Escribe una observación antes de guardar.'}, status=400)
+        messages.warning(request, "Escribe una observacion antes de guardar.")
+        return redirect('mantenimiento_lista')
+
+    actual = (m.descripcion or '').rstrip()
+    m.descripcion = f"{actual}\nObservación: {observacion}" if actual else observacion
+    m.save(update_fields=['descripcion'])
+    registrar_auditoria(request, 'OTRO', f'Agrego observacion al mantenimiento #{m.id}')
+
+    if is_ajax:
+        return JsonResponse({
+            'ok': True,
+            'id': m.id,
+            'objetivo_texto': m.objetivo_texto,
+            'descripcion': m.descripcion,
+            'message': "Observación guardada correctamente.",
+        })
+
+    messages.success(request, "Observacion guardada correctamente.")
     return redirect('mantenimiento_lista')
 
 

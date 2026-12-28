@@ -82,10 +82,11 @@
                 </thead>
                 <tbody>
                     {% for m in mantenimientos %}
-                    <tr>
+                    <tr data-mant-id="{{ m.id }}">
                         <td><small class="fw-semibold">{{ m.get_alcance_display }}</small></td>
-                        <td>{{ m.objetivo_texto }}
-                            {% if m.descripcion %}<br><small class="text-app-mute">{{ m.descripcion|truncatechars:50 }}</small>{% endif %}
+                        <td class="mant-objetivo-cell">
+                            <div class="mant-objetivo-title">{{ m.objetivo_texto }}</div>
+                            {% if m.descripcion %}<small class="text-app-mute mant-descripcion-text">{{ m.descripcion|truncatechars:120|linebreaksbr }}</small>{% endif %}
                         </td>
                         <td><small class="mono">{{ m.fecha_mantenimiento|date:"d M Y" }}</small></td>
                         <td>
@@ -102,10 +103,9 @@
                         <td>
                             <div class="d-flex gap-1 justify-content-center">
                                 {% if m.estado != 'COMPLETADO' %}
-                                <form method="post" action="{% url 'mantenimiento_completar' m.id %}" class="d-inline mant-complete-form">
+                                <form method="post" action="{% url 'mantenimiento_completar' m.id %}" class="d-inline mant-complete-form" data-observacion-url="{% url 'mantenimiento_observacion' m.id %}" data-objetivo="{{ m.objetivo_texto }}">
                                     {% csrf_token %}
-                                    <input type="hidden" name="reprogramar" value="on">
-                                    <button type="submit" class="table-action-btn is-green" title="Completar y reprogramar +3 meses">
+                                    <button type="submit" class="table-action-btn is-green" title="Marcar como completado">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
                                 </form>
@@ -150,5 +150,43 @@
 </div>
 {% endif %}
 
-<script src="{% static 'js/mantenimientos_lista.js' %}"></script>
+<div class="modal fade" id="modalMantObservacion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="mantObservacionForm" action="">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <span>Mantenimiento completado</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-app-mute mb-3">
+                        El mantenimiento de <strong id="mantObsObjetivo" style="color:var(--text);">—</strong> fue marcado como completado. ¿Deseas agregar una observación?
+                    </p>
+                    <div id="mantObsPrevWrap" class="mb-3 p-2 rounded-3 small d-none" style="background:var(--surface-2); border:1px solid var(--border);">
+                        <div class="fw-semibold mb-1" style="color:var(--text-dim);">Nota previa:</div>
+                        <div id="mantObsPrevText" style="white-space:pre-line; color:var(--text-dim);"></div>
+                    </div>
+                    <div class="mb-2">
+                        <label for="mantObsTextarea" class="form-label-sm">
+                            <i class="bi bi-chat-left-text me-1"></i>Observación
+                        </label>
+                        <textarea name="observacion" id="mantObsTextarea" class="form-control" rows="3" placeholder="Ej: Se limpiaron lentes, se revisaron conectores y fuentes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Omitir</button>
+                    <button type="submit" class="btn btn-primary" id="mantObsSubmitBtn">
+                        <i class="bi bi-save-fill me-1"></i>Guardar observación
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'js/mantenimientos_lista.js' %}?v=2"></script>
 {% endblock %}

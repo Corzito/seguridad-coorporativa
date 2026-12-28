@@ -36,10 +36,11 @@ urlpatterns = [
    
     
 
-    # Mantenimientos programados (solo ADMIN)
+    # Mantenimientos programados (ADMIN y OPERADOR)
     path('mantenimientos/', views.mantenimiento_lista, name='mantenimiento_lista'),
     path('mantenimientos/nuevo/', views.mantenimiento_crear, name='mantenimiento_crear'),
     path('mantenimientos/<int:pk>/completar/', views.mantenimiento_completar, name='mantenimiento_completar'),
+    path('mantenimientos/<int:pk>/observacion/', views.mantenimiento_observacion, name='mantenimiento_observacion'),
     path('mantenimientos/<int:pk>/eliminar/', views.mantenimiento_eliminar, name='mantenimiento_eliminar'),
 
     # Reportes exportables (ADMIN y CONSULTOR)
