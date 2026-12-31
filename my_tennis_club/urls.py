@@ -7,6 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('Coorporativa.urls')),
     path('', include('panel.urls')),
+    path('nvrs/', include('nvrs.urls')),
 ]
 
 if settings.DEBUG:
