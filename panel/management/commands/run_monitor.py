@@ -585,6 +585,51 @@ def run_radioenlaces_loop(stop_event=None, interval=15):
         _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [RADIOENLACE] Bucle detenido: {e}")
 
 
+def run_nvrs_loop(stop_event=None, interval=300, initial_delay=15):
+    """
+    Sincroniza NVRs/DVRs activos en segundo plano con concurrencia acotada
+    y retención escalonada por lotes para no saturar red ni BD con ~90 equipos.
+    """
+    from nvrs.services import sync_nvrs_batch
+
+    for _ in range(max(0, int(initial_delay))):
+        if stop_event and stop_event.is_set():
+            return
+        time.sleep(1)
+
+    try:
+        while not (stop_event and stop_event.is_set()):
+            started = time.monotonic()
+            try:
+                stats = sync_nvrs_batch(
+                    fast_workers=6,
+                    retention_workers=3,
+                    retention_batch=15,
+                    retention_interval_hours=12,
+                    stop_event=stop_event,
+                    log_fn=lambda m: _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {m}"),
+                )
+                if stats['total'] > 0:
+                    ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                    _monitor_log(
+                        f"[{ts}] [NVR] Sync auto: {stats['ok']}/{stats['total']} ok, "
+                        f"{stats['failed']} error, {stats['retention_checked']} retención."
+                    )
+            except Exception as e:
+                _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [NVR] Error en sync automática: {e}")
+            finally:
+                connection.close()
+
+            elapsed = time.monotonic() - started
+            sleep_for = max(10, int(interval - elapsed))
+            for _ in range(sleep_for):
+                if stop_event and stop_event.is_set():
+                    break
+                time.sleep(1)
+    except Exception as e:
+        _monitor_log(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] [NVR] Bucle detenido: {e}")
+
+
 def start_monitor_in_background(log_interval=60):
     """
     Inicia el bucle supervisor multi-UPS y el monitor de radioenlaces en segundo plano.
@@ -612,9 +657,18 @@ def start_monitor_in_background(log_interval=60):
         )
         radio_thread.start()
 
+        if os.environ.get('DISABLE_NVR_SYNC') != '1':
+            nvr_thread = threading.Thread(
+                target=run_nvrs_loop,
+                kwargs={'stop_event': _supervisor_stop_event, 'interval': 300, 'initial_delay': 15},
+                name="NVRSupervisorThread",
+                daemon=True
+            )
+            nvr_thread.start()
+
         print("\n" + "="*65)
-        print("  [+] [CENTINELA] Monitor Multi-UPS y Radioenlaces ")
-        print("  [*] Enlace continuo con ESP32 y antenas activo")
+        print("  [+] [CENTINELA] Monitor Multi-UPS, Radioenlaces y NVRs ")
+        print("  [*] Enlace continuo con ESP32, antenas y grabadores activo")
         print("="*65 + "\n")
         return _supervisor_thread
 
@@ -652,6 +706,14 @@ class Command(BaseCommand):
             daemon=True
         )
         radio_thread.start()
+        if os.environ.get('DISABLE_NVR_SYNC') != '1':
+            nvr_thread = threading.Thread(
+                target=run_nvrs_loop,
+                kwargs={'stop_event': stop_event, 'interval': 300, 'initial_delay': 5},
+                name="NVRSupervisorThread",
+                daemon=True
+            )
+            nvr_thread.start()
         try:
             run_supervisor_loop(log_interval=log_interval, stop_event=stop_event)
         except KeyboardInterrupt:

@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'Coorporativa',
+    'nvrs',
 ]
 
 MIDDLEWARE = [
@@ -53,6 +54,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'Coorporativa.context_processors.mantenimientos_proximos',
+                'nvrs.context_processors.nvr_alertas',
             ],
         },
     },

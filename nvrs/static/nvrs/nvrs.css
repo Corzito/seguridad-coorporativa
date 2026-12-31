@@ -1,0 +1,483 @@
+.nvr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.nvr-toolbar-input {
+    flex: 1 1 240px;
+    min-width: 220px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 9px 15px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.nvr-toolbar-input::placeholder {
+    color: var(--text-dim);
+}
+
+.nvr-toolbar-input:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px var(--red-soft);
+}
+
+.nvr-toolbar-input.is-compact {
+    flex: 0 1 240px;
+    min-width: 180px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+}
+
+.nvr-seg {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.nvr-seg button {
+    border: none;
+    background: none;
+    padding: 6px 13px;
+    border-radius: 16px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background .18s ease, color .18s ease;
+}
+
+.nvr-seg button:hover:not(.active) {
+    color: var(--text);
+}
+
+.nvr-seg button.active {
+    background: var(--red);
+    color: #fff;
+    font-weight: 600;
+}
+
+.nvr-toolbar-modal {
+    margin-bottom: 12px;
+}
+
+.nvr-toolbar-modal .nvr-toolbar-input {
+    padding: 8px 15px;
+    font-size: 13px;
+}
+
+.nvr-endpoint {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+}
+
+.nvr-endpoint-link {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    transition: color .15s ease;
+}
+
+.nvr-endpoint-link:hover {
+    color: var(--red);
+    text-decoration: underline;
+}
+
+.nvr-retention-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.nvr-retention-badge.is-ok {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.nvr-retention-badge.is-warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: #d97706;
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.nvr-retention-badge.is-bad {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+:root[data-theme="dark"] .nvr-retention-badge.is-ok { color: #34d399; }
+:root[data-theme="dark"] .nvr-retention-badge.is-warn { color: #fbbf24; }
+:root[data-theme="dark"] .nvr-retention-badge.is-bad { color: #f87171; }
+
+.nvr-info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.nvr-info-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem 0.85rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+}
+
+.nvr-info-item.is-wide {
+    grid-column: span 2;
+}
+
+.nvr-info-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.nvr-info-tag {
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+}
+
+.nvr-info-value {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nvr-info-sub {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    line-height: 1.2;
+}
+
+.nvr-ram-bar {
+    height: 4px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+    margin-top: 2px;
+}
+
+.nvr-ram-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #10b981;
+}
+
+.nvr-ram-bar.is-warn > span { background: #f59e0b; }
+.nvr-ram-bar.is-bad > span { background: #ef4444; }
+
+.nvr-hdd-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.nvr-hdd-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.nvr-hdd-card.is-bad {
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+.nvr-hdd-card.is-empty {
+    opacity: 0.62;
+}
+
+.nvr-hdd-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.nvr-hdd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 2px;
+}
+
+.nvr-hdd-pill {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text-dim);
+    flex-shrink: 0;
+}
+
+.nvr-hdd-card.is-ok .nvr-hdd-pill {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.nvr-hdd-card.is-bad .nvr-hdd-pill {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+}
+
+:root[data-theme="dark"] .nvr-hdd-card.is-ok .nvr-hdd-pill { color: #34d399; }
+:root[data-theme="dark"] .nvr-hdd-card.is-bad .nvr-hdd-pill { color: #f87171; }
+
+.nvr-hdd-cap {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nvr-hdd-cap small {
+    font-weight: 400;
+    color: var(--text-dim);
+}
+
+@media (max-width: 991.98px) {
+    .nvr-info-grid,
+    .nvr-hdd-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .nvr-info-item.is-wide {
+        grid-column: span 2;
+    }
+    .nvr-hdd-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.nvr-hdd-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    color: var(--text);
+}
+
+.nvr-hdd-card.is-ok .nvr-hdd-icon {
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
+}
+
+.nvr-hdd-card.is-bad .nvr-hdd-icon {
+    background: rgba(239, 68, 68, 0.14);
+    color: #ef4444;
+}
+
+.nvr-section-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    margin: 1.1rem 0 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.nvr-error-hint {
+    font-size: 0.75rem;
+    color: var(--red-text);
+    margin-top: 2px;
+}
+
+.nvr-snapshot-wrap {
+    min-height: 220px;
+    background: #0a0b0d;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+.nvr-snapshot-wrap img {
+    max-width: 100%;
+    max-height: 70vh;
+    display: block;
+}
+
+.nvr-snapshot-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+}
+
+.nvr-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+}
+
+.nvr-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.nvr-live-pill.is-live {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.nvr-live-pill.is-live .nvr-live-dot {
+    animation: nvr-live-pulse 1.2s ease-in-out infinite;
+}
+
+.nvr-live-pill.is-paused {
+    background: rgba(245, 158, 11, 0.16);
+    color: #d97706;
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.nvr-live-pill.is-error {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+:root[data-theme="dark"] .nvr-live-pill.is-live { color: #34d399; }
+:root[data-theme="dark"] .nvr-live-pill.is-paused { color: #fbbf24; }
+:root[data-theme="dark"] .nvr-live-pill.is-error { color: #f87171; }
+
+@keyframes nvr-live-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+@keyframes nvr-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.is-spinning i {
+    display: inline-block;
+    animation: nvr-spin 0.9s linear infinite;
+}
+
+.nvr-table th,
+.nvr-table td {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.nvr-table td .nvr-error-hint {
+    text-align: center;
+}
+
+.nvr-btn-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 575.98px) {
+    .nvr-toolbar-input,
+    .nvr-toolbar-input.is-compact {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+    }
+    .nvr-seg {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .nvr-seg::-webkit-scrollbar {
+        display: none;
+    }
+    .nvr-seg button {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 6px 10px;
+    }
+    .nvr-btn-group {
+        width: 100%;
+    }
+    .nvr-btn-group .btn {
+        flex: 1 1 100%;
+    }
+}
